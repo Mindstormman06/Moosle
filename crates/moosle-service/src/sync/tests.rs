@@ -21,7 +21,7 @@ impl SyncEvents for Recorder {
     }
 
     fn dashboard(&self, _account: &AccountId, dashboard: &Dashboard) {
-        let line = format!("dashboard with {}", dashboard.assignments.len());
+        let line = format!("dashboard with {}", dashboard.deadlines.len());
         self.0.lock().unwrap().push(line);
     }
 }
@@ -34,21 +34,23 @@ fn reports_and_caches_the_dashboard() {
     block_on(sync.sync(&events));
     assert_eq!(
         *events.0.lock().unwrap(),
-        ["syncing", "dashboard with 2", "idle"]
+        ["syncing", "dashboard with 3", "idle"]
     );
 
     let cached = sync.cached().unwrap().unwrap();
-    let statuses: Vec<_> = cached
-        .assignments
+    let listed: Vec<_> = cached
+        .deadlines
         .iter()
-        .map(|a| (a.id, a.overdue, a.submission.status))
+        .map(|d| (d.key.as_str(), d.overdue, d.submission.map(|s| s.status)))
         .collect();
-    // Assignment 2's status lookup fails, so it stays listed as unknown.
+    // Assignment 2's status lookup fails, so it stays listed as unknown. The
+    // timeline's own entry for assignment 1 gives way to the assignment's.
     assert_eq!(
-        statuses,
+        listed,
         [
-            (2, true, SubmissionStatus::Unknown),
-            (1, false, SubmissionStatus::Draft)
+            ("assign:2", true, Some(SubmissionStatus::Unknown)),
+            ("assign:1", false, Some(SubmissionStatus::Draft)),
+            ("event:50", false, None),
         ]
     );
     accounts.logout().unwrap();
@@ -96,6 +98,7 @@ fn leaves_out_what_the_site_does_not_offer() {
     let (accounts, sync, _, lms, _) = services();
     block_on(accounts.login("x.test", "s", "pw", true)).unwrap();
     lms.features.lock().unwrap().assignments = false;
+    lms.features.lock().unwrap().timeline = false;
     let events = Recorder::default();
     block_on(sync.sync(&events));
     assert_eq!(
@@ -115,9 +118,10 @@ fn without_status_lookups_assignments_stay_unknown() {
     block_on(sync.sync(&Recorder::default()));
     let cached = sync.cached().unwrap().unwrap();
     assert!(cached
-        .assignments
+        .deadlines
         .iter()
-        .all(|a| a.submission.status == SubmissionStatus::Unknown));
+        .filter_map(|d| d.submission)
+        .all(|s| s.status == SubmissionStatus::Unknown));
 }
 
 #[test]
@@ -164,4 +168,21 @@ fn backs_off_while_the_site_is_down_and_keeps_the_cache() {
     *lms.down.lock().unwrap() = false;
     block_on(sync.sync(&Recorder::default()));
     assert_eq!(sync.wait(interval), interval);
+}
+
+#[test]
+fn without_assignment_calls_the_timeline_still_lists_assignments() {
+    let (accounts, sync, _, lms, _) = services();
+    block_on(accounts.login("x.test", "s", "pw", true)).unwrap();
+    lms.features.lock().unwrap().assignments = false;
+    block_on(sync.sync(&Recorder::default()));
+    let keys: Vec<_> = sync
+        .cached()
+        .unwrap()
+        .unwrap()
+        .deadlines
+        .into_iter()
+        .map(|d| d.key)
+        .collect();
+    assert_eq!(keys, ["assign:1", "event:50"]);
 }

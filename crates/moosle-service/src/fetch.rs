@@ -1,5 +1,7 @@
 use futures::stream::{self, StreamExt};
-use moosle_core::{Agenda, Assignment, Credentials, Dashboard, Lms, Logo, Result};
+use std::collections::HashSet;
+
+use moosle_core::{Agenda, Assignment, Credentials, Dashboard, Deadline, Lms, Logo, Result};
 
 use crate::clock::unix_now;
 
@@ -29,21 +31,32 @@ pub(crate) async fn fetch(
     let site = lms.user(credentials).await?;
     let features = site.features;
     let courses = lms.courses(credentials).await?;
-    let mut candidates: Vec<Assignment> = Vec::new();
+    let mut deadlines: Vec<Deadline> = Vec::new();
     if features.assignments {
-        candidates = lms
+        let mut assignments: Vec<Assignment> = lms
             .assignments(credentials, &courses)
             .await?
             .into_iter()
-            .filter(|a| agenda.may_include(a))
+            .filter(|a| a.due != 0 && a.due >= agenda.start())
             .collect();
+        if features.submission_status {
+            assignments = with_submissions(lms, credentials, assignments).await?;
+        }
+        deadlines.extend(assignments.into_iter().map(Deadline::from));
     }
-    if features.submission_status {
-        candidates = with_submissions(lms, credentials, candidates).await?;
+    // The timeline adds every other kind of activity. Its own entry for an
+    // assignment knows less than the assignment call, so that one is kept.
+    if features.timeline {
+        let mut known: HashSet<String> = deadlines.iter().map(|d| d.key.clone()).collect();
+        for event in lms.timeline(credentials, agenda.start()).await? {
+            if known.insert(event.key.clone()) {
+                deadlines.push(event);
+            }
+        }
     }
     Ok(Dashboard {
         courses,
-        assignments: agenda.finish(candidates),
+        deadlines: agenda.finish(deadlines),
         fetched_at: agenda.now(),
         release: site.release,
         features,

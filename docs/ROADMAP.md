@@ -40,7 +40,7 @@ The groundwork every later milestone builds on.
 
 ### Milestone 3: Deadlines and notifications
 
-- [ ] Full timeline of everything with a deadline: assignments, quizzes, forums and other activities (`core_calendar_get_action_events_by_timesort`)
+- [x] Full timeline of everything with a deadline: assignments, quizzes, forums and other activities (`core_calendar_get_action_events_by_timesort`)
 - [ ] Done-tracking: Moodle's manual completion where the course allows it, otherwise a local "done" flag
 - [ ] Personal tasks, saved as Moodle user calendar events so they sync and show on the website
 - [ ] Notifications from Moodle's own feed (grades, posts, messages), plus Moosle's deadline reminders

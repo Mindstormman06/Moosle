@@ -1,11 +1,11 @@
-<!-- @component One assignment: its course colour, name, due date, and submission badge. Opens in the browser on click. -->
+<!-- @component One deadline: its course colour, name, kind, due date, and a badge for where it stands. Opens in the browser on click. -->
 <script lang="ts">
-  import type { Assignment, SubmissionStatus } from "../bindings";
+  import type { Deadline, SubmissionStatus } from "../bindings";
   import { useApp } from "../lib/context";
   import { formatDue, relative } from "../lib/format";
   import { decode } from "../lib/text";
 
-  let { assignment, now }: { assignment: Assignment; now: Date } = $props();
+  let { deadline, now }: { deadline: Deadline; now: Date } = $props();
   const { store, actions } = useApp();
 
   const BADGES: Record<SubmissionStatus, [className: string, label: string]> = {
@@ -16,34 +16,35 @@
     unknown: ["todo", "Status unknown"],
   };
 
-  const badge = $derived(
-    assignment.overdue && assignment.submission.status !== "submitted"
-      ? ["overdue", "Overdue"]
-      : BADGES[assignment.submission.status],
-  );
+  const badge = $derived.by((): [string, string] => {
+    if (deadline.overdue && !deadline.done) return ["overdue", "Overdue"];
+    if (deadline.submission) return BADGES[deadline.submission.status];
+    return deadline.done ? ["submitted", "Done"] : ["todo", "To do"];
+  });
+  const about = $derived([deadline.kind, decode(deadline.courseName)].filter(Boolean).join(" · "));
 </script>
 
-<button class="assignment" title="Open in browser" onclick={() => actions.open(assignment.url)}>
-  <span class="stripe" style:background={store.courseColor(assignment.courseId)}></span>
+<button class="deadline" title={deadline.action ?? "Open in browser"} onclick={() => actions.open(deadline.url)}>
+  <span class="stripe" style:background={deadline.courseId == null ? "var(--border)" : store.courseColor(deadline.courseId)}></span>
   <span class="main">
-    <span class="name">{decode(assignment.name)}</span>
-    <span class="course-name">{decode(assignment.courseName)}</span>
+    <span class="name">{decode(deadline.name)}</span>
+    <span class="course-name">{about}</span>
   </span>
   <span class="when">
-    <span class="due">{formatDue(assignment.due)}</span>
-    <span class="muted">{relative(assignment.due, now)}</span>
+    <span class="due">{formatDue(deadline.due)}</span>
+    <span class="muted">{relative(deadline.due, now)}</span>
     <span class="badge {badge[0]}">{badge[1]}</span>
   </span>
 </button>
 
 <style>
-  .assignment {
+  .deadline {
     width: 100%; text-align: left; color: inherit;
     display: grid; grid-template-columns: 4px 1fr auto; gap: 12px; align-items: center;
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     padding: var(--row-pad) 14px var(--row-pad) 0; margin-bottom: var(--stack-gap); overflow: hidden;
   }
-  .assignment:hover { border-color: var(--accent); }
+  .deadline:hover { border-color: var(--accent); }
   .stripe { align-self: stretch; margin: calc(-1 * var(--row-pad)) 0; }
   .main, .when { display: flex; flex-direction: column; }
   .name { font-weight: 600; }

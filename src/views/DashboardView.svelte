@@ -1,7 +1,7 @@
-<!-- @component The dashboard page: when data was last synced, upcoming assignments, and the course list. -->
+<!-- @component The dashboard page: when data was last synced, upcoming deadlines, and the course list. -->
 <script lang="ts">
-  import AssignmentList from "../components/AssignmentList.svelte";
   import CourseList from "../components/CourseList.svelte";
+  import DeadlineList from "../components/DeadlineList.svelte";
   import { useApp } from "../lib/context";
   import { formatTime } from "../lib/format";
   import { decode } from "../lib/text";
@@ -29,9 +29,9 @@
 
 <div class="columns">
   <section class="panel">
-    <h2>Upcoming assignments <span class="count">{store.dashboard?.assignments.length ?? ""}</span></h2>
+    <h2>Upcoming <span class="count">{store.dashboard?.deadlines.length ?? ""}</span></h2>
     {#if store.dashboard}
-      <AssignmentList assignments={store.dashboard.assignments} />
+      <DeadlineList deadlines={store.dashboard.deadlines} />
     {/if}
   </section>
   <aside class="panel">

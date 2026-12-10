@@ -1,19 +1,19 @@
-<!-- @component The upcoming assignments, grouped under headings by when they are due. -->
+<!-- @component The upcoming deadlines, grouped under headings by when they are due. -->
 <script lang="ts">
-  import type { Assignment } from "../bindings";
+  import type { Deadline } from "../bindings";
   import { dueBucket } from "../lib/format";
-  import AssignmentRow from "./AssignmentRow.svelte";
+  import DeadlineRow from "./DeadlineRow.svelte";
 
-  let { assignments }: { assignments: Assignment[] } = $props();
+  let { deadlines }: { deadlines: Deadline[] } = $props();
 
   const now = $derived(new Date());
   const groups = $derived.by(() => {
-    const result: { label: string; items: Assignment[] }[] = [];
-    for (const assignment of assignments) {
-      const label = dueBucket(assignment.due, assignment.overdue, now);
+    const result: { label: string; items: Deadline[] }[] = [];
+    for (const deadline of deadlines) {
+      const label = dueBucket(deadline.due, deadline.overdue, now);
       const last = result.at(-1);
-      if (last?.label === label) last.items.push(assignment);
-      else result.push({ label, items: [assignment] });
+      if (last?.label === label) last.items.push(deadline);
+      else result.push({ label, items: [deadline] });
     }
     return result;
   });
@@ -21,8 +21,8 @@
 
 {#each groups as group (group.label)}
   <div class="group-label" class:overdue={group.label === "Overdue"}>{group.label}</div>
-  {#each group.items as assignment (assignment.id)}
-    <AssignmentRow {assignment} {now} />
+  {#each group.items as deadline (deadline.key)}
+    <DeadlineRow {deadline} {now} />
   {/each}
 {:else}
   <div class="empty">Nothing due. Nice.</div>

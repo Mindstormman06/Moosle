@@ -135,7 +135,6 @@ impl AssignmentCourse {
                 due: a.duedate,
                 url: view_url(a.cmid),
                 submission: Submission::default(),
-                overdue: false,
             })
             .collect()
     }

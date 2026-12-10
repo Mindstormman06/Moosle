@@ -2,8 +2,8 @@ use serde::{Deserialize, Serialize};
 
 /// An assignment with a due date, together with the user's submission for it.
 ///
-/// `due` is a Unix timestamp in seconds. `overdue` is set by [`crate::Agenda`],
-/// which decides what goes on the upcoming list; adapters leave it `false`.
+/// `due` is a Unix timestamp in seconds. The list the user sees is made of
+/// [`crate::Deadline`]s, which every assignment becomes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Assignment {
@@ -16,7 +16,6 @@ pub struct Assignment {
     pub due: i64,
     pub url: String,
     pub submission: Submission,
-    pub overdue: bool,
 }
 
 /// Where the user's submission for an assignment stands.

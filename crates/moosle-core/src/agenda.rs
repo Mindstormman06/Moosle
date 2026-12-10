@@ -1,12 +1,12 @@
-use crate::assignment::Assignment;
+use crate::deadline::Deadline;
 
 const SECONDS_PER_DAY: i64 = 86_400;
 
-/// The rules for which assignments belong on the user's upcoming list.
+/// The rules for what belongs on the user's list of deadlines.
 ///
 /// Holds the current time and how many days overdue work stays visible.
 /// Everything due in the future is listed; overdue work is listed only while it
-/// is inside the window and not yet submitted or graded.
+/// is inside the window and not yet done.
 #[derive(Debug, Clone, Copy)]
 pub struct Agenda {
     now: i64,
@@ -25,21 +25,26 @@ impl Agenda {
         self.now
     }
 
-    pub fn may_include(&self, assignment: &Assignment) -> bool {
-        assignment.due != 0 && assignment.due >= self.now - self.overdue_window
+    // The earliest due time still listed.
+    pub fn start(&self) -> i64 {
+        self.now - self.overdue_window
     }
 
-    pub fn finish(&self, assignments: Vec<Assignment>) -> Vec<Assignment> {
-        let mut list: Vec<Assignment> = assignments
+    pub fn may_include(&self, deadline: &Deadline) -> bool {
+        deadline.due != 0 && deadline.due >= self.start()
+    }
+
+    pub fn finish(&self, deadlines: Vec<Deadline>) -> Vec<Deadline> {
+        let mut list: Vec<Deadline> = deadlines
             .into_iter()
-            .filter(|a| self.may_include(a))
-            .map(|a| Assignment {
-                overdue: a.due < self.now,
-                ..a
+            .filter(|d| self.may_include(d))
+            .map(|d| Deadline {
+                overdue: d.due < self.now,
+                ..d
             })
-            .filter(|a| !a.overdue || !a.submission.is_done())
+            .filter(|d| !d.overdue || !d.done)
             .collect();
-        list.sort_by_key(|a| a.due);
+        list.sort_by(|a, b| a.due.cmp(&b.due).then_with(|| a.key.cmp(&b.key)));
         list
     }
 }
@@ -47,40 +52,39 @@ impl Agenda {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::assignment::{Submission, SubmissionStatus};
 
-    fn assignment(id: i64, due: i64, status: SubmissionStatus) -> Assignment {
-        Assignment {
-            id,
-            cmid: id,
-            name: format!("a{id}"),
-            course_id: 1,
+    fn deadline(id: i64, due: i64, done: bool) -> Deadline {
+        Deadline {
+            key: Deadline::event_key(id),
+            name: format!("d{id}"),
+            kind: "Quiz".into(),
+            module: "quiz".into(),
+            cmid: Some(id),
+            course_id: Some(1),
             course_name: "c".into(),
-            course_shortname: "c".into(),
             due,
             url: String::new(),
-            submission: Submission {
-                status,
-                graded: false,
-            },
+            action: None,
+            submission: None,
+            done,
             overdue: false,
         }
     }
 
     #[test]
-    fn lists_future_work_and_unsubmitted_recent_overdue_work() {
+    fn lists_future_work_and_recent_overdue_work_not_yet_done() {
         let now = 1_000_000;
         let agenda = Agenda::new(now, 14);
         let list = agenda.finish(vec![
-            assignment(1, now + 500, SubmissionStatus::Submitted),
-            assignment(2, now - 100, SubmissionStatus::New),
-            assignment(3, now - 100, SubmissionStatus::Submitted),
-            assignment(4, now - 20 * SECONDS_PER_DAY, SubmissionStatus::New),
-            assignment(5, 0, SubmissionStatus::New),
-            assignment(6, now + 50, SubmissionStatus::Draft),
+            deadline(1, now + 500, true),
+            deadline(2, now - 100, false),
+            deadline(3, now - 100, true),
+            deadline(4, now - 20 * SECONDS_PER_DAY, false),
+            deadline(5, 0, false),
+            deadline(6, now + 50, false),
         ]);
-        let ids: Vec<i64> = list.iter().map(|a| a.id).collect();
-        assert_eq!(ids, vec![2, 6, 1]);
+        let names: Vec<&str> = list.iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(names, ["d2", "d6", "d1"]);
         assert!(list[0].overdue);
         assert!(!list[1].overdue);
     }

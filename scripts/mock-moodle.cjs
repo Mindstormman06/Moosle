@@ -38,6 +38,26 @@ const assignments = [
   { id: 107, cmid: 507, course: 13, name: 'Old lab (already submitted)', duedate: now - 4 * day, status: 'submitted' },
 ];
 
+// Other activities on the timeline. Moodle lists unsubmitted assignments there too.
+const activities = [
+  { id: 901, module: 'quiz', kind: 'Quiz', cmid: 601, course: 13, name: 'Quiz 3: Subnetting', due: now + 2 * day, action: 'Attempt quiz now' },
+  { id: 902, module: 'forum', kind: 'Forum', cmid: 602, course: 11, name: 'Discussion: accessible forms', due: now + 4 * day, action: 'Add discussion topic' },
+  { id: 903, module: 'lesson', kind: 'Lesson', cmid: 603, course: 14, name: 'Lesson: IAM basics', due: now + 6 * day + 3600, action: 'Start lesson' },
+];
+
+function timelineEvents(from) {
+  const courseOf = (id) => { const c = courses.find((x) => x.id === id); return { id: c.id, fullname: c.fullname, shortname: c.shortname }; };
+  const fromAssignments = assignments.filter((a) => a.status !== 'submitted').map((a) => ({
+    id: 800 + a.id, name: `${a.name} is due`, activityname: a.name, activitystr: 'Assignment', modulename: 'assign', instance: a.id,
+    timesort: a.duedate, course: courseOf(a.course), action: { name: 'Add submission', actionable: true }, url: `http://localhost:${PORT}/mod/assign/view.php?id=${a.cmid}`,
+  }));
+  const others = activities.map((a) => ({
+    id: a.id, name: `${a.name} closes`, activityname: a.name, activitystr: a.kind, modulename: a.module, instance: a.id,
+    timesort: a.due, course: courseOf(a.course), action: { name: a.action, actionable: true }, url: `http://localhost:${PORT}/mod/${a.module}/view.php?id=${a.cmid}`,
+  }));
+  return [...fromAssignments, ...others].filter((e) => e.timesort >= from).sort((x, y) => x.timesort - y.timesort || x.id - y.id);
+}
+
 const functions = {
   core_webservice_get_site_info: (p, mode) => ({
     sitename: 'Mock Moodle', username: p.get('wstoken').slice(TOKEN_PREFIX.length), fullname: 'Test Student', userid: 2,
@@ -59,6 +79,14 @@ const functions = {
     })),
     warnings: [],
   }),
+  // Pages through the timeline as Moodle does: by limitnum, after the last event id seen.
+  core_calendar_get_action_events_by_timesort: (p) => {
+    const events = timelineEvents(Number(p.get('timesortfrom') || 0));
+    const after = Number(p.get('aftereventid') || 0);
+    const start = after ? events.findIndex((e) => e.id === after) + 1 : 0;
+    const page = events.slice(start, start + Number(p.get('limitnum') || 20));
+    return { events: page, firstid: page[0]?.id ?? 0, lastid: page.at(-1)?.id ?? 0 };
+  },
   mod_assign_get_submission_status: (p) => {
     const a = assignments.find((x) => String(x.id) === p.get('assignid'));
     return { lastattempt: { submission: { status: a?.status || 'new' }, gradingstatus: 'notgraded' } };

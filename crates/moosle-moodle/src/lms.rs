@@ -1,11 +1,12 @@
 use moosle_core::{
-    Assignment, BrowserLogin, Course, Credentials, Error, Lms, Result, SiteCheck, SiteUrl,
-    Submission, Token, User,
+    Assignment, BrowserLogin, Course, Credentials, Deadline, Error, Lms, Result, SiteCheck,
+    SiteUrl, Submission, Token, User,
 };
 
 use crate::api::MoodleApi;
 use crate::browser;
 use crate::public_config::PublicConfig;
+use crate::timeline::TimelinePage;
 use crate::wire::{AssignmentList, CourseList, SiteInfo, SubmissionReply, TokenReply};
 
 impl Lms for MoodleApi {
@@ -94,6 +95,39 @@ impl Lms for MoodleApi {
             .collect())
     }
 
+    async fn timeline(&self, credentials: &Credentials, from: i64) -> Result<Vec<Deadline>> {
+        let mut deadlines = Vec::new();
+        let mut after = 0;
+        // A page holds at most 50 events; the cap only guards against a site that never stops.
+        for _ in 0..MAX_TIMELINE_PAGES {
+            let params = [
+                param("timesortfrom", &from.to_string()),
+                param("aftereventid", &after.to_string()),
+                param("limitnum", &TIMELINE_PAGE.to_string()),
+            ];
+            let page: TimelinePage = self
+                .call(
+                    credentials,
+                    "core_calendar_get_action_events_by_timesort",
+                    &params,
+                )
+                .await?;
+            let count = page.events.len();
+            for event in page.events {
+                after = event.id;
+                match event.into_deadline() {
+                    Ok(deadline) => deadlines.push(deadline),
+                    Err(e) => log::info!("{e}"),
+                }
+            }
+            if count < TIMELINE_PAGE {
+                return Ok(deadlines);
+            }
+        }
+        log::warn!("the timeline had more than {MAX_TIMELINE_PAGES} pages; showing the first ones");
+        Ok(deadlines)
+    }
+
     async fn submission(
         &self,
         credentials: &Credentials,
@@ -106,6 +140,9 @@ impl Lms for MoodleApi {
         Ok(reply.into())
     }
 }
+
+const TIMELINE_PAGE: usize = 50;
+const MAX_TIMELINE_PAGES: usize = 20;
 
 fn param(key: &str, value: &str) -> (String, String) {
     (key.to_string(), value.to_string())

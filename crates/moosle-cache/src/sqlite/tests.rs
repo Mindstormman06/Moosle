@@ -10,7 +10,7 @@ fn account(name: &str) -> AccountId {
 fn dashboard(fetched_at: i64) -> Dashboard {
     Dashboard {
         courses: Vec::new(),
-        assignments: Vec::new(),
+        deadlines: Vec::new(),
         fetched_at,
         release: "4.5".into(),
         features: Features::all(),

@@ -2,6 +2,7 @@ use std::future::Future;
 
 use crate::assignment::{Assignment, Submission};
 use crate::course::Course;
+use crate::deadline::Deadline;
 use crate::error::Result;
 use crate::site::SiteUrl;
 use crate::site_check::{BrowserLogin, SiteCheck};
@@ -51,6 +52,14 @@ pub trait Lms: Send + Sync {
         credentials: &Credentials,
         courses: &[Course],
     ) -> impl Future<Output = Result<Vec<Assignment>>> + Send;
+
+    // Everything on the user's timeline due from `from` on, which includes
+    // assignments not yet submitted; the adapter fetches every page.
+    fn timeline(
+        &self,
+        credentials: &Credentials,
+        from: i64,
+    ) -> impl Future<Output = Result<Vec<Deadline>>> + Send;
 
     fn submission(
         &self,

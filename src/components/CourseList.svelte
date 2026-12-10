@@ -1,4 +1,4 @@
-<!-- @component The current courses, each with how many of its assignments still need submitting. A course opens in the browser on click; its colour swatch opens a colour picker. -->
+<!-- @component The current courses, each with how many of its deadlines are still to do. A course opens in the browser on click; its colour swatch opens a colour picker. -->
 <script lang="ts">
   import type { Dashboard } from "../bindings";
   import { useApp } from "../lib/context";
@@ -9,8 +9,8 @@
 
   const pending = $derived.by(() => {
     const counts: Partial<Record<number, number>> = {};
-    for (const a of dashboard.assignments) {
-      if (a.submission.status !== "submitted") counts[a.courseId] = (counts[a.courseId] ?? 0) + 1;
+    for (const d of dashboard.deadlines) {
+      if (!d.done && d.courseId != null) counts[d.courseId] = (counts[d.courseId] ?? 0) + 1;
     }
     return counts;
   });

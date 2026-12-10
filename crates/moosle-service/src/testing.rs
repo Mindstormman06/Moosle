@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use moosle_core::{
     AccountId, AccountStore, Accounts, Assignment, BrowserLogin, Cache, Course, Credentials,
-    Dashboard, Error, Features, Lms, LoginMethod, Result, SiteCheck, SiteUrl, Submission,
+    Dashboard, Deadline, Error, Features, Lms, LoginMethod, Result, SiteCheck, SiteUrl, Submission,
     SubmissionStatus, Token, User,
 };
 
@@ -33,7 +33,7 @@ impl Cache for FakeCache {
     }
 }
 
-/// An in-memory LMS with one user, one course and two assignments.
+/// An in-memory LMS with one user, one course, two assignments and a quiz.
 ///
 /// The password "pw" signs in; the status lookup for assignment 2 always fails.
 /// `while_fetching` runs once, part-way through loading the courses, to stand
@@ -169,6 +169,33 @@ impl Lms for FakeLms {
         Ok(vec![assignment(1, now + 3600), assignment(2, now - 3600)])
     }
 
+    // A quiz, and assignment 1 again, as a timeline lists an unsubmitted assignment.
+    async fn timeline(&self, credentials: &Credentials, _from: i64) -> Result<Vec<Deadline>> {
+        self.check(credentials)?;
+        let quiz = Deadline {
+            key: Deadline::event_key(50),
+            name: "Quiz".into(),
+            kind: "Quiz".into(),
+            module: "quiz".into(),
+            cmid: Some(50),
+            course_id: Some(1),
+            course_name: "C".into(),
+            due: unix_now() + 7200,
+            url: String::new(),
+            action: Some("Attempt quiz now".into()),
+            submission: None,
+            done: false,
+            overdue: false,
+        };
+        let again = Deadline {
+            key: Deadline::assignment_key(1),
+            name: "a1 is due".into(),
+            submission: None,
+            ..quiz.clone()
+        };
+        Ok(vec![quiz, again])
+    }
+
     async fn submission(
         &self,
         credentials: &Credentials,
@@ -220,7 +247,6 @@ fn assignment(id: i64, due: i64) -> Assignment {
         due,
         url: String::new(),
         submission: Submission::default(),
-        overdue: false,
     }
 }
 

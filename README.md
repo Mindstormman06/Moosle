@@ -16,6 +16,7 @@ Moosle uses the **Moodle Mobile web service**, the REST API that the official Mo
   - `core_course_get_enrolled_courses_by_timeline_classification` for in-progress courses
   - `mod_assign_get_assignments` for assignments and their due dates
   - `mod_assign_get_submission_status` for each upcoming assignment's submission state
+  - `core_calendar_get_action_events_by_timesort` for everything else on the user's timeline: quizzes, forums, lessons and any other activity with a date. An assignment that shows up there too is listed once, with its submission state.
 
 ## Platforms
 

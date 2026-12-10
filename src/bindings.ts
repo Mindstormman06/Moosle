@@ -91,25 +91,6 @@ export type Account = {
 export type AccountId = string;
 
 /**
- *  An assignment with a due date, together with the user's submission for it.
- * 
- *  `due` is a Unix timestamp in seconds. `overdue` is set by [`crate::Agenda`],
- *  which decides what goes on the upcoming list; adapters leave it `false`.
- */
-export type Assignment = {
-	id: number,
-	cmid: number,
-	name: string,
-	courseId: number,
-	courseName: string,
-	courseShortname: string,
-	due: number,
-	url: string,
-	submission: Submission,
-	overdue: boolean,
-};
-
-/**
  *  What a link back from a site's sign-in page did, sent to the window.
  * 
  *  Holds the new session when the link signed in, or the error when it
@@ -140,13 +121,13 @@ export type Course = {
 /**
  *  Everything the dashboard shows: current courses and the upcoming list.
  * 
- *  `assignments` is already filtered and sorted by [`crate::Agenda`].
+ *  `deadlines` is already filtered and sorted by [`crate::Agenda`].
  *  `fetched_at` is the Unix time in seconds when the data was loaded.
  *  `release`, `features` and `logo` describe the site as it was at that time.
  */
 export type Dashboard = {
 	courses: Course[],
-	assignments: Assignment[],
+	deadlines: Deadline[],
 	fetchedAt: number,
 	release: string,
 	features: Features,
@@ -157,6 +138,33 @@ export type Dashboard = {
 export type DashboardChanged = {
 	account: AccountId,
 	dashboard: Dashboard,
+};
+
+/**
+ *  Something the user has to do by a certain time: an assignment, another
+ *  activity such as a quiz or forum, or anything else on the site's timeline.
+ * 
+ *  `key` names the same item across syncs, whichever call it came from: an
+ *  assignment is `assign:<id>` and anything else `event:<calendar event id>`.
+ *  `kind` is the activity type as the site names it ("Assignment", "Quiz"),
+ *  and `action` what the site asks the user to do next, when it says.
+ *  `submission` is known only for assignments. `done` and `overdue` are
+ *  decided by the service and [`crate::Agenda`]; adapters leave them `false`.
+ */
+export type Deadline = {
+	key: string,
+	name: string,
+	kind: string,
+	module: string,
+	cmid?: number | null,
+	courseId?: number | null,
+	courseName: string,
+	due: number,
+	url: string,
+	action?: string | null,
+	submission?: Submission | null,
+	done: boolean,
+	overdue: boolean,
 };
 
 /**  How much room the interface gives each item. */

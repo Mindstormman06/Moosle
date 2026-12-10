@@ -66,8 +66,8 @@ pub(crate) fn show_to_do(app: &AppHandle, to_do: usize) {
     };
     let tooltip = match to_do {
         0 => "Moosle".to_string(),
-        1 => "Moosle: 1 assignment to do".to_string(),
-        n => format!("Moosle: {n} assignments to do"),
+        1 => "Moosle: 1 thing to do".to_string(),
+        n => format!("Moosle: {n} things to do"),
     };
     let icon = app.default_window_icon().map(|icon| {
         if to_do > 0 {
