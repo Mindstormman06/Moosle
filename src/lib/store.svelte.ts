@@ -1,6 +1,8 @@
-import type { Account, Dashboard, SessionInfo } from "../bindings";
+import type { Account, Dashboard, SessionInfo, Settings } from "../bindings";
+import { courseKey, defaultCourseColor } from "./format";
 
 export type View = "boot" | "login" | "main";
+export type Page = "dashboard" | "settings";
 
 /**
  * The single source of UI state. Components read its fields, which are
@@ -8,6 +10,7 @@ export type View = "boot" | "login" | "main";
  */
 export class Store {
   view = $state<View>("boot");
+  page = $state<Page>("dashboard");
   session = $state<SessionInfo | null>(null);
   addingAccount = $state(false);
   loginError = $state<string | null>(null);
@@ -15,6 +18,8 @@ export class Store {
   dashboard = $state<Dashboard | null>(null);
   dashboardError = $state<string | null>(null);
   syncing = $state(false);
+  settings = $state<Settings | null>(null);
+  settingsError = $state<string | null>(null);
 
   get accounts(): Account[] {
     return this.session?.accounts ?? [];
@@ -27,5 +32,10 @@ export class Store {
   // Whether switching to the account needs no password: it is in use now or kept signed in.
   canEnter(account: Account): boolean {
     return account.remembered || (account.id === this.session?.active && this.session.signedIn);
+  }
+
+  courseColor(courseId: number): string {
+    const chosen = this.settings?.courseColors[courseKey(this.active?.siteUrl ?? "", courseId)];
+    return chosen ?? defaultCourseColor(courseId);
   }
 }

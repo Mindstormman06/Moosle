@@ -1,5 +1,6 @@
 <!-- @component The sign-in form. Pre-fills the active account's site and username, offers the other remembered accounts, and clears the password after every attempt. -->
 <script lang="ts">
+  import moose from "../assets/moose.png";
   import { useApp } from "../lib/context";
   import { decode } from "../lib/text";
 
@@ -28,7 +29,7 @@
 
 <section class="screen">
   <form class="card" autocomplete="on" onsubmit={submit}>
-    <h1 class="brand">Moosle</h1>
+    <h1 class="brand"><img src={moose} alt="" />Moosle</h1>
     <p class="muted">{adding ? "Add another Moodle account" : "Sign in with your Moodle account"}</p>
 
     <label>Site
@@ -77,6 +78,8 @@
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
   }
   h1, p { margin: 0; }
+  h1 { display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 40px; height: 40px; }
   label { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 12px; color: var(--muted); }
   label.check { flex-direction: row; align-items: center; font-weight: 400; font-size: 13px; color: var(--text); }
   input[type="text"], input[type="password"] {

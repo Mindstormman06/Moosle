@@ -1,12 +1,11 @@
-<!-- @component The current courses, each with how many of its assignments still need submitting. Opens in the browser on click. -->
+<!-- @component The current courses, each with how many of its assignments still need submitting. A course opens in the browser on click; its colour swatch opens a colour picker. -->
 <script lang="ts">
   import type { Dashboard } from "../bindings";
   import { useApp } from "../lib/context";
-  import { courseColor } from "../lib/format";
   import { decode } from "../lib/text";
 
   let { dashboard }: { dashboard: Dashboard } = $props();
-  const { actions } = useApp();
+  const { store, actions } = useApp();
 
   const pending = $derived.by(() => {
     const counts: Partial<Record<number, number>> = {};
@@ -19,9 +18,12 @@
 
 <ul>
   {#each dashboard.courses as course (course.id)}
-    <li>
-      <button class="course" title="Open in browser" onclick={() => actions.open(course.url)}>
-        <span class="swatch" style:background={courseColor(course.id)}></span>
+    <li class="course">
+      <label class="swatch" title="Change colour" style:background={store.courseColor(course.id)}>
+        <input type="color" value={store.courseColor(course.id)}
+          onchange={(e) => actions.setCourseColor(course.id, e.currentTarget.value)} />
+      </label>
+      <button class="open" title="Open in browser" onclick={() => actions.open(course.url)}>
         <span class="text">
           <span class="title">{decode(course.fullname)}</span>
           <span class="meta">{decode(course.shortname)}</span>
@@ -37,15 +39,19 @@
 </ul>
 
 <style>
-  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--stack-gap); }
   .course {
-    width: 100%; text-align: left; color: inherit;
-    display: flex; gap: 10px; align-items: center;
+    display: flex; align-items: stretch;
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 10px 12px;
   }
   .course:hover { border-color: var(--accent); }
-  .swatch { width: 10px; height: 34px; border-radius: 4px; flex-shrink: 0; }
+  .swatch { width: 10px; margin: var(--row-pad) 0 var(--row-pad) 12px; border-radius: 4px; flex-shrink: 0; cursor: pointer; position: relative; }
+  .swatch:hover { outline: 2px solid var(--border); }
+  .swatch input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; border: none; padding: 0; }
+  .open {
+    flex: 1; min-width: 0; display: flex; gap: 10px; align-items: center;
+    text-align: left; color: inherit; background: transparent; padding: var(--row-pad) 12px var(--row-pad) 10px;
+  }
   .text { display: flex; flex-direction: column; }
   .title { font-weight: 600; line-height: 1.25; }
   .meta { color: var(--muted); font-size: 12px; }

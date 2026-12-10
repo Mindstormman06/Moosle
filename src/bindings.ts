@@ -170,8 +170,8 @@ export type SessionInfo = {
  *  The user's preferences for how Moosle looks and behaves.
  * 
  *  Kept between launches and edited on the settings screen. Values coming from the user are checked by [`Settings::validated`].
- *  Colours are `#rrggbb` strings; `course_colors` is keyed by
- *  [`Settings::course_key`], so a course keeps its colour across accounts on
+ *  Colours are `#rrggbb` strings. `course_colors` is keyed by
+ *  `<site url>#<course id>`, so a course keeps its colour across accounts on
  *  the same site.
  */
 export type Settings = {

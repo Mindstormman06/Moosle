@@ -1,4 +1,4 @@
-<!-- @component The active account's name, opening a menu to switch accounts, add one, or sign out. -->
+<!-- @component The active account, opening a menu upward to switch accounts, add one, or sign out. -->
 <script lang="ts">
   import { useApp } from "../lib/context";
   import { decode } from "../lib/text";
@@ -24,9 +24,6 @@
 <svelte:window onclick={closeOnOutside} onkeydown={closeOnEscape} />
 
 <div class="menu-root" bind:this={root}>
-  <button id="btn-account" class="ghost trigger" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>
-    {decode(store.active?.fullname ?? "")}
-  </button>
   {#if open}
     <div class="menu" role="menu">
       {#each store.accounts as account (account.id)}
@@ -44,16 +41,26 @@
       <button id="btn-logout" role="menuitem" class="item" onclick={() => { choose(() => actions.logout()); }}>Sign out</button>
     </div>
   {/if}
+  <button id="btn-account" class="trigger" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>
+    <span class="name">{decode(store.active?.fullname ?? "")}</span>
+    <span class="muted small">{decode(store.active?.siteName ?? "")}</span>
+  </button>
 </div>
 
 <style>
   .menu-root { position: relative; }
-  .trigger { font-weight: 600; }
+  .trigger {
+    width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+    text-align: left; background: transparent; color: var(--text); padding: 8px 10px;
+  }
+  .trigger:hover, .trigger[aria-expanded="true"] { background: var(--bg); }
+  .name { font-weight: 600; }
+  .trigger span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .menu {
-    position: absolute; right: 0; top: calc(100% + 6px); z-index: 10; min-width: 260px;
+    position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 10; min-width: 280px;
     display: flex; flex-direction: column; padding: 6px;
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+    box-shadow: var(--shadow);
   }
   .item { text-align: left; background: transparent; color: var(--text); padding: 8px 10px; }
   .item:hover { background: var(--bg); }

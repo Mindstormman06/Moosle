@@ -1,0 +1,41 @@
+<!-- @component The signed-in window: the sidebar, the current page, and the app-wide keyboard shortcuts. -->
+<script lang="ts">
+  import Sidebar from "../components/Sidebar.svelte";
+  import { useApp } from "../lib/context";
+  import DashboardView from "./DashboardView.svelte";
+  import SettingsView from "./SettingsView.svelte";
+
+  const { store, actions } = useApp();
+
+  function shortcut(event: KeyboardEvent) {
+    const mod = event.ctrlKey || event.metaKey;
+    if (event.key === "F5" || (mod && event.key.toLowerCase() === "r")) {
+      event.preventDefault();
+      void actions.refresh();
+    } else if (mod && event.key === ",") {
+      event.preventDefault();
+      actions.showPage("settings");
+    } else if (mod && event.key === "1") {
+      event.preventDefault();
+      actions.showPage("dashboard");
+    }
+  }
+</script>
+
+<svelte:window onkeydown={shortcut} />
+
+<div class="shell">
+  <Sidebar />
+  <main>
+    {#if store.page === "settings"}
+      <SettingsView />
+    {:else}
+      <DashboardView />
+    {/if}
+  </main>
+</div>
+
+<style>
+  .shell { height: 100vh; display: grid; grid-template-columns: 200px minmax(0, 1fr); }
+  main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+</style>

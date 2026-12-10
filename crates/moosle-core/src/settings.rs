@@ -9,8 +9,8 @@ const SYNC_MINUTES: std::ops::RangeInclusive<u32> = 5..=240;
 /// The user's preferences for how Moosle looks and behaves.
 ///
 /// Kept between launches and edited on the settings screen. Values coming from the user are checked by [`Settings::validated`].
-/// Colours are `#rrggbb` strings; `course_colors` is keyed by
-/// [`Settings::course_key`], so a course keeps its colour across accounts on
+/// Colours are `#rrggbb` strings. `course_colors` is keyed by
+/// `<site url>#<course id>`, so a course keeps its colour across accounts on
 /// the same site.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -72,10 +72,6 @@ impl Settings {
             .try_for_each(|c| check_color(c))?;
         Ok(self)
     }
-
-    pub fn course_key(site_url: &str, course_id: i64) -> String {
-        format!("{site_url}#{course_id}")
-    }
 }
 
 fn check_color(color: &str) -> Result<()> {
@@ -114,7 +110,7 @@ mod tests {
         let mut course = Settings::default();
         course
             .course_colors
-            .insert(Settings::course_key("https://a", 4), "red".into());
+            .insert("https://a#4".into(), "red".into());
         assert!(course.validated().is_err());
     }
 }

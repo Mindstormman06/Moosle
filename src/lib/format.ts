@@ -1,9 +1,24 @@
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
 
-export function courseColor(id: number): string {
+// The colour a course has until the user picks one, as #rrggbb.
+export function defaultCourseColor(id: number): string {
   // Golden-angle steps keep neighbouring course ids visually distinct.
-  return `hsl(${String((id * 137.508) % 360)} 60% 55%)`;
+  const hue = (id * 137.508) % 360;
+  const saturation = 0.6;
+  const lightness = 0.55;
+  const a = saturation * Math.min(lightness, 1 - lightness);
+  const channel = (n: number) => {
+    const k = (n + hue / 30) % 12;
+    const value = lightness - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return Math.round(value * 255).toString(16).padStart(2, "0");
+  };
+  return `#${channel(0)}${channel(8)}${channel(4)}`;
+}
+
+// The key a course's colour is saved under in the settings; Settings documents the format.
+export function courseKey(siteUrl: string, courseId: number): string {
+  return `${siteUrl}#${String(courseId)}`;
 }
 
 export function formatDue(unixSeconds: number): string {

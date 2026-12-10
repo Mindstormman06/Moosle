@@ -2,11 +2,11 @@
 <script lang="ts">
   import type { Assignment, SubmissionStatus } from "../bindings";
   import { useApp } from "../lib/context";
-  import { courseColor, formatDue, relative } from "../lib/format";
+  import { formatDue, relative } from "../lib/format";
   import { decode } from "../lib/text";
 
   let { assignment, now }: { assignment: Assignment; now: Date } = $props();
-  const { actions } = useApp();
+  const { store, actions } = useApp();
 
   const BADGES: Record<SubmissionStatus, [className: string, label: string]> = {
     submitted: ["submitted", "Submitted"],
@@ -24,7 +24,7 @@
 </script>
 
 <button class="assignment" title="Open in browser" onclick={() => actions.open(assignment.url)}>
-  <span class="stripe" style:background={courseColor(assignment.courseId)}></span>
+  <span class="stripe" style:background={store.courseColor(assignment.courseId)}></span>
   <span class="main">
     <span class="name">{decode(assignment.name)}</span>
     <span class="course-name">{decode(assignment.courseName)}</span>
@@ -41,10 +41,10 @@
     width: 100%; text-align: left; color: inherit;
     display: grid; grid-template-columns: 4px 1fr auto; gap: 12px; align-items: center;
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 10px 14px 10px 0; margin-bottom: 8px; overflow: hidden;
+    padding: var(--row-pad) 14px var(--row-pad) 0; margin-bottom: var(--stack-gap); overflow: hidden;
   }
   .assignment:hover { border-color: var(--accent); }
-  .stripe { align-self: stretch; margin: -10px 0; }
+  .stripe { align-self: stretch; margin: calc(-1 * var(--row-pad)) 0; }
   .main, .when { display: flex; flex-direction: column; }
   .name { font-weight: 600; }
   .course-name { color: var(--muted); font-size: 12px; margin-top: 2px; }

@@ -1,7 +1,16 @@
 import { error as logError } from "@tauri-apps/plugin-log";
 
-import { commands, events, type DashboardChanged, type MoosleError, type SessionInfo, type SyncStatus } from "../bindings";
-import type { Store } from "./store.svelte";
+import {
+  commands,
+  events,
+  type DashboardChanged,
+  type MoosleError,
+  type SessionInfo,
+  type Settings,
+  type SyncStatus,
+} from "../bindings";
+import { courseKey } from "./format";
+import type { Page, Store } from "./store.svelte";
 
 export interface LoginForm {
   siteUrl: string;
@@ -22,7 +31,33 @@ export class Actions {
   async boot(): Promise<void> {
     await events.dashboardChanged.listen((e) => { this.onDashboard(e.payload); });
     await events.syncStatusChanged.listen((e) => { this.onSyncStatus(e.payload); });
+    this.store.settings = await commands.settings();
     await this.changeAccount(commands.start());
+  }
+
+  showPage(page: Page): void {
+    this.store.page = page;
+  }
+
+  // Shows the change at once, and puts the old settings back if saving fails.
+  async updateSettings(change: Partial<Settings>): Promise<void> {
+    const before = this.store.settings;
+    if (!before) return;
+    this.store.settings = { ...before, ...change };
+    this.store.settingsError = null;
+    const result = await this.handled(commands.saveSettings(this.store.settings));
+    if (result.status === "ok") {
+      this.store.settings = result.data;
+    } else {
+      this.store.settings = before;
+      this.store.settingsError = result.error.message;
+    }
+  }
+
+  async setCourseColor(courseId: number, color: string): Promise<void> {
+    const key = courseKey(this.store.active?.siteUrl ?? "", courseId);
+    const others = Object.entries(this.store.settings?.courseColors ?? {}).filter(([k]) => k !== key);
+    await this.updateSettings({ courseColors: Object.fromEntries([...others, [key, color]]) });
   }
 
   async login(form: LoginForm): Promise<void> {
@@ -106,6 +141,7 @@ export class Actions {
     if (switched) {
       this.store.dashboard = null;
       this.store.dashboardError = null;
+      this.store.page = "dashboard";
     }
     if (!session.signedIn) {
       this.store.view = "login";

@@ -1,6 +1,5 @@
-<!-- @component The signed-in screen: the header, upcoming assignments, and the course list. -->
+<!-- @component The dashboard page: when data was last synced, upcoming assignments, and the course list. -->
 <script lang="ts">
-  import AccountMenu from "../components/AccountMenu.svelte";
   import AssignmentList from "../components/AssignmentList.svelte";
   import CourseList from "../components/CourseList.svelte";
   import { useApp } from "../lib/context";
@@ -10,55 +9,49 @@
   const { store, actions } = useApp();
 </script>
 
-<section class="screen">
-  <header class="topbar">
-    <div class="brand">Moosle</div>
-    <div class="site">{decode(store.active?.siteName ?? "")}</div>
-    <div class="spacer"></div>
-    {#if store.dashboard}
-      <span class="muted small">Updated {formatTime(store.dashboard.fetchedAt)}</span>
-    {/if}
-    <button id="btn-refresh" class="ghost" disabled={store.syncing} onclick={() => actions.refresh()}>
-      {store.syncing ? "Syncing…" : "Refresh"}
-    </button>
-    <AccountMenu />
-  </header>
-
-  {#if store.dashboardError}
-    <p class="error banner" role="alert">{store.dashboardError}</p>
+<header class="page-header">
+  <div>
+    <h1>Dashboard</h1>
+    <div class="muted">{decode(store.active?.siteName ?? "")}</div>
+  </div>
+  <div class="spacer"></div>
+  {#if store.dashboard}
+    <span id="updated" class="muted small">Updated {formatTime(store.dashboard.fetchedAt)}</span>
   {/if}
+  <button id="btn-refresh" class="ghost" disabled={store.syncing} title="Ctrl+R" onclick={() => actions.refresh()}>
+    {store.syncing ? "Syncing…" : "Refresh"}
+  </button>
+</header>
 
-  <main>
-    <section class="panel">
-      <h2>Upcoming assignments <span class="count">{store.dashboard?.assignments.length ?? ""}</span></h2>
-      {#if store.dashboard}
-        <AssignmentList assignments={store.dashboard.assignments} />
-      {/if}
-    </section>
-    <aside class="panel">
-      <h2>Courses <span class="count">{store.dashboard?.courses.length ?? ""}</span></h2>
-      {#if store.dashboard}
-        <CourseList dashboard={store.dashboard} />
-      {/if}
-    </aside>
-  </main>
-</section>
+{#if store.dashboardError}
+  <p class="error banner" role="alert">{store.dashboardError}</p>
+{/if}
+
+<div class="columns">
+  <section class="panel">
+    <h2>Upcoming assignments <span class="count">{store.dashboard?.assignments.length ?? ""}</span></h2>
+    {#if store.dashboard}
+      <AssignmentList assignments={store.dashboard.assignments} />
+    {/if}
+  </section>
+  <aside class="panel">
+    <h2>Courses <span class="count">{store.dashboard?.courses.length ?? ""}</span></h2>
+    {#if store.dashboard}
+      <CourseList dashboard={store.dashboard} />
+    {/if}
+  </aside>
+</div>
 
 <style>
-  .screen { height: 100vh; display: flex; flex-direction: column; }
-  .topbar {
-    display: flex; align-items: center; gap: 12px;
-    padding: 10px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
-  }
-  .topbar .brand { font-size: 18px; }
-  .site { color: var(--muted); }
+  .page-header { display: flex; align-items: center; gap: 12px; padding: var(--page-pad) var(--page-pad) 0; }
+  h1 { font-size: 20px; margin: 0; }
   .small { font-size: 12px; }
   .spacer { flex: 1; }
-  .banner { margin: 12px 20px 0; }
-  main {
+  .banner { margin: 12px var(--page-pad) 0; }
+  .columns {
     flex: 1; min-height: 0;
-    display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px;
-    padding: 20px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--page-pad);
+    padding: var(--page-pad);
   }
   .panel { overflow-y: auto; min-height: 0; }
   h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }

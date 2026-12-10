@@ -1,15 +1,21 @@
-<!-- @component The root: provides the store and actions, and shows the screen for the current view. -->
+<!-- @component The root: provides the store and actions, applies the appearance settings, and shows the screen for the current view. -->
 <script lang="ts">
+  import { MediaQuery } from "svelte/reactivity";
+
   import { Actions } from "./lib/actions";
   import { provideApp } from "./lib/context";
   import { Store } from "./lib/store.svelte";
-  import DashboardView from "./views/DashboardView.svelte";
+  import { applyAppearance } from "./lib/theme";
   import LoginView from "./views/LoginView.svelte";
+  import MainView from "./views/MainView.svelte";
 
   const store = new Store();
   const actions = new Actions(store);
   provideApp({ store, actions });
   void actions.boot();
+
+  const systemDark = new MediaQuery("(prefers-color-scheme: dark)");
+  $effect(() => { applyAppearance(store.settings, systemDark.current); });
 
   // The login form starts from these, so it is rebuilt whenever they change.
   const loginKey = $derived(`${store.session?.active ?? ""}|${String(store.addingAccount)}`);
@@ -22,7 +28,7 @@
     <LoginView />
   {/key}
 {:else}
-  <DashboardView />
+  <MainView />
 {/if}
 
 <style>

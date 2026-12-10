@@ -1,4 +1,6 @@
+/* Theme: one palette per data-theme value, set on <html> by lib/theme.ts. */
 :root {
+  color-scheme: light;
   --bg: #f6f7f9;
   --surface: #ffffff;
   --border: #e3e6eb;
@@ -10,27 +12,46 @@
   --danger-bg: #fdecec;
   --warn: #a86400;
   --ok: #2b8a4b;
-  --radius: 10px;
-  color-scheme: light dark;
-  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
-  font-size: 14px;
-  color: var(--text);
-  background: var(--bg);
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.12);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #15181c;
-    --surface: #1e2227;
-    --border: #2e333a;
-    --text: #e6e8eb;
-    --muted: #9099a5;
-    --accent: #5b8ff0;
-    --danger: #ef7171;
-    --danger-bg: #3a2020;
-    --warn: #e2a64a;
-    --ok: #5fc27f;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #15181c;
+  --surface: #1e2227;
+  --border: #2e333a;
+  --text: #e6e8eb;
+  --muted: #9099a5;
+  --accent: #5b8ff0;
+  --danger: #ef7171;
+  --danger-bg: #3a2020;
+  --warn: #e2a64a;
+  --ok: #5fc27f;
+  --shadow: 0 8px 24px rgb(0 0 0 / 0.4);
+}
+
+/* Density: spacing tokens, set on <html> by lib/theme.ts. */
+:root {
+  --font-size: 14px;
+  --radius: 10px;
+  --row-pad: 10px;
+  --stack-gap: 8px;
+  --page-pad: 20px;
+}
+
+:root[data-density="compact"] {
+  --font-size: 13px;
+  --radius: 8px;
+  --row-pad: 5px;
+  --stack-gap: 4px;
+  --page-pad: 14px;
+}
+
+:root {
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: var(--font-size);
+  color: var(--text);
+  background: var(--bg);
 }
 
 * { box-sizing: border-box; }
@@ -40,10 +61,14 @@ body { margin: 0; height: 100vh; overflow: hidden; }
 .brand { font-weight: 700; font-size: 22px; letter-spacing: -0.02em; color: var(--accent); }
 
 button { font: inherit; cursor: pointer; border-radius: 7px; padding: 8px 14px; border: 1px solid transparent; }
+button:disabled { cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; padding: 10px; }
 button.primary:disabled { opacity: 0.6; cursor: progress; }
 button.ghost { background: transparent; color: var(--text); border-color: var(--border); }
-button.ghost:hover { background: var(--bg); }
+button.ghost:hover:not(:disabled) { background: var(--bg); }
+button.danger { background: transparent; color: var(--danger); border-color: var(--border); }
+button.danger:hover { background: var(--danger-bg); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .error { color: var(--danger); background: var(--danger-bg); padding: 8px 10px; border-radius: 7px; margin: 0; font-size: 13px; }
 .count { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
