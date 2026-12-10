@@ -2,11 +2,13 @@
 <script lang="ts">
   import CourseList from "../components/CourseList.svelte";
   import DeadlineList from "../components/DeadlineList.svelte";
+  import TaskForm from "../components/TaskForm.svelte";
   import { useApp } from "../lib/context";
   import { formatTime } from "../lib/format";
   import { decode } from "../lib/text";
 
   const { store, actions } = useApp();
+  let addingTask = $state(false);
 </script>
 
 <header class="page-header">
@@ -29,7 +31,15 @@
 
 <div class="columns">
   <section class="panel">
-    <h2>Upcoming <span class="count">{store.dashboard?.deadlines.length ?? ""}</span></h2>
+    <h2>
+      Upcoming <span class="count">{store.dashboard?.deadlines.length ?? ""}</span>
+      {#if store.dashboard?.features.calendarEvents && !addingTask}
+        <button id="btn-add-task" class="ghost small-button" onclick={() => (addingTask = true)}>+ Task</button>
+      {/if}
+    </h2>
+    {#if addingTask}
+      <TaskForm onclose={() => (addingTask = false)} />
+    {/if}
     {#if store.dashboard}
       <DeadlineList deadlines={store.dashboard.deadlines} />
     {/if}
@@ -55,4 +65,5 @@
   }
   .panel { overflow-y: auto; min-height: 0; }
   h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .small-button { margin-left: auto; padding: 2px 10px; font-size: 12px; }
 </style>

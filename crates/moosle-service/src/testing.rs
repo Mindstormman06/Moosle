@@ -40,7 +40,8 @@ impl Cache for FakeCache {
 /// for something the user does while a sync is under way. The site offers
 /// every feature until a test changes `features`, and is down for
 /// maintenance while `down` is set. Activities have no completion tracking
-/// unless a test puts them in `completion`.
+/// unless a test puts them in `completion`. Personal tasks live in `tasks`,
+/// numbered from 1.
 pub(crate) struct FakeLms {
     pub expired: Mutex<bool>,
     pub while_fetching: Mutex<Option<Box<dyn FnOnce() + Send>>>,
@@ -48,6 +49,7 @@ pub(crate) struct FakeLms {
     pub images: Mutex<u32>,
     pub down: Mutex<bool>,
     pub completion: Mutex<HashMap<i64, ActivityCompletion>>,
+    pub tasks: Mutex<Vec<Deadline>>,
 }
 
 impl Default for FakeLms {
@@ -59,6 +61,7 @@ impl Default for FakeLms {
             images: Mutex::new(0),
             down: Mutex::new(false),
             completion: Mutex::new(HashMap::new()),
+            tasks: Mutex::new(Vec::new()),
         }
     }
 }
@@ -227,6 +230,49 @@ impl Lms for FakeLms {
             ..quiz.clone()
         };
         Ok(vec![quiz, again])
+    }
+
+    async fn personal_tasks(&self, credentials: &Credentials, _from: i64) -> Result<Vec<Deadline>> {
+        self.check(credentials)?;
+        Ok(self.tasks.lock().unwrap().clone())
+    }
+
+    async fn add_personal_task(
+        &self,
+        credentials: &Credentials,
+        name: &str,
+        due: i64,
+    ) -> Result<Deadline> {
+        self.check(credentials)?;
+        let mut tasks = self.tasks.lock().unwrap();
+        let id = i64::try_from(tasks.len()).unwrap() + 1;
+        let task = Deadline {
+            key: Deadline::task_key(id),
+            name: name.to_string(),
+            kind: "Task".into(),
+            module: "user".into(),
+            cmid: None,
+            course_id: None,
+            course_name: String::new(),
+            due,
+            url: String::new(),
+            action: None,
+            submission: None,
+            marking: Marking::Local,
+            done: false,
+            overdue: false,
+        };
+        tasks.push(task.clone());
+        Ok(task)
+    }
+
+    async fn remove_personal_task(&self, credentials: &Credentials, id: i64) -> Result<()> {
+        self.check(credentials)?;
+        self.tasks
+            .lock()
+            .unwrap()
+            .retain(|t| t.key != Deadline::task_key(id));
+        Ok(())
     }
 
     async fn autologin(&self, credentials: &Credentials, url: &str) -> Result<String> {

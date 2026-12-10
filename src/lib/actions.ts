@@ -148,6 +148,19 @@ export class Actions {
     if (result.status === "error") this.store.dashboardError = result.error.message;
   }
 
+  // `due` is a datetime-local value, in the user's time zone. Returns why it failed, or null.
+  async addTask(name: string, due: string): Promise<string | null> {
+    const time = new Date(due).getTime();
+    if (Number.isNaN(time)) return "Pick when it's due.";
+    const result = await this.handled(commands.addTask(name, Math.floor(time / 1000)));
+    return result.status === "error" ? result.error.message : null;
+  }
+
+  async removeTask(key: string): Promise<void> {
+    const result = await this.handled(commands.removeTask(key));
+    if (result.status === "error") this.store.dashboardError = result.error.message;
+  }
+
   // For pages on the signed-in site: the browser arrives signed in where the site allows it.
   async openOnSite(url: string): Promise<void> {
     const result = await this.handled(commands.openOnSite(url));

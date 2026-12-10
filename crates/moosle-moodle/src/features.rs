@@ -23,7 +23,11 @@ pub(crate) fn features(functions: &[Named], settings: &[Setting]) -> Features {
                 "core_completion_get_activities_completion_status",
                 "core_completion_update_activity_completion_status_manually",
             ]),
-        calendar_events: has(&["core_calendar_create_calendar_events"]),
+        calendar_events: has(&[
+            "core_calendar_get_calendar_events",
+            "core_calendar_create_calendar_events",
+            "core_calendar_delete_calendar_events",
+        ]),
         notifications: has(&["message_popup_get_popup_notifications"]),
         grades: has(&["gradereport_overview_get_course_grades"]),
         course_contents: has(&["core_course_get_contents"]),

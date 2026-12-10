@@ -20,6 +20,8 @@ export const commands = {
 	openExternal: (url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_external", { url }, options)),
 	openOnSite: (url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_on_site", { url }, options)),
 	markDone: (key: string, done: boolean, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("mark_done", { key, done }, options)),
+	addTask: (name: string, due: number, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("add_task", { name, due }, options)),
+	removeTask: (key: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("remove_task", { key }, options)),
 	settings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings>("settings", undefined, options),
 	saveSettings: (_new: Settings, options?: InvokeOptions) => typedError<Settings, MoosleError>(__TAURI_INVOKE("save_settings", { new: _new }, options)),
 };
@@ -147,7 +149,8 @@ export type DashboardChanged = {
  *  activity such as a quiz or forum, or anything else on the site's timeline.
  * 
  *  `key` names the same item across syncs, whichever call it came from: an
- *  assignment is `assign:<id>` and anything else `event:<calendar event id>`.
+ *  assignment is `assign:<id>`, a personal task (an event in the user's own
+ *  Moodle calendar) `task:<event id>`, and anything else `event:<event id>`.
  *  `kind` is the activity type as the site names it ("Assignment", "Quiz"),
  *  and `action` what the site asks the user to do next, when it says.
  *  `submission` is known only for assignments. `marking` says where marking

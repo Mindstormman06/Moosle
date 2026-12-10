@@ -12,7 +12,9 @@ use std::sync::Arc;
 use moosle_cache::SqliteCache;
 use moosle_core::{Cache, DoneStore, Error, SiteUrl};
 use moosle_moodle::MoodleApi;
-use moosle_service::{AccountService, LinkService, MarkService, SettingsService, SyncService};
+use moosle_service::{
+    AccountService, LinkService, MarkService, SettingsService, SyncService, TaskService,
+};
 use moosle_storage::{LocalAccountStore, LocalDoneStore, LocalSettingsStore};
 use tauri::Manager;
 use tauri_plugin_log::{Target, TargetKind};
@@ -28,6 +30,7 @@ type Accounts = Arc<AccountService<MoodleApi>>;
 type Syncs = SyncService<MoodleApi>;
 type Links = LinkService<MoodleApi>;
 type Marks = MarkService<MoodleApi>;
+type Tasks = TaskService<MoodleApi>;
 
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
@@ -107,6 +110,12 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         accounts.clone(),
         cache.clone(),
     ));
+    app.manage(TaskService::new(
+        lms.clone(),
+        accounts.clone(),
+        cache.clone(),
+        done.clone(),
+    ));
     app.manage(MarkService::new(
         lms.clone(),
         accounts.clone(),
@@ -137,6 +146,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             commands::open_external,
             commands::open_on_site,
             commands::mark_done,
+            commands::add_task,
+            commands::remove_task,
             commands::settings,
             commands::save_settings,
         ])

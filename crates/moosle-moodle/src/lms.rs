@@ -135,6 +135,23 @@ impl Lms for MoodleApi {
         Ok(deadlines)
     }
 
+    async fn personal_tasks(&self, credentials: &Credentials, from: i64) -> Result<Vec<Deadline>> {
+        self.tasks(credentials, from).await
+    }
+
+    async fn add_personal_task(
+        &self,
+        credentials: &Credentials,
+        name: &str,
+        due: i64,
+    ) -> Result<Deadline> {
+        self.add_task(credentials, name, due).await
+    }
+
+    async fn remove_personal_task(&self, credentials: &Credentials, id: i64) -> Result<()> {
+        self.remove_task(credentials, id).await
+    }
+
     async fn autologin(&self, credentials: &Credentials, url: &str) -> Result<String> {
         let private = credentials.token.private().ok_or_else(|| {
             Error::InvalidInput("This sign-in can't open the site signed in.".into())
@@ -220,6 +237,6 @@ impl Lms for MoodleApi {
 const TIMELINE_PAGE: usize = 50;
 const MAX_TIMELINE_PAGES: usize = 20;
 
-fn param(key: &str, value: &str) -> (String, String) {
+pub(crate) fn param(key: &str, value: &str) -> (String, String) {
     (key.to_string(), value.to_string())
 }

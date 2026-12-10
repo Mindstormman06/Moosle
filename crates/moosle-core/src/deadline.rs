@@ -6,7 +6,8 @@ use crate::assignment::{Assignment, Submission};
 /// activity such as a quiz or forum, or anything else on the site's timeline.
 ///
 /// `key` names the same item across syncs, whichever call it came from: an
-/// assignment is `assign:<id>` and anything else `event:<calendar event id>`.
+/// assignment is `assign:<id>`, a personal task (an event in the user's own
+/// Moodle calendar) `task:<event id>`, and anything else `event:<event id>`.
 /// `kind` is the activity type as the site names it ("Assignment", "Quiz"),
 /// and `action` what the site asks the user to do next, when it says.
 /// `submission` is known only for assignments. `marking` says where marking
@@ -62,6 +63,15 @@ impl Deadline {
 
     pub fn event_key(id: i64) -> String {
         format!("event:{id}")
+    }
+
+    pub fn task_key(id: i64) -> String {
+        format!("task:{id}")
+    }
+
+    // The calendar event behind a personal task.
+    pub fn task_id(key: &str) -> Option<i64> {
+        key.strip_prefix("task:")?.parse().ok()
     }
 }
 

@@ -47,6 +47,11 @@ const activities = [
   { id: 903, module: 'lesson', kind: 'Lesson', cmid: 603, course: 14, name: 'Lesson: IAM basics', due: now + 6 * day + 3600, action: 'Start lesson' },
 ];
 
+// The users' own calendar events, by username, as Moodle keeps them.
+const userEvents = {};
+let nextEventId = 7000;
+const ownEvents = (p) => (userEvents[p.get('wstoken').slice(TOKEN_PREFIX.length)] ??= []);
+
 // Completion tracking: the quiz is marked complete by hand; nothing else is tracked.
 const completion = { 601: { tracking: 1, state: 0 } };
 
@@ -92,6 +97,22 @@ const functions = {
     const start = after ? events.findIndex((e) => e.id === after) + 1 : 0;
     const page = events.slice(start, start + Number(p.get('limitnum') || 20));
     return { events: page, firstid: page[0]?.id ?? 0, lastid: page.at(-1)?.id ?? 0 };
+  },
+  core_calendar_get_calendar_events: (p) => ({
+    events: ownEvents(p).filter((e) => e.timestart >= Number(p.get('options[timestart]') || 0)),
+    warnings: [],
+  }),
+  core_calendar_create_calendar_events: (p) => {
+    const event = { id: nextEventId++, name: p.get('events[0][name]'), eventtype: 'user', timestart: Number(p.get('events[0][timestart]')), timeduration: 0, courseid: 0 };
+    ownEvents(p).push(event);
+    return { events: [event], warnings: [] };
+  },
+  core_calendar_delete_calendar_events: (p) => {
+    const events = ownEvents(p);
+    const at = events.findIndex((e) => e.id === Number(p.get('events[0][eventid]')));
+    if (at < 0) return { exception: 'dml_missing_record_exception', errorcode: 'invalidrecord', message: 'Cannot find data record in database table event.' };
+    events.splice(at, 1);
+    return null;
   },
   core_completion_get_activities_completion_status: (p) => ({
     statuses: activities.filter((a) => a.course === Number(p.get('courseid')))

@@ -5,7 +5,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::events::WindowEvents;
 use crate::scheduler::{self, Scheduler};
-use crate::{dev, sign_in, startup, tray, Accounts, Links, Marks, Syncs};
+use crate::{dev, sign_in, startup, tray, Accounts, Links, Marks, Syncs, Tasks};
 
 #[tauri::command]
 pub(crate) fn start(
@@ -134,6 +134,26 @@ pub(crate) async fn mark_done(
     done: bool,
 ) -> Result<(), Error> {
     marks.mark(&key, done, &WindowEvents(handle)).await
+}
+
+// `due` is a Unix time in seconds.
+#[tauri::command]
+pub(crate) async fn add_task(
+    handle: AppHandle,
+    tasks: State<'_, Tasks>,
+    name: String,
+    due: i64,
+) -> Result<(), Error> {
+    tasks.add(&name, due, &WindowEvents(handle)).await
+}
+
+#[tauri::command]
+pub(crate) async fn remove_task(
+    handle: AppHandle,
+    tasks: State<'_, Tasks>,
+    key: String,
+) -> Result<(), Error> {
+    tasks.remove(&key, &WindowEvents(handle)).await
 }
 
 #[tauri::command]

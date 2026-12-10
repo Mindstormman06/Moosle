@@ -12,6 +12,8 @@ const COMMANDS: &[&str] = &[
     "open_external",
     "open_on_site",
     "mark_done",
+    "add_task",
+    "remove_task",
     "settings",
     "save_settings",
 ];

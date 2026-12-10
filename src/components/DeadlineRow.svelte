@@ -51,11 +51,14 @@
       <span class="badge {badge[0]}">{badge[1]}</span>
     </span>
   </button>
+  {#if deadline.module === "user"}
+    <button class="remove" title="Remove task" aria-label="Remove task" onclick={() => actions.removeTask(deadline.key)}>×</button>
+  {/if}
 </div>
 
 <style>
   .deadline {
-    display: grid; grid-template-columns: 4px auto 1fr; gap: 12px; align-items: center;
+    display: grid; grid-template-columns: 4px auto 1fr auto; gap: 12px; align-items: center;
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     margin-bottom: var(--stack-gap); overflow: hidden;
   }
@@ -70,6 +73,11 @@
   .check:hover:not(:disabled) { border-color: var(--ok); }
   .deadline.done .check { border-color: var(--ok); }
   .check:disabled { cursor: default; opacity: 0.7; }
+  .remove {
+    background: none; border: 0; color: var(--muted); font-size: 18px; line-height: 1;
+    padding: 0 12px 0 0; margin-left: -12px;
+  }
+  .remove:hover { color: var(--danger); }
   .open {
     text-align: left; color: inherit; background: none; border: 0; border-radius: 0;
     display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;

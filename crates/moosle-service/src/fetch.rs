@@ -58,6 +58,9 @@ pub(crate) async fn fetch(
             }
         }
     }
+    if features.calendar_events {
+        deadlines.extend(lms.personal_tasks(credentials, agenda.start()).await?);
+    }
     if features.manual_completion {
         let completion = completion(lms, credentials, site.id, &deadlines).await?;
         for deadline in &mut deadlines {

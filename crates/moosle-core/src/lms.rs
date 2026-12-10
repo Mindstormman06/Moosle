@@ -61,6 +61,26 @@ pub trait Lms: Send + Sync {
         from: i64,
     ) -> impl Future<Output = Result<Vec<Deadline>>> + Send;
 
+    // The user's own calendar events from `from` on, as deadlines.
+    fn personal_tasks(
+        &self,
+        credentials: &Credentials,
+        from: i64,
+    ) -> impl Future<Output = Result<Vec<Deadline>>> + Send;
+
+    fn add_personal_task(
+        &self,
+        credentials: &Credentials,
+        name: &str,
+        due: i64,
+    ) -> impl Future<Output = Result<Deadline>> + Send;
+
+    fn remove_personal_task(
+        &self,
+        credentials: &Credentials,
+        id: i64,
+    ) -> impl Future<Output = Result<()>> + Send;
+
     // A one-time link that signs the browser in as this user and then shows
     // `url`. Needs the token's private part.
     fn autologin(

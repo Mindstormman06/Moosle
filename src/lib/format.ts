@@ -53,3 +53,11 @@ export function dueBucket(unixSeconds: number, overdue: boolean, now: Date): str
   if (days < 14) return "Next week";
   return "Later";
 }
+
+// Tomorrow at 9:00 in the user's time zone, as a datetime-local input wants it.
+export function tomorrowMorning(now = new Date()): string {
+  const d = new Date(now);
+  d.setDate(d.getDate() + 1);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T09:00`;
+}

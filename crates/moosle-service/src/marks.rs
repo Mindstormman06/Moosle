@@ -3,7 +3,7 @@ use std::sync::Arc;
 use moosle_core::{Cache, DoneStore, Error, Lms, Marking, Result, SyncEvents};
 
 use crate::accounts::AccountService;
-use crate::fetch::agenda;
+use crate::changes::{change_list, expire_if_rejected};
 
 #[cfg(test)]
 mod tests;
@@ -13,10 +13,9 @@ mod tests;
 /// The mark goes where the deadline's [`Marking`] says: to the site for an
 /// activity the student marks complete there, otherwise to the
 /// [`DoneStore`]. A submitted assignment is done whatever is marked. The
-/// cached dashboard changes at once and is reported through [`SyncEvents`],
-/// so the window and tray need not wait for a sync; overdue work marked done
-/// leaves the list, as it would after a sync. A rejected sign-in expires the
-/// account through [`AccountService::expire`].
+/// cached dashboard changes at once and is reported through [`SyncEvents`];
+/// overdue work marked done leaves the list, as it would after a sync. A
+/// rejected sign-in expires the account through [`AccountService::expire`].
 pub struct MarkService<L> {
     lms: Arc<L>,
     accounts: Arc<AccountService<L>>,
@@ -54,29 +53,15 @@ impl<L: Lms> MarkService<L> {
         }
         match (deadline.marking, deadline.cmid) {
             (Marking::Site, Some(cmid)) => {
-                match self.lms.set_completion(&credentials, cmid, done).await {
-                    Err(e) if e.is_session_expired() => {
-                        self.accounts.expire(&account)?;
-                        return Err(e);
-                    }
-                    result => result?,
-                }
+                let result = self.lms.set_completion(&credentials, cmid, done).await;
+                expire_if_rejected(&self.accounts, &account, result)?;
             }
             _ => self.done.set_done(&account, key, done)?,
         }
-        // The user may have signed out meanwhile, or a sync saved a newer list.
-        if !self.accounts.keeps(&account)? {
-            return Ok(());
-        }
-        let Some(mut dashboard) = self.cache.dashboard(&account)? else {
-            return Ok(());
-        };
-        for d in dashboard.deadlines.iter_mut().filter(|d| d.key == key) {
-            d.done = done;
-        }
-        dashboard.deadlines = agenda().finish(dashboard.deadlines);
-        self.cache.save_dashboard(&account, &dashboard)?;
-        events.dashboard(&account, &dashboard);
-        Ok(())
+        change_list(&self.accounts, &*self.cache, &account, events, |list| {
+            for d in list.iter_mut().filter(|d| d.key == key) {
+                d.done = done;
+            }
+        })
     }
 }
