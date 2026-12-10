@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex};
 
 use moosle_core::{
-    Account, AccountId, AccountStore, Accounts, Cache, Credentials, Error, Lms, Result,
-    SessionInfo, SiteCheck, SiteUrl,
+    Account, AccountId, AccountStore, Accounts, BrowserLogin, Cache, Credentials, Error, Lms,
+    Result, SessionInfo, SiteCheck, SiteUrl, Token,
 };
 
 use crate::lock::lock;
@@ -14,6 +14,12 @@ struct SignedIn {
     credentials: Credentials,
 }
 
+/// A sign-in waiting for the browser to send its link back.
+struct Pending {
+    login: BrowserLogin,
+    remember: bool,
+}
+
 /// The accounts Moosle remembers, and which one is signed in.
 ///
 /// Accounts and their tokens live in the [`AccountStore`]. At most one is
@@ -21,13 +27,15 @@ struct SignedIn {
 /// trusts a stored token without calling the LMS, so it works offline; when
 /// the LMS later rejects it, [`AccountService::expire`] drops the credentials
 /// and forgets the token, and the user is asked to sign in again. Signing out
-/// or removing an account also deletes its cached data.
+/// or removing an account also deletes its cached data. One sign-in on a
+/// site's web page may be under way at a time; starting another replaces it.
 pub struct AccountService<L> {
     lms: Arc<L>,
     store: Box<dyn AccountStore>,
     cache: Arc<dyn Cache>,
     default_site: SiteUrl,
     signed_in: Mutex<Option<SignedIn>>,
+    pending: Mutex<Option<Pending>>,
 }
 
 impl<L: Lms> AccountService<L> {
@@ -43,6 +51,7 @@ impl<L: Lms> AccountService<L> {
             cache,
             default_site,
             signed_in: Mutex::new(None),
+            pending: Mutex::new(None),
         }
     }
 
@@ -62,14 +71,58 @@ impl<L: Lms> AccountService<L> {
         remember: bool,
     ) -> Result<SessionInfo> {
         let site = SiteUrl::parse(site)?;
-        let username = username.trim();
-        let token = self.lms.login(&site, username, password).await?;
+        let token = self.lms.login(&site, username.trim(), password).await?;
+        self.sign_in(site, token, remember).await
+    }
+
+    // Returns the page to open in the browser.
+    pub async fn start_browser_login(
+        &self,
+        site: &str,
+        provider: Option<&str>,
+        remember: bool,
+    ) -> Result<String> {
+        let login = self
+            .lms
+            .browser_login(&SiteUrl::parse(site)?, provider)
+            .await?;
+        let url = login.url.clone();
+        *lock(&self.pending) = Some(Pending { login, remember });
+        Ok(url)
+    }
+
+    // A link that doesn't answer the sign-in under way leaves it waiting for the right one.
+    pub async fn finish_browser_login(&self, link: &str) -> Result<SessionInfo> {
+        let (site, token, remember) = {
+            let pending = lock(&self.pending);
+            let Some(Pending { login, remember }) = pending.as_ref() else {
+                return Err(Error::InvalidLogin(
+                    "Moosle wasn't waiting for a sign-in. Start again from Moosle.".into(),
+                ));
+            };
+            let token = self.lms.browser_login_token(login, link)?;
+            (login.site.clone(), token, *remember)
+        };
+        self.cancel_browser_login();
+        self.sign_in(site, token, remember).await
+    }
+
+    pub fn waiting_for_browser(&self) -> bool {
+        lock(&self.pending).is_some()
+    }
+
+    pub fn cancel_browser_login(&self) {
+        *lock(&self.pending) = None;
+    }
+
+    // The username comes from the site, which is how Moodle spells it whatever was typed.
+    async fn sign_in(&self, site: SiteUrl, token: Token, remember: bool) -> Result<SessionInfo> {
         let credentials = Credentials {
             site: site.clone(),
             token,
         };
         let user = self.lms.user(&credentials).await?;
-        let account = Account::new(&site, username, &user, remember);
+        let account = Account::new(&site, &user.username, &user, remember);
         self.store
             .set_token(&account.id, remember.then_some(&credentials.token))?;
         let mut accounts = self.store.load()?;

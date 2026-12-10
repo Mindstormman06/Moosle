@@ -4,11 +4,16 @@
 //
 // The first part of the path picks how the site behaves, so one server acts
 // as several sites: http://localhost:8765 signs in with a password,
-// /noapp doesn't allow apps, and /down is down for maintenance.
+// /providers also offers a single sign-on button, /sso signs in only in the
+// browser (and, like most real sites, sends the link back on the official
+// app's moodlemobile:// scheme), /noapp doesn't allow apps, and /down is down
+// for maintenance. The browser sign-in signs in as "sso".
+const crypto = require('node:crypto');
 const http = require('node:http');
 
 const PORT = Number(process.env.PORT || 8765);
-const TOKEN = 'mock-token-123';
+// A token names its user, so several mock accounts can be signed in at once.
+const TOKEN_PREFIX = 'mock-token-';
 const now = Math.floor(Date.now() / 1000);
 const day = 86400;
 
@@ -30,8 +35,8 @@ const assignments = [
 ];
 
 const functions = {
-  core_webservice_get_site_info: () => ({
-    sitename: 'Mock Moodle', username: 'student', fullname: 'Test Student', userid: 2,
+  core_webservice_get_site_info: (p) => ({
+    sitename: 'Mock Moodle', username: p.get('wstoken').slice(TOKEN_PREFIX.length), fullname: 'Test Student', userid: 2,
     userpictureurl: '', release: '4.5 (mock)',
   }),
   core_course_get_enrolled_courses_by_timeline_classification: () => ({
@@ -51,7 +56,7 @@ const functions = {
   },
 };
 
-const MODES = ['noapp', 'down'];
+const MODES = ['providers', 'sso', 'noapp', 'down'];
 
 function publicConfig(root, mode) {
   return {
@@ -59,7 +64,8 @@ function publicConfig(root, mode) {
     enablewebservices: 1, enablemobilewebservice: mode === 'noapp' ? 0 : 1,
     maintenanceenabled: mode === 'down' ? 1 : 0,
     maintenancemessage: '<p>Back <b>soon</b> &amp; better.</p>',
-    typeoflogin: 1, forgottenpasswordurl: '', identityproviders: [],
+    typeoflogin: mode === 'sso' ? 2 : 1, forgottenpasswordurl: '', launchurl: `${root}/admin/tool/mobile/launch.php`,
+    identityproviders: mode === 'providers' ? [{ name: 'Mock Identity', iconurl: '', url: `${root}/auth/oauth2/login.php?id=7&wantsurl=%2F` }] : [],
   };
 }
 
@@ -82,13 +88,21 @@ http.createServer((req, res) => {
       return send([{ error: false, data: publicConfig(root, mode) }]);
     }
 
+    if (url === '/admin/tool/mobile/launch.php') {
+      const q = new URLSearchParams(req.url.split('?')[1] || '');
+      const siteId = crypto.createHash('md5').update(root + q.get('passport')).digest('hex');
+      const scheme = mode === 'sso' ? 'moodlemobile' : q.get('urlscheme');
+      res.statusCode = 303;
+      res.setHeader('Location', `${scheme}://token=${Buffer.from(`${siteId}:::${TOKEN_PREFIX}sso`).toString('base64')}`);
+      return res.end();
+    }
     if (url === '/login/token.php') {
       return p.get('password') === 'test'
-        ? send({ token: TOKEN, privatetoken: null })
+        ? send({ token: TOKEN_PREFIX + p.get('username'), privatetoken: null })
         : send({ error: 'Invalid login, please try again', errorcode: 'invalidlogin' });
     }
     if (url === '/webservice/rest/server.php') {
-      if (p.get('wstoken') !== TOKEN) return send({ exception: 'moodle_exception', errorcode: 'invalidtoken', message: 'Invalid token - token not found' });
+      if (!p.get('wstoken')?.startsWith(TOKEN_PREFIX)) return send({ exception: 'moodle_exception', errorcode: 'invalidtoken', message: 'Invalid token - token not found' });
       const fn = functions[p.get('wsfunction')];
       if (!fn) return send({ exception: 'moodle_exception', errorcode: 'invalidrecord', message: `Unknown function ${p.get('wsfunction')}` });
       return send(fn(p));

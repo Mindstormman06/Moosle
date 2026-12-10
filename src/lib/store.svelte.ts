@@ -16,6 +16,8 @@ export class Store {
   loginError = $state<string | null>(null);
   loginNotice = $state<string | null>(null);
   signingIn = $state(false);
+  // A sign-in is open in the browser, and Moosle is waiting for the site's link back.
+  waitingForBrowser = $state(false);
   dashboard = $state<Dashboard | null>(null);
   dashboardError = $state<string | null>(null);
   syncing = $state(false);

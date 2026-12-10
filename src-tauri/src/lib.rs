@@ -1,6 +1,7 @@
 mod commands;
 mod events;
 mod scheduler;
+mod sign_in;
 mod startup;
 mod tray;
 mod window;
@@ -17,6 +18,7 @@ use tauri_specta::{collect_commands, collect_events, ErrorHandlingMode};
 
 use crate::events::{DashboardChanged, SyncStatusChanged};
 use crate::scheduler::Scheduler;
+use crate::sign_in::BrowserLoginFinished;
 
 const DEFAULT_SITE: &str = "https://portal.itas.ca";
 
@@ -26,10 +28,12 @@ type Syncs = SyncService<MoodleApi>;
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
     tauri::Builder::default()
-        // Registered first, so a second launch only brings the running window forward.
+        // Registered first, so a second launch only brings the running window forward,
+        // and hands a sign-in link it was started with to the deep-link plugin.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             window::show(app);
         }))
+        .plugin(tauri_plugin_deep_link::init())
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
@@ -45,6 +49,7 @@ pub fn run() -> Result<(), tauri::Error> {
             let handle = app.handle();
             tray::create(handle)?;
             tray::refresh(handle);
+            sign_in::listen(handle);
             Scheduler::start(handle.clone());
             let settings = app.state::<SettingsService>().get();
             // The setting is applied again whenever it is saved, so a failure here only waits for that.
@@ -84,6 +89,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             commands::start,
             commands::check_site,
             commands::login,
+            commands::start_browser_login,
+            commands::cancel_browser_login,
             commands::logout,
             commands::switch_account,
             commands::remove_account,
@@ -93,7 +100,11 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             commands::settings,
             commands::save_settings,
         ])
-        .events(collect_events![DashboardChanged, SyncStatusChanged])
+        .events(collect_events![
+            DashboardChanged,
+            SyncStatusChanged,
+            BrowserLoginFinished
+        ])
         .error_handling(ErrorHandlingMode::Result)
         // Every command type only travels from Rust to the frontend, so one shape per type is enough.
         .disable_serde_phases()

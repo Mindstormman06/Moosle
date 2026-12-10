@@ -4,7 +4,7 @@ use crate::assignment::{Assignment, Submission};
 use crate::course::Course;
 use crate::error::Result;
 use crate::site::SiteUrl;
-use crate::site_check::SiteCheck;
+use crate::site_check::{BrowserLogin, SiteCheck};
 use crate::token::{Credentials, Token};
 use crate::user::User;
 
@@ -14,8 +14,20 @@ use crate::user::User;
 /// and token it acts on, so one instance serves any site. A rejected token is
 /// reported as [`crate::Error::SessionExpired`], and a site that is down for
 /// maintenance as [`crate::Error::Unavailable`].
+///
+/// A sign-in on the site's own page starts with `browser_login`, which says
+/// what page to open, and ends with `browser_login_token`, given the link the
+/// site sent back.
 pub trait Lms: Send + Sync {
     fn check_site(&self, site: &SiteUrl) -> impl Future<Output = Result<SiteCheck>> + Send;
+
+    fn browser_login(
+        &self,
+        site: &SiteUrl,
+        provider: Option<&str>,
+    ) -> impl Future<Output = Result<BrowserLogin>> + Send;
+
+    fn browser_login_token(&self, login: &BrowserLogin, link: &str) -> Result<Token>;
 
     fn login(
         &self,

@@ -10,6 +10,8 @@ export const commands = {
 	start: (options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("start", undefined, options)),
 	checkSite: (address: string, options?: InvokeOptions) => typedError<SiteCheck, MoosleError>(__TAURI_INVOKE("check_site", { address }, options)),
 	login: (siteUrl: string, username: string, password: string, remember: boolean, options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("login", { siteUrl, username, password, remember }, options)),
+	startBrowserLogin: (siteUrl: string, provider: string | null, remember: boolean, options?: InvokeOptions) => typedError<string, MoosleError>(__TAURI_INVOKE("start_browser_login", { siteUrl, provider, remember }, options)),
+	cancelBrowserLogin: (options?: InvokeOptions) => __TAURI_INVOKE<void>("cancel_browser_login", undefined, options),
 	logout: (options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("logout", undefined, options)),
 	switchAccount: (id: AccountId, options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("switch_account", { id }, options)),
 	removeAccount: (id: AccountId, options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("remove_account", { id }, options)),
@@ -22,6 +24,7 @@ export const commands = {
 
 /** Events */
 export const events = {
+	browserLoginFinished: makeEvent<BrowserLoginFinished, BrowserLoginFinished>("browser-login-finished"),
 	dashboardChanged: makeEvent<DashboardChanged, DashboardChanged>("dashboard-changed"),
 	syncStatusChanged: makeEvent<SyncStatusChanged, SyncStatusChanged>("sync-status-changed"),
 };
@@ -104,6 +107,19 @@ export type Assignment = {
 	url: string,
 	submission: Submission,
 	overdue: boolean,
+};
+
+/**
+ *  What a link back from a site's sign-in page did, sent to the window.
+ * 
+ *  Holds the new session when the link signed in, or the error when it
+ *  didn't; `waiting` says whether the sign-in is still waiting for the right
+ *  link, which a link for some other sign-in leaves it doing.
+ */
+export type BrowserLoginFinished = {
+	session?: SessionInfo | null,
+	error?: MoosleError | null,
+	waiting: boolean,
 };
 
 /**

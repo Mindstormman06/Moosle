@@ -7,6 +7,9 @@ license.workspace = true
 publish = false
 
 [dependencies]
+base64.workspace = true
+getrandom.workspace = true
+md-5.workspace = true
 moosle-core.workspace = true
 reqwest.workspace = true
 serde.workspace = true

@@ -3,6 +3,7 @@ import { error as logError } from "@tauri-apps/plugin-log";
 import {
   commands,
   events,
+  type BrowserLoginFinished,
   type DashboardChanged,
   type MoosleError,
   type SessionInfo,
@@ -32,6 +33,7 @@ export class Actions {
   async boot(): Promise<void> {
     await events.dashboardChanged.listen((e) => { this.onDashboard(e.payload); });
     await events.syncStatusChanged.listen((e) => { this.onSyncStatus(e.payload); });
+    await events.browserLoginFinished.listen((e) => { this.onBrowserLogin(e.payload); });
     this.store.settings = await commands.settings();
     await this.changeAccount(commands.start());
   }
@@ -85,6 +87,27 @@ export class Actions {
     else this.enter(result.data);
   }
 
+  // Opens the site's sign-in page in the browser; the site's link back finishes it.
+  async browserLogin(siteUrl: string, provider: string | null, remember: boolean): Promise<void> {
+    this.store.loginError = null;
+    const started = await this.handled(commands.startBrowserLogin(siteUrl, provider, remember));
+    if (started.status === "error") {
+      this.store.loginError = started.error.message;
+      return;
+    }
+    const opened = await this.handled(commands.openExternal(started.data));
+    if (opened.status === "error") {
+      this.store.loginError = opened.error.message;
+      return;
+    }
+    this.store.waitingForBrowser = true;
+  }
+
+  async cancelBrowserLogin(): Promise<void> {
+    this.store.waitingForBrowser = false;
+    await commands.cancelBrowserLogin();
+  }
+
   async logout(): Promise<void> {
     await this.changeAccount(commands.logout());
   }
@@ -136,6 +159,17 @@ export class Actions {
     if (change.account === this.store.session?.active) this.store.dashboard = change.dashboard;
   }
 
+  private onBrowserLogin(finished: BrowserLoginFinished): void {
+    this.store.waitingForBrowser = finished.waiting;
+    if (finished.session) {
+      this.enter(finished.session);
+      return;
+    }
+    if (finished.error) void logError(`browser sign-in ${finished.error.kind}: ${finished.error.message}`);
+    this.store.loginError = finished.error?.message ?? null;
+    this.store.view = "login";
+  }
+
   private onSyncStatus(status: SyncStatus): void {
     if (status.account !== this.store.session?.active) return;
     this.store.syncing = status.syncing;
@@ -156,6 +190,7 @@ export class Actions {
     this.store.session = session;
     this.store.addingAccount = false;
     this.store.signingIn = false;
+    this.store.waitingForBrowser = false;
     if (switched) {
       this.store.dashboard = null;
       this.store.dashboardError = null;

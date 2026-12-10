@@ -94,3 +94,26 @@ fn checking_a_site_reads_what_the_user_typed() {
     assert_eq!(site.site_url, "https://school.edu/moodle");
     assert!(block_on(service.check_site("   ")).is_err());
 }
+
+#[test]
+fn a_browser_sign_in_finishes_with_the_link_the_site_sends() {
+    let (service, _, store) = accounts();
+    let page = block_on(service.start_browser_login("x.test", Some("3"), true)).unwrap();
+    assert_eq!(page, "https://x.test/launch.php");
+    let wrong = block_on(service.finish_browser_login("moosle://token=other"));
+    assert!(matches!(wrong, Err(Error::InvalidLogin(_))));
+    let info = block_on(service.finish_browser_login("moosle://token=p")).unwrap();
+    assert!(info.signed_in);
+    assert_eq!(info.username, "s");
+    assert!(store.has_token("s"));
+    let again = block_on(service.finish_browser_login("moosle://token=p"));
+    assert!(matches!(again, Err(Error::InvalidLogin(_))));
+}
+
+#[test]
+fn a_cancelled_browser_sign_in_ignores_its_link() {
+    let (service, _, _) = accounts();
+    block_on(service.start_browser_login("x.test", None, false)).unwrap();
+    service.cancel_browser_login();
+    assert!(block_on(service.finish_browser_login("moosle://token=p")).is_err());
+}

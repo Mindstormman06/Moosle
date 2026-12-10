@@ -4,6 +4,7 @@
 
   import moose from "../assets/moose.png";
   import type { SiteCheck } from "../bindings";
+  import BrowserForm from "../components/BrowserForm.svelte";
   import PasswordForm from "../components/PasswordForm.svelte";
   import SiteForm from "../components/SiteForm.svelte";
   import { useApp } from "../lib/context";
@@ -29,6 +30,7 @@
   }
 
   function changeSite() {
+    if (store.waitingForBrowser) void actions.cancelBrowserLogin();
     site = null;
     actions.clearLoginError();
   }
@@ -49,10 +51,10 @@
         </div>
         <button id="login-change-site" type="button" class="link" onclick={changeSite}>Change</button>
       </div>
-      {#if site.login === "password"}
+      {#if site.login === "password" && !store.waitingForBrowser}
         <PasswordForm {site} {username} />
       {:else}
-        <p class="muted">{decode(site.name)} signs in on its own web page, which Moosle can't open yet.</p>
+        <BrowserForm {site} />
       {/if}
     {:else}
       <p class="muted">{adding ? "Add another Moodle account" : "Sign in with your Moodle account"}</p>

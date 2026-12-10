@@ -26,9 +26,11 @@ moosle-service.workspace = true
 moosle-storage.workspace = true
 log.workspace = true
 serde.workspace = true
+serde_json.workspace = true
 specta.workspace = true
 tauri = { workspace = true, features = ["tray-icon"] }
 tauri-plugin-autostart.workspace = true
+tauri-plugin-deep-link.workspace = true
 tauri-plugin-log.workspace = true
 tauri-plugin-opener.workspace = true
 tauri-plugin-single-instance.workspace = true

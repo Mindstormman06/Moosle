@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+use crate::site::SiteUrl;
+
 /// What a site says about itself before anyone signs in: its real address,
 /// its name, and how its users sign in.
 ///
@@ -35,4 +37,17 @@ pub enum LoginMethod {
 pub struct IdentityProvider {
     pub id: String,
     pub name: String,
+}
+
+/// A sign-in on a site's own web page, from opening the page until the site
+/// sends a token back to Moosle in a link.
+///
+/// `url` is the page to open in the browser. `passport` is a random value
+/// that only Moosle and the site know; the site mixes it into the link, which
+/// is how Moosle tells that a link answers this sign-in and no other.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BrowserLogin {
+    pub site: SiteUrl,
+    pub url: String,
+    pub passport: String,
 }

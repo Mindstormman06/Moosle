@@ -1,9 +1,10 @@
 use moosle_core::{
-    Assignment, Course, Credentials, Error, Lms, Result, SiteCheck, SiteUrl, Submission, Token,
-    User,
+    Assignment, BrowserLogin, Course, Credentials, Error, Lms, Result, SiteCheck, SiteUrl,
+    Submission, Token, User,
 };
 
 use crate::api::MoodleApi;
+use crate::browser;
 use crate::public_config::PublicConfig;
 use crate::wire::{AssignmentList, CourseList, SiteInfo, SubmissionReply, TokenReply};
 
@@ -13,6 +14,17 @@ impl Lms for MoodleApi {
             .public_call(site, "tool_mobile_get_public_config")
             .await?;
         config.into_check()
+    }
+
+    async fn browser_login(&self, site: &SiteUrl, provider: Option<&str>) -> Result<BrowserLogin> {
+        let config: PublicConfig = self
+            .public_call(site, "tool_mobile_get_public_config")
+            .await?;
+        browser::start(site, &config.launch_url(site), provider)
+    }
+
+    fn browser_login_token(&self, login: &BrowserLogin, link: &str) -> Result<Token> {
+        browser::token(login, link)
     }
 
     async fn login(&self, site: &SiteUrl, username: &str, password: &str) -> Result<Token> {

@@ -25,6 +25,8 @@ pub(crate) struct PublicConfig {
     identityproviders: Vec<Provider>,
     #[serde(default)]
     forgottenpasswordurl: String,
+    #[serde(default)]
+    launchurl: String,
 }
 
 /// One entry of [`PublicConfig`]'s `identityproviders`, whose login page
@@ -36,6 +38,15 @@ struct Provider {
 }
 
 impl PublicConfig {
+    // The page that starts a browser sign-in, which moves if the site renamed its admin folder.
+    pub(crate) fn launch_url(&self, site: &SiteUrl) -> String {
+        if self.launchurl.is_empty() {
+            site.endpoint("admin/tool/mobile/launch.php")
+        } else {
+            self.launchurl.clone()
+        }
+    }
+
     pub(crate) fn into_check(self) -> Result<SiteCheck> {
         let site = SiteUrl::parse(&self.wwwroot)?;
         let name = plain_text(&self.sitename);

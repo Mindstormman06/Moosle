@@ -4,7 +4,7 @@ use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::scheduler::{self, Scheduler};
-use crate::{startup, tray, Accounts, Syncs};
+use crate::{sign_in, startup, tray, Accounts, Syncs};
 
 #[tauri::command]
 pub(crate) fn start(
@@ -35,6 +35,26 @@ pub(crate) async fn login(
         .login(&site_url, &username, &password, remember)
         .await;
     session_changed(&handle, result)
+}
+
+// Returns the page to open in the browser; the site's link finishes the sign-in.
+#[tauri::command]
+pub(crate) async fn start_browser_login(
+    handle: AppHandle,
+    accounts: State<'_, Accounts>,
+    site_url: String,
+    provider: Option<String>,
+    remember: bool,
+) -> Result<String, Error> {
+    sign_in::prepare(&handle)?;
+    accounts
+        .start_browser_login(&site_url, provider.as_deref(), remember)
+        .await
+}
+
+#[tauri::command]
+pub(crate) fn cancel_browser_login(accounts: State<'_, Accounts>) {
+    accounts.cancel_browser_login();
 }
 
 #[tauri::command]
@@ -84,10 +104,25 @@ pub(crate) async fn sync_now(handle: AppHandle) {
 #[tauri::command]
 pub(crate) fn open_external(handle: AppHandle, url: String) -> Result<(), Error> {
     let link = ExternalLink::parse(&url)?;
+    if browser_disabled() {
+        log::info!("MOOSLE_NO_BROWSER is set, so not opening {}", link.as_str());
+        return Ok(());
+    }
     handle
         .opener()
         .open_url(link.as_str(), None::<&str>)
         .map_err(|e| Error::Platform(format!("Could not open the link: {e}")))
+}
+
+// Development builds can be driven by tests without opening pages in the real browser.
+#[cfg(debug_assertions)]
+fn browser_disabled() -> bool {
+    std::env::var_os("MOOSLE_NO_BROWSER").is_some()
+}
+
+#[cfg(not(debug_assertions))]
+fn browser_disabled() -> bool {
+    false
 }
 
 #[tauri::command]

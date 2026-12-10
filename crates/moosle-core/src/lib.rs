@@ -26,7 +26,7 @@ pub use crate::lms::Lms;
 pub use crate::session::SessionInfo;
 pub use crate::settings::{Density, Settings, Theme};
 pub use crate::site::SiteUrl;
-pub use crate::site_check::{IdentityProvider, LoginMethod, SiteCheck};
+pub use crate::site_check::{BrowserLogin, IdentityProvider, LoginMethod, SiteCheck};
 pub use crate::store::{AccountStore, Cache, SettingsStore};
 pub use crate::sync::{SyncEvents, SyncStatus};
 pub use crate::token::{Credentials, Token};

@@ -2,8 +2,9 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use moosle_core::{
-    AccountId, AccountStore, Accounts, Assignment, Cache, Course, Credentials, Dashboard, Error,
-    Lms, LoginMethod, Result, SiteCheck, SiteUrl, Submission, SubmissionStatus, Token, User,
+    AccountId, AccountStore, Accounts, Assignment, BrowserLogin, Cache, Course, Credentials,
+    Dashboard, Error, Lms, LoginMethod, Result, SiteCheck, SiteUrl, Submission, SubmissionStatus,
+    Token, User,
 };
 
 use crate::clock::unix_now;
@@ -78,6 +79,22 @@ impl Lms for FakeLms {
             providers: Vec::new(),
             forgotten_password_url: None,
         })
+    }
+
+    async fn browser_login(&self, site: &SiteUrl, _provider: Option<&str>) -> Result<BrowserLogin> {
+        Ok(BrowserLogin {
+            site: site.clone(),
+            url: site.endpoint("launch.php"),
+            passport: "p".into(),
+        })
+    }
+
+    // Only the link carrying the passport signs in.
+    fn browser_login_token(&self, login: &BrowserLogin, link: &str) -> Result<Token> {
+        match link.strip_prefix("moosle://token=") {
+            Some(passport) if passport == login.passport => Ok(Token::new("good")),
+            _ => Err(Error::InvalidLogin("not this sign-in".into())),
+        }
     }
 
     async fn login(&self, _site: &SiteUrl, _username: &str, password: &str) -> Result<Token> {

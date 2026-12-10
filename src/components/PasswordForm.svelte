@@ -4,6 +4,7 @@
 
   import type { SiteCheck } from "../bindings";
   import { useApp } from "../lib/context";
+  import { decode } from "../lib/text";
 
   let { site, username: initialUsername }: { site: SiteCheck; username: string } = $props();
 
@@ -44,6 +45,11 @@
   <button id="login-submit" type="submit" class="primary" disabled={store.signingIn}>
     {store.signingIn ? "Signing in…" : "Sign in"}
   </button>
+  {#each site.providers as provider (provider.id)}
+    <button type="button" class="ghost provider" onclick={() => actions.browserLogin(site.siteUrl, provider.id, remember)}>
+      Sign in with {decode(provider.name)}
+    </button>
+  {/each}
   {#if site.forgottenPasswordUrl}
     {@const forgotten = site.forgottenPasswordUrl}
     <button id="login-forgot" type="button" class="link" onclick={() => actions.open(forgotten)}>

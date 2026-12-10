@@ -8,6 +8,7 @@ Moosle uses the **Moodle Mobile web service**, the REST API that the official Mo
 
 - Before signing in: `POST /lib/ajax/service-nologin.php` calls `tool_mobile_get_public_config`, which any visitor may call. It gives the site's real address and name, whether it lets apps in, whether it is down for maintenance, and how its users sign in.
 - Login: `POST /login/token.php` (service `moodle_mobile_app`) returns a token. The password is never stored.
+- Single sign-on: for a site that signs in on its own page (or through a provider such as Microsoft), Moosle opens `admin/tool/mobile/launch.php` in the browser with a random passport. When the user has signed in, the site sends the browser to `moosle://token=…`, which brings it back to Moosle. Most sites force the official app's `moodlemobile://` scheme instead, which is Moodle's default, so Moosle answers that scheme too. The link carries an MD5 of the site address and the passport, so Moosle only accepts the link for the sign-in it started.
 - The token is saved in the OS credential store when "Keep me signed in" is ticked. The list of accounts (site, username and names, never the token) is `accounts.json`, and the settings are `settings.json`, both in the app's config folder.
 - What was last synced for each account is kept in `cache.sqlite3` in the app's local data folder, so the app opens instantly and works offline. Signing out or removing an account deletes its cached data.
 - Data comes from `POST /webservice/rest/server.php`:
@@ -43,13 +44,15 @@ To work on the UI offline against a fake Moodle (any username, password `test`),
 npm run mock
 ```
 
-The first part of the path picks how the fake site behaves: `http://localhost:8765/noapp` doesn't allow apps, and `/down` is down for maintenance.
+The first part of the path picks how the fake site behaves: `http://localhost:8765/providers` offers a single sign-on button, `/sso` signs in only in the browser, `/noapp` doesn't allow apps, and `/down` is down for maintenance.
 
 Then, in another terminal, start the app pointed at it. The `MOOSLE_SITE` override exists only in debug builds.
 
 ```powershell
 $env:MOOSLE_SITE="http://localhost:8765"; npm run tauri dev
 ```
+
+Release installers register the `moosle://` and `moodlemobile://` links. A development build registers them for itself the first time it starts a browser sign-in. To drive a development build from tests without opening the real browser, set `MOOSLE_NO_BROWSER`; the app then only logs the links it would have opened.
 
 ## Checks
 

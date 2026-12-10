@@ -7,6 +7,8 @@
     "allow-start",
     "allow-check-site",
     "allow-login",
+    "allow-start-browser-login",
+    "allow-cancel-browser-login",
     "allow-logout",
     "allow-switch-account",
     "allow-remove-account",
