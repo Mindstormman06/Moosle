@@ -1,6 +1,6 @@
 use std::path::PathBuf;
 
-use moosle_core::{CourseContents, Error};
+use moosle_core::{CourseContents, Error, FileView};
 use tauri::{AppHandle, State};
 
 use crate::{files, Contents};
@@ -52,4 +52,14 @@ pub(crate) async fn open_file_with_system(
 #[tauri::command]
 pub(crate) fn show_in_folder(handle: AppHandle, path: String) -> Result<(), Error> {
     files::reveal(&handle, &PathBuf::from(path))
+}
+
+#[tauri::command]
+pub(crate) async fn view_file(
+    contents: State<'_, Contents>,
+    course_id: i64,
+    module_id: i64,
+    url: String,
+) -> Result<FileView, Error> {
+    contents.view(course_id, module_id, &url).await
 }

@@ -106,7 +106,11 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let cache: Arc<dyn Cache> = Arc::new(SqliteCache::open(&cache_path)?);
     let lms = Arc::new(MoodleApi::new()?);
     let done: Arc<dyn DoneStore> = Arc::new(LocalDoneStore::new(&config_dir));
-    let files: Arc<dyn FileStore> = Arc::new(LocalFileStore::new(&local_dir));
+    let file_store = LocalFileStore::new(&local_dir);
+    // The window may load kept course files to show them, and nothing else on disk.
+    app.asset_protocol_scope()
+        .allow_directory(file_store.root(), true)?;
+    let files: Arc<dyn FileStore> = Arc::new(file_store);
     let data = AccountData {
         cache: cache.clone(),
         done: done.clone(),
@@ -178,6 +182,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             content_commands::cached_course,
             content_commands::refresh_course,
             content_commands::download_file,
+            content_commands::view_file,
             content_commands::open_file_with_system,
             content_commands::show_in_folder,
         ])

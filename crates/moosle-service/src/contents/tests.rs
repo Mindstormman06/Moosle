@@ -125,3 +125,13 @@ fn signing_out_deletes_the_kept_files() {
     services.0.logout().unwrap();
     assert!(!path.exists());
 }
+
+#[test]
+fn says_how_to_show_a_file() {
+    let (contents, _services) = signed_in();
+    block_on(contents.refresh(1)).unwrap();
+    let view = block_on(contents.view(1, 10, FILE)).unwrap();
+    assert_eq!(view.viewer, moosle_core::Viewer::Pdf);
+    assert_eq!(view.name, "intro.pdf");
+    assert!(std::path::Path::new(&view.path).is_file());
+}

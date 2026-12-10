@@ -20,6 +20,7 @@ const COMMANDS: &[&str] = &[
     "cached_course",
     "refresh_course",
     "download_file",
+    "view_file",
     "open_file_with_system",
     "show_in_folder",
 ];

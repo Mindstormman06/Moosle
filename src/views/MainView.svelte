@@ -1,5 +1,6 @@
 <!-- @component The signed-in window: the sidebar, the current page, and the app-wide keyboard shortcuts. -->
 <script lang="ts">
+  import FileViewer from "../components/FileViewer.svelte";
   import Notice from "../components/Notice.svelte";
   import Sidebar from "../components/Sidebar.svelte";
   import { useApp } from "../lib/context";
@@ -36,11 +37,14 @@
     {:else}
       <DashboardView />
     {/if}
+    {#if store.viewing}
+      <FileViewer viewing={store.viewing} />
+    {/if}
   </main>
 </div>
 <Notice />
 
 <style>
   .shell { height: 100vh; display: grid; grid-template-columns: 200px minmax(0, 1fr); }
-  main { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  main { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 </style>

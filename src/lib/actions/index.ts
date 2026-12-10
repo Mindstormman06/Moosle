@@ -44,6 +44,7 @@ export class Actions {
   }
 
   showPage(page: Page): void {
+    this.courses.closeViewer();
     this.store.page = page;
   }
 

@@ -28,6 +28,7 @@ export const commands = {
 	cachedCourse: (courseId: number, options?: InvokeOptions) => typedError<CourseContents | null, MoosleError>(__TAURI_INVOKE("cached_course", { courseId }, options)),
 	refreshCourse: (courseId: number, options?: InvokeOptions) => typedError<CourseContents, MoosleError>(__TAURI_INVOKE("refresh_course", { courseId }, options)),
 	downloadFile: (courseId: number, moduleId: number, url: string, options?: InvokeOptions) => typedError<string, MoosleError>(__TAURI_INVOKE("download_file", { courseId, moduleId, url }, options)),
+	viewFile: (courseId: number, moduleId: number, url: string, options?: InvokeOptions) => typedError<FileView, MoosleError>(__TAURI_INVOKE("view_file", { courseId, moduleId, url }, options)),
 	openFileWithSystem: (courseId: number, moduleId: number, url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_file_with_system", { courseId, moduleId, url }, options)),
 	showInFolder: (path: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("show_in_folder", { path }, options)),
 };
@@ -273,6 +274,17 @@ export type Features = {
 };
 
 /**
+ *  A course file ready to show: where its copy is, its name, and how to show it.
+ * 
+ *  For a file shown as a PDF made from it, `path` is that PDF's.
+ */
+export type FileView = {
+	path: string,
+	name: string,
+	viewer: Viewer,
+};
+
+/**
  *  Another service a site lets its users sign in with, such as Microsoft or
  *  Google, offered alongside the password.
  * 
@@ -437,6 +449,16 @@ export type SyncStatusChanged = SyncStatus;
 
 /**  Whether the interface is light, dark, or follows the operating system. */
 export type Theme = "system" | "light" | "dark";
+
+/**
+ *  How Moosle shows a course file in its own window.
+ * 
+ *  `Pdf` is drawn page by page; `Document` is a Word file shown as a page of
+ *  text; `Image` and `Text` are shown as they are. `Office` is a file only
+ *  another program reads, which can be turned into a PDF where LibreOffice is
+ *  installed; `External` is anything else, which opens in the system's app.
+ */
+export type Viewer = "pdf" | "document" | "image" | "text" | "office" | "external";
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

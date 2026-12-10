@@ -1,4 +1,6 @@
-import { commands, type CourseFile, type MoosleError } from "../../bindings";
+import { convertFileSrc } from "@tauri-apps/api/core";
+
+import { commands, type CourseFile, type FileView, type MoosleError } from "../../bindings";
 import { handled, type Outcome } from "./outcome";
 import type { Store } from "../store.svelte";
 
@@ -7,9 +9,13 @@ import type { Store } from "../store.svelte";
  * once, then the site's; an answer for a course no longer shown is dropped.
  */
 export class CourseActions {
+  // Counts requests to show a file, so an answer for one no longer wanted is dropped.
+  private viewRequest = 0;
+
   constructor(private readonly store: Store) {}
 
   async open(courseId: number): Promise<void> {
+    this.closeViewer();
     this.store.page = "course";
     if (this.store.courseId === courseId && this.store.contents) return;
     this.store.courseId = courseId;
@@ -34,6 +40,37 @@ export class CourseActions {
     } else {
       this.store.contentsError = result.error.message;
     }
+  }
+
+  // Shows the file in Moosle's viewer, or in the system's app if Moosle can't show it.
+  async view(moduleId: number, file: CourseFile): Promise<void> {
+    const request = ++this.viewRequest;
+    this.store.viewing = { moduleId, file, view: null };
+    const shown = await this.withFile(file, (courseId) => commands.viewFile(courseId, moduleId, file.url));
+    if (request !== this.viewRequest) return;
+    if (shown.status === "error" || shown.data.viewer === "external" || shown.data.viewer === "office") {
+      this.store.viewing = null;
+      if (shown.status === "ok") await this.openWithSystem(moduleId, file);
+      return;
+    }
+    this.store.viewing = { moduleId, file, view: shown.data };
+  }
+
+  closeViewer(): void {
+    this.viewRequest += 1;
+    this.store.viewing = null;
+  }
+
+  // The bytes of a file the viewer shows, read from its kept copy.
+  async bytes(view: FileView): Promise<ArrayBuffer> {
+    const response = await fetch(this.address(view));
+    if (!response.ok) throw new Error(`Could not read ${view.name} (${String(response.status)}).`);
+    return response.arrayBuffer();
+  }
+
+  // An address the window can load a kept file from, such as for an image.
+  address(view: FileView): string {
+    return convertFileSrc(view.path);
   }
 
   async download(moduleId: number, file: CourseFile): Promise<void> {
@@ -74,6 +111,7 @@ export class CourseActions {
   }
 
   close(): void {
+    this.store.viewing = null;
     this.store.courseId = null;
     this.store.contents = null;
     this.store.contentsError = null;

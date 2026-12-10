@@ -16,7 +16,9 @@
   "dependencies": {
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-dialog": "^2.9.0",
-    "@tauri-apps/plugin-log": "^2.10.2"
+    "@tauri-apps/plugin-log": "^2.10.2",
+    "mammoth": "^1.13.1",
+    "pdfjs-dist": "^6.5.438"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

@@ -1,4 +1,4 @@
-<!-- @component One file in a course folder: opening it, or downloading it to the download folder. -->
+<!-- @component One file in a course folder: showing it in Moosle's viewer, or downloading it to the download folder. -->
 <script lang="ts">
   import type { CourseFile } from "../bindings";
   import { useApp } from "../lib/context";
@@ -10,7 +10,7 @@
 </script>
 
 <li class="file">
-  <button class="open" disabled={busy} onclick={() => actions.courses.openWithSystem(moduleId, file)}>
+  <button class="open" disabled={busy} onclick={() => actions.courses.view(moduleId, file)}>
     <span class="kind">{fileType(file.name)}</span>
     <span class="name">{file.path.replace(/^\//, "")}{file.name}</span>
     <span class="meta">{busy ? "Fetching…" : formatSize(file.size)}</span>

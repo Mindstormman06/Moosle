@@ -1,8 +1,15 @@
-import type { Account, Course, CourseContents, Dashboard, SessionInfo, Settings } from "../bindings";
+import type { Account, Course, CourseContents, CourseFile, Dashboard, FileView, SessionInfo, Settings } from "../bindings";
 import { courseKey, defaultCourseColor } from "./format";
 
 export type View = "boot" | "login" | "main";
 export type Page = "dashboard" | "course" | "settings";
+
+// A course file shown in Moosle's viewer; `view` is null while the file is fetched.
+export interface Viewing {
+  moduleId: number;
+  file: CourseFile;
+  view: FileView | null;
+}
 
 // A short message about something the user did, with the file it is about, if any.
 export interface Notice {
@@ -38,6 +45,7 @@ export class Store {
   // The address of a course file being fetched, and the latest word on what happened to one.
   busyFile = $state<string | null>(null);
   notice = $state<Notice | null>(null);
+  viewing = $state<Viewing | null>(null);
 
   get accounts(): Account[] {
     return this.session?.accounts ?? [];

@@ -22,6 +22,7 @@ mod text;
 mod token;
 mod user;
 mod video;
+mod viewer;
 
 pub use crate::account::{Account, AccountId, Accounts};
 pub use crate::agenda::Agenda;
@@ -49,3 +50,4 @@ pub use crate::text::plain_text;
 pub use crate::token::{Credentials, Token};
 pub use crate::user::User;
 pub use crate::video::youtube_id;
+pub use crate::viewer::{FileView, Viewer};

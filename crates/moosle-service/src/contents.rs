@@ -3,7 +3,7 @@ use std::sync::Arc;
 
 use moosle_core::{
     AccountId, Cache, Course, CourseContents, CourseFile, CourseSource, Credentials, Error,
-    FileStore, Lms, Result,
+    FileStore, FileView, Lms, Result, Viewer,
 };
 
 use crate::accounts::AccountService;
@@ -78,6 +78,25 @@ impl<L: Lms + CourseSource> ContentService<L> {
 
     // A copy of the file on this computer, fetched first if need be.
     pub async fn open(&self, course_id: i64, module_id: i64, url: &str) -> Result<PathBuf> {
+        Ok(self.fetch(course_id, module_id, url).await?.0)
+    }
+
+    // The file's copy, and how Moosle shows it.
+    pub async fn view(&self, course_id: i64, module_id: i64, url: &str) -> Result<FileView> {
+        let (path, file) = self.fetch(course_id, module_id, url).await?;
+        Ok(FileView {
+            path: path.display().to_string(),
+            viewer: Viewer::for_file(&file.name, &file.mime),
+            name: file.name,
+        })
+    }
+
+    async fn fetch(
+        &self,
+        course_id: i64,
+        module_id: i64,
+        url: &str,
+    ) -> Result<(PathBuf, CourseFile)> {
         let (account, credentials) = self.accounts.credentials()?;
         let file = self.listed_file(&account, course_id, module_id, url)?;
         let (path, there) = self.files.place(&account, module_id, &file)?;
@@ -85,7 +104,7 @@ impl<L: Lms + CourseSource> ContentService<L> {
             let fetched = self.lms.download(&credentials, &file.url, &path).await;
             expire_if_rejected(&self.accounts, &account, fetched)?;
         }
-        Ok(path)
+        Ok((path, file))
     }
 
     // Saves the file into `folder`, in a folder named after its course, and
@@ -97,9 +116,8 @@ impl<L: Lms + CourseSource> ContentService<L> {
         url: &str,
         folder: &Path,
     ) -> Result<PathBuf> {
-        let source = self.open(course_id, module_id, url).await?;
+        let (source, file) = self.fetch(course_id, module_id, url).await?;
         let (account, _) = self.accounts.credentials()?;
-        let file = self.listed_file(&account, course_id, module_id, url)?;
         let course = self.own_course(&account, course_id)?;
         self.files
             .save_copy(&source, folder, &course_folder(&course), &file.name)

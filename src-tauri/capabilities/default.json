@@ -25,6 +25,7 @@
     "allow-cached-course",
     "allow-refresh-course",
     "allow-download-file",
+    "allow-view-file",
     "allow-open-file-with-system",
     "allow-show-in-folder",
     "core:event:allow-listen",
