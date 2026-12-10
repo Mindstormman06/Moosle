@@ -7,8 +7,8 @@
   "license": "GPL-3.0-only",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
-    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint": "eslint .",
     "tauri": "tauri",
     "mock": "node scripts/mock-moodle.cjs"
@@ -19,8 +19,14 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tauri-apps/cli": "^2.13.0",
+    "@tsconfig/svelte": "^5.0.9",
     "eslint": "^10.16.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "svelte": "^5.60.2",
+    "svelte-check": "^4.7.9",
+    "svelte-eslint-parser": "^1.13.0",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.2"

@@ -1,7 +1,7 @@
 import { error as logError } from "@tauri-apps/plugin-log";
 
-import { commands, type MoosleError, type SessionInfo } from "./bindings";
-import type { Store } from "./store";
+import { commands, type MoosleError, type SessionInfo } from "../bindings";
+import type { Store } from "./store.svelte";
 
 export interface LoginForm {
   siteUrl: string;
@@ -26,45 +26,53 @@ export class Actions {
   }
 
   async login(form: LoginForm): Promise<void> {
-    this.store.update({ signingIn: true, loginError: null });
+    this.store.signingIn = true;
+    this.store.loginError = null;
     const result = await this.handled(commands.login(form.siteUrl, form.username.trim(), form.password, form.remember));
-    this.store.update({ signingIn: false });
+    this.store.signingIn = false;
     if (result.status === "error") this.showLogin(result.error.message);
     else this.enter(result.data);
   }
 
   async logout(): Promise<void> {
     const result = await this.handled(commands.logout());
-    this.store.update({ user: null, dashboard: null });
+    this.store.user = null;
+    this.store.dashboard = null;
     this.showLogin(result.status === "error" ? result.error.message : null);
   }
 
   async refresh(): Promise<void> {
-    this.store.update({ loading: true, dashboardError: null });
+    this.store.loading = true;
+    this.store.dashboardError = null;
     const result = await this.handled(commands.loadDashboard());
-    this.store.update({ loading: false });
-    if (result.status === "ok") this.store.update({ dashboard: result.data });
+    this.store.loading = false;
+    if (result.status === "ok") this.store.dashboard = result.data;
     else if (result.error.kind === "sessionExpired") this.showLogin(result.error.message);
-    else this.store.update({ dashboardError: result.error.message });
+    else this.store.dashboardError = result.error.message;
   }
 
   async open(url: string): Promise<void> {
     const result = await this.handled(commands.openExternal(url));
-    if (result.status === "error") this.store.update({ dashboardError: result.error.message });
+    if (result.status === "error") this.store.dashboardError = result.error.message;
   }
 
   private enter(session: SessionInfo): void {
-    this.store.update({ siteUrl: session.siteUrl, username: session.username });
+    this.store.siteUrl = session.siteUrl;
+    this.store.username = session.username;
     if (!session.user) {
       this.showLogin(null);
       return;
     }
-    this.store.update({ view: "dashboard", user: session.user, loginError: null });
+    this.store.user = session.user;
+    this.store.loginError = null;
+    this.store.view = "dashboard";
     void this.refresh();
   }
 
   private showLogin(error: string | null): void {
-    this.store.update({ view: "login", loginError: error, signingIn: false });
+    this.store.loginError = error;
+    this.store.signingIn = false;
+    this.store.view = "login";
   }
 
   private async handled<T>(call: Promise<Outcome<T>>): Promise<Outcome<T>> {

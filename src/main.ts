@@ -1,10 +1,8 @@
-import { Actions } from "./actions";
-import { Store } from "./store";
-import { DashboardView } from "./views/dashboard-view";
-import { LoginView } from "./views/login-view";
+import { mount } from "svelte";
 
-const store = new Store();
-const actions = new Actions(store);
-new LoginView(store, actions);
-new DashboardView(store, actions);
-void actions.boot();
+import App from "./App.svelte";
+import "./app.css";
+
+const target = document.getElementById("app");
+if (!target) throw new Error("index.html is missing #app");
+mount(App, { target });
