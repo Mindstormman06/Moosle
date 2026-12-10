@@ -86,6 +86,7 @@ pub(crate) async fn fetch(
         release: site.release,
         features,
         logo,
+        user_id: site.id,
     })
 }
 

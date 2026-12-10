@@ -1,5 +1,6 @@
 mod account;
 mod agenda;
+mod alerts;
 mod assignment;
 mod course;
 mod dashboard;
@@ -9,17 +10,22 @@ mod features;
 mod link;
 mod lms;
 mod moves;
+mod reminders;
 mod session;
 mod settings;
 mod site;
 mod site_check;
 mod store;
 mod sync;
+mod text;
 mod token;
 mod user;
 
 pub use crate::account::{Account, AccountId, Accounts};
 pub use crate::agenda::Agenda;
+pub use crate::alerts::{
+    Alert, AlertKind, AlertSettings, AlertState, FeedItem, LocalTime, Notifier,
+};
 pub use crate::assignment::{Assignment, Submission, SubmissionStatus};
 pub use crate::course::Course;
 pub use crate::dashboard::Dashboard;
@@ -29,11 +35,13 @@ pub use crate::features::Features;
 pub use crate::link::ExternalLink;
 pub use crate::lms::Lms;
 pub use crate::moves::{note_moves, DueChange};
+pub use crate::reminders::{digest, moved_alert, reminders};
 pub use crate::session::SessionInfo;
 pub use crate::settings::{Density, Settings, Theme};
 pub use crate::site::SiteUrl;
 pub use crate::site_check::{BrowserLogin, IdentityProvider, LoginMethod, Logo, SiteCheck};
 pub use crate::store::{AccountStore, Cache, DoneStore, SettingsStore};
 pub use crate::sync::{SyncEvents, SyncStatus};
+pub use crate::text::plain_text;
 pub use crate::token::{Credentials, Token};
 pub use crate::user::User;

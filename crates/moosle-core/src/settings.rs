@@ -2,13 +2,15 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::alerts::AlertSettings;
 use crate::error::{Error, Result};
 
 const SYNC_MINUTES: std::ops::RangeInclusive<u32> = 5..=240;
 
 /// The user's preferences for how Moosle looks and behaves.
 ///
-/// Kept between launches and edited on the settings screen. Values coming from the user are checked by [`Settings::validated`].
+/// Kept between launches and edited on the settings screen. `alerts` says
+/// which notifications to show. Values coming from the user are checked by [`Settings::validated`].
 /// Colours are `#rrggbb` strings. `course_colors` is keyed by
 /// `<site url>#<course id>`, so a course keeps its colour across accounts on
 /// the same site.
@@ -22,6 +24,7 @@ pub struct Settings {
     pub sync_interval_minutes: u32,
     pub launch_at_login: bool,
     pub close_to_tray: bool,
+    pub alerts: AlertSettings,
 }
 
 /// Whether the interface is light, dark, or follows the operating system.
@@ -53,12 +56,14 @@ impl Default for Settings {
             sync_interval_minutes: 15,
             launch_at_login: true,
             close_to_tray: true,
+            alerts: AlertSettings::default(),
         }
     }
 }
 
 impl Settings {
-    pub fn validated(self) -> Result<Self> {
+    pub fn validated(mut self) -> Result<Self> {
+        self.alerts = self.alerts.validated()?;
         if !SYNC_MINUTES.contains(&self.sync_interval_minutes) {
             return Err(Error::InvalidInput(format!(
                 "Sync every {} to {} minutes.",

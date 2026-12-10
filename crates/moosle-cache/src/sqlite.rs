@@ -1,12 +1,15 @@
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use moosle_core::{AccountId, Cache, Dashboard, Error, Result};
+use moosle_core::{AccountId, AlertState, Cache, Dashboard, Error, Result};
 use rusqlite::{params, Connection, OptionalExtension};
+use serde::de::DeserializeOwned;
+use serde::Serialize;
 
 use crate::schema;
 
 const DASHBOARD: &str = "dashboard";
+const ALERTS: &str = "alert state";
 
 /// The cache, kept in one SQLite database for all accounts.
 ///
@@ -46,13 +49,13 @@ impl SqliteCache {
     }
 }
 
-impl Cache for SqliteCache {
-    fn dashboard(&self, account: &AccountId) -> Result<Option<Dashboard>> {
+impl SqliteCache {
+    fn snapshot<T: DeserializeOwned>(&self, account: &AccountId, kind: &str) -> Result<Option<T>> {
         let json: Option<String> = self
             .connection()
             .query_row(
                 "SELECT json FROM snapshot WHERE account = ?1 AND kind = ?2",
-                params![account.as_str(), DASHBOARD],
+                params![account.as_str(), kind],
                 |row| row.get(0),
             )
             .optional()
@@ -61,26 +64,50 @@ impl Cache for SqliteCache {
             return Ok(None);
         };
         match serde_json::from_str(&json) {
-            Ok(dashboard) => Ok(Some(dashboard)),
+            Ok(value) => Ok(Some(value)),
             // Only a cached copy is lost; the next sync stores a fresh one.
             Err(e) => {
-                log::warn!("ignoring the cached dashboard, which no longer decodes: {e}");
+                log::warn!("ignoring the cached {kind}, which no longer decodes: {e}");
                 Ok(None)
             }
         }
     }
 
-    fn save_dashboard(&self, account: &AccountId, dashboard: &Dashboard) -> Result<()> {
-        let json = serde_json::to_string(dashboard)
-            .map_err(|e| Error::Storage(format!("Could not encode the dashboard: {e}")))?;
+    fn save_snapshot(
+        &self,
+        account: &AccountId,
+        kind: &str,
+        value: &impl Serialize,
+        at: i64,
+    ) -> Result<()> {
+        let json = serde_json::to_string(value)
+            .map_err(|e| Error::Storage(format!("Could not encode the {kind}: {e}")))?;
         self.connection()
             .execute(
                 "INSERT INTO snapshot (account, kind, json, saved_at) VALUES (?1, ?2, ?3, ?4)
                  ON CONFLICT (account, kind) DO UPDATE SET json = ?3, saved_at = ?4",
-                params![account.as_str(), DASHBOARD, json, dashboard.fetched_at],
+                params![account.as_str(), kind, json, at],
             )
             .map_err(storage_error)?;
         Ok(())
+    }
+}
+
+impl Cache for SqliteCache {
+    fn dashboard(&self, account: &AccountId) -> Result<Option<Dashboard>> {
+        self.snapshot(account, DASHBOARD)
+    }
+
+    fn save_dashboard(&self, account: &AccountId, dashboard: &Dashboard) -> Result<()> {
+        self.save_snapshot(account, DASHBOARD, dashboard, dashboard.fetched_at)
+    }
+
+    fn alert_state(&self, account: &AccountId) -> Result<Option<AlertState>> {
+        self.snapshot(account, ALERTS)
+    }
+
+    fn save_alert_state(&self, account: &AccountId, state: &AlertState) -> Result<()> {
+        self.save_snapshot(account, ALERTS, state, state.checked)
     }
 
     fn forget(&self, account: &AccountId) -> Result<()> {

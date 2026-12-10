@@ -1,7 +1,5 @@
-use moosle_core::{Error, IdentityProvider, LoginMethod, Result, SiteCheck, SiteUrl};
+use moosle_core::{plain_text, Error, IdentityProvider, LoginMethod, Result, SiteCheck, SiteUrl};
 use serde::Deserialize;
-
-use crate::text::plain_text;
 
 /// The reply of `tool_mobile_get_public_config`, which any visitor may ask for.
 ///

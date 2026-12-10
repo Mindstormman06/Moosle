@@ -1,6 +1,7 @@
 mod commands;
 mod dev;
 mod events;
+mod notify;
 mod scheduler;
 mod sign_in;
 mod startup;
@@ -13,7 +14,8 @@ use moosle_cache::SqliteCache;
 use moosle_core::{Cache, DoneStore, Error, SiteUrl};
 use moosle_moodle::MoodleApi;
 use moosle_service::{
-    AccountService, LinkService, MarkService, SettingsService, SyncService, TaskService,
+    AccountService, AlertService, LinkService, MarkService, SettingsService, SyncService,
+    TaskService,
 };
 use moosle_storage::{LocalAccountStore, LocalDoneStore, LocalSettingsStore};
 use tauri::Manager;
@@ -31,6 +33,7 @@ type Syncs = SyncService<MoodleApi>;
 type Links = LinkService<MoodleApi>;
 type Marks = MarkService<MoodleApi>;
 type Tasks = TaskService<MoodleApi>;
+type Alerts = AlertService<MoodleApi>;
 
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
@@ -45,6 +48,7 @@ pub fn run() -> Result<(), tauri::Error> {
     }
     builder
         .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_notification::init())
         .plugin(logger())
         .plugin(tauri_plugin_opener::init())
         .plugin(startup::plugin())
@@ -104,6 +108,11 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         cache.clone(),
         done.clone(),
         default_site()?,
+    ));
+    app.manage(AlertService::new(
+        lms.clone(),
+        accounts.clone(),
+        cache.clone(),
     ));
     app.manage(LinkService::new(
         lms.clone(),

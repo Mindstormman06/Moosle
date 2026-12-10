@@ -1,4 +1,4 @@
-use moosle_core::{AccountId, Cache, Dashboard, Features, SiteUrl};
+use moosle_core::{AccountId, AlertState, Cache, Dashboard, Features, SiteUrl};
 use rusqlite::params;
 
 use crate::SqliteCache;
@@ -15,6 +15,7 @@ fn dashboard(fetched_at: i64) -> Dashboard {
         release: "4.5".into(),
         features: Features::all(),
         logo: None,
+        user_id: 2,
     }
 }
 
@@ -59,4 +60,20 @@ fn reopening_a_file_keeps_its_data() {
     );
     drop(reopened);
     std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+}
+
+#[test]
+fn keeps_alert_state_beside_the_dashboard_until_forgotten() {
+    let cache = SqliteCache::in_memory().unwrap();
+    let state = AlertState {
+        checked: 5,
+        last_message: Some(9),
+        ..AlertState::default()
+    };
+    cache.save_dashboard(&account("a"), &dashboard(1)).unwrap();
+    cache.save_alert_state(&account("a"), &state).unwrap();
+    assert_eq!(cache.alert_state(&account("a")).unwrap(), Some(state));
+    assert_eq!(cache.dashboard(&account("a")).unwrap(), Some(dashboard(1)));
+    cache.forget(&account("a")).unwrap();
+    assert_eq!(cache.alert_state(&account("a")).unwrap(), None);
 }

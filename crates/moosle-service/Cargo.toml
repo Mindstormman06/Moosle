@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 moosle-core.workspace = true
+chrono.workspace = true
 futures.workspace = true
 log.workspace = true
 

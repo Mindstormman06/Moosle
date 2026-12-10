@@ -9,7 +9,8 @@ use crate::site_check::Logo;
 ///
 /// `deadlines` is already filtered and sorted by [`crate::Agenda`].
 /// `fetched_at` is the Unix time in seconds when the data was loaded.
-/// `release`, `features` and `logo` describe the site as it was at that time.
+/// `release`, `features` and `logo` describe the site as it was at that time,
+/// and `user_id` is the user's id on the site (0 in copies saved before it).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Dashboard {
@@ -19,6 +20,8 @@ pub struct Dashboard {
     pub release: String,
     pub features: Features,
     pub logo: Option<Logo>,
+    #[serde(default)]
+    pub user_id: i64,
 }
 
 impl Dashboard {

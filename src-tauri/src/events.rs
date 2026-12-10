@@ -1,9 +1,11 @@
 use moosle_core::{AccountId, Dashboard, Deadline, SyncEvents, SyncStatus};
+use moosle_service::{local_time, SettingsService};
 use serde::Serialize;
-use tauri::AppHandle;
+use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
-use crate::tray;
+use crate::notify::SystemNotifier;
+use crate::{tray, Alerts};
 
 /// An account's freshly synced dashboard, sent to the window.
 #[derive(Clone, Serialize, specta::Type, Event)]
@@ -34,13 +36,11 @@ impl SyncEvents for WindowEvents {
     }
 
     fn moved(&self, account: &AccountId, deadlines: &[Deadline]) {
-        for deadline in deadlines {
-            log::info!(
-                "{}: the site moved the due date of {} by {} s",
-                account.as_str(),
-                deadline.key,
-                deadline.moved.map_or(0, |m| deadline.due - m.from)
-            );
+        let settings = self.0.state::<SettingsService>().get().alerts;
+        let notifier = SystemNotifier(self.0.clone());
+        let alerts = self.0.state::<Alerts>();
+        if let Err(e) = alerts.moved(account, deadlines, &settings, local_time(), &notifier) {
+            log::warn!("could not alert about moved due dates: {e}");
         }
     }
 }

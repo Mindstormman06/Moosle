@@ -95,6 +95,32 @@ export type Account = {
 export type AccountId = string;
 
 /**
+ *  Which alerts the user gets, and when.
+ * 
+ *  The first four follow Moodle's own feed, sorted by what each notification
+ *  is about. `reminders` warns `lead_hours` before each deadline not yet
+ *  done, and `moved` when the site changes a due date. The `digest` lists
+ *  what's due today and tomorrow, once a day at `digest_minute`. During
+ *  quiet hours, from `quiet_from` to `quiet_to`, alerts wait and come once
+ *  they end. Times are minutes after local midnight; quiet hours may span
+ *  midnight. A missing field takes its default, so older settings load.
+ */
+export type AlertSettings = {
+	grades?: boolean,
+	posts?: boolean,
+	messages?: boolean,
+	site?: boolean,
+	reminders?: boolean,
+	leadHours?: number[],
+	moved?: boolean,
+	digest?: boolean,
+	digestMinute?: number,
+	quiet?: boolean,
+	quietFrom?: number,
+	quietTo?: number,
+};
+
+/**
  *  What a link back from a site's sign-in page did, sent to the window.
  * 
  *  Holds the new session when the link signed in, or the error when it
@@ -127,7 +153,8 @@ export type Course = {
  * 
  *  `deadlines` is already filtered and sorted by [`crate::Agenda`].
  *  `fetched_at` is the Unix time in seconds when the data was loaded.
- *  `release`, `features` and `logo` describe the site as it was at that time.
+ *  `release`, `features` and `logo` describe the site as it was at that time,
+ *  and `user_id` is the user's id on the site (0 in copies saved before it).
  */
 export type Dashboard = {
 	courses: Course[],
@@ -136,6 +163,7 @@ export type Dashboard = {
 	release: string,
 	features: Features,
 	logo?: Logo | null,
+	userId?: number,
 };
 
 /**  An account's freshly synced dashboard, sent to the window. */
@@ -192,19 +220,21 @@ export type DueChange = {
  * 
  *  Sites differ in version and in what their administrators turned on, so
  *  every feature beyond the course list is checked before it is used, and a
- *  screen for a missing feature is hidden rather than left to fail.
+ *  screen for a missing feature is hidden rather than left to fail. A
+ *  feature missing from a saved copy reads as not offered until the next sync.
  */
 export type Features = {
-	assignments: boolean,
-	submissionStatus: boolean,
-	submitting: boolean,
-	timeline: boolean,
-	manualCompletion: boolean,
-	calendarEvents: boolean,
-	notifications: boolean,
-	grades: boolean,
-	courseContents: boolean,
-	autologin: boolean,
+	assignments?: boolean,
+	submissionStatus?: boolean,
+	submitting?: boolean,
+	timeline?: boolean,
+	manualCompletion?: boolean,
+	calendarEvents?: boolean,
+	notifications?: boolean,
+	messages?: boolean,
+	grades?: boolean,
+	courseContents?: boolean,
+	autologin?: boolean,
 };
 
 /**
@@ -271,7 +301,8 @@ export type SessionInfo = {
 /**
  *  The user's preferences for how Moosle looks and behaves.
  * 
- *  Kept between launches and edited on the settings screen. Values coming from the user are checked by [`Settings::validated`].
+ *  Kept between launches and edited on the settings screen. `alerts` says
+ *  which notifications to show. Values coming from the user are checked by [`Settings::validated`].
  *  Colours are `#rrggbb` strings. `course_colors` is keyed by
  *  `<site url>#<course id>`, so a course keeps its colour across accounts on
  *  the same site.
@@ -284,6 +315,7 @@ export type Settings = {
 	syncIntervalMinutes: number,
 	launchAtLogin: boolean,
 	closeToTray: boolean,
+	alerts: AlertSettings,
 };
 
 /**

@@ -52,6 +52,10 @@ const userEvents = {};
 let nextEventId = 7000;
 const ownEvents = (p) => (userEvents[p.get('wstoken').slice(TOKEN_PREFIX.length)] ??= []);
 
+// Notifications and unread messages, newest last. /__notify adds one, as the site would.
+const feed = [{ id: 1, subject: 'Welcome to Mock Moodle', smallmessage: 'Your account is ready.', component: 'moodle', eventtype: 'newlogin', contexturl: '' }];
+const inbox = [];
+
 // Completion tracking: the quiz is marked complete by hand; nothing else is tracked.
 const completion = { 601: { tracking: 1, state: 0 } };
 
@@ -114,6 +118,14 @@ const functions = {
     events.splice(at, 1);
     return null;
   },
+  message_popup_get_popup_notifications: () => ({
+    notifications: [...feed].reverse().slice(0, 20).map((n) => ({ ...n, useridto: 2, timecreated: Math.floor(Date.now() / 1000), read: false })),
+    unreadcount: feed.length,
+  }),
+  core_message_get_messages: () => ({
+    messages: [...inbox].reverse().map((m) => ({ ...m, useridto: 2, timecreated: Math.floor(Date.now() / 1000) })),
+    warnings: [],
+  }),
   core_completion_get_activities_completion_status: (p) => ({
     statuses: activities.filter((a) => a.course === Number(p.get('courseid')))
       .map((a) => ({ cmid: a.cmid, modname: a.module, instance: a.id, state: completion[a.cmid]?.state ?? 0, timecompleted: 0, tracking: completion[a.cmid]?.tracking ?? 0 })),
@@ -165,6 +177,18 @@ http.createServer((req, res) => {
       return send([{ error: false, data: publicConfig(root, mode) }]);
     }
 
+    // Adds a notification or message: /__notify?kind=grade|post|site|message
+    if (url === '/__notify') {
+      const kind = new URLSearchParams(req.url.split('?')[1] || '').get('kind');
+      const id = feed.length + inbox.length + 100;
+      if (kind === 'message') inbox.push({ id, userfromfullname: 'Sam Instructor', smallmessage: 'Can you resend your lab?', text: '<p>Can you resend your lab?</p>' });
+      else feed.push({
+        grade: { id, subject: 'Lab 6 was graded', smallmessage: 'Your grade: 18/20', component: 'mod_assign', eventtype: 'assign_notification', contexturl: `${root}/mod/assign/view.php?id=501` },
+        post: { id, subject: 'New post in Course Q&amp;A', smallmessage: 'Midterm review moved to Friday', component: 'mod_forum', eventtype: 'posts', contexturl: `${root}/mod/forum/discuss.php?d=4` },
+        site: { id, subject: 'You earned a badge', smallmessage: '', component: 'moodle', eventtype: 'badgerecipientnotice', contexturl: '' },
+      }[kind]);
+      return send({ ok: true });
+    }
     // Moves an assignment's due date, as an instructor would: /__move?id=103&hours=24
     if (url === '/__move') {
       const q = new URLSearchParams(req.url.split('?')[1] || '');

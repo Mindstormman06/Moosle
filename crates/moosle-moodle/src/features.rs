@@ -29,6 +29,7 @@ pub(crate) fn features(functions: &[Named], settings: &[Setting]) -> Features {
             "core_calendar_delete_calendar_events",
         ]),
         notifications: has(&["message_popup_get_popup_notifications"]),
+        messages: has(&["core_message_get_messages"]),
         grades: has(&["gradereport_overview_get_course_grades"]),
         course_contents: has(&["core_course_get_contents"]),
         autologin: has(&["tool_mobile_get_autologin_key"]),

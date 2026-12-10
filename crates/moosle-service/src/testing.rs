@@ -2,9 +2,10 @@ use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
 
 use moosle_core::{
-    AccountId, AccountStore, Accounts, ActivityCompletion, Assignment, BrowserLogin, Cache, Course,
-    Credentials, Dashboard, Deadline, DoneStore, Error, Features, Lms, LoginMethod, Marking,
-    Result, SiteCheck, SiteUrl, Submission, SubmissionStatus, SyncEvents, SyncStatus, Token, User,
+    AccountId, AccountStore, Accounts, ActivityCompletion, AlertState, Assignment, BrowserLogin,
+    Cache, Course, Credentials, Dashboard, Deadline, DoneStore, Error, Features, FeedItem, Lms,
+    LoginMethod, Marking, Result, SiteCheck, SiteUrl, Submission, SubmissionStatus, SyncEvents,
+    SyncStatus, Token, User,
 };
 
 use crate::clock::unix_now;
@@ -12,7 +13,10 @@ use crate::{AccountService, SyncService};
 
 /// An in-memory cache.
 #[derive(Default)]
-pub(crate) struct FakeCache(Mutex<HashMap<AccountId, Dashboard>>);
+pub(crate) struct FakeCache(
+    Mutex<HashMap<AccountId, Dashboard>>,
+    Mutex<HashMap<AccountId, AlertState>>,
+);
 
 impl Cache for FakeCache {
     fn dashboard(&self, account: &AccountId) -> Result<Option<Dashboard>> {
@@ -27,8 +31,21 @@ impl Cache for FakeCache {
         Ok(())
     }
 
+    fn alert_state(&self, account: &AccountId) -> Result<Option<AlertState>> {
+        Ok(self.1.lock().unwrap().get(account).cloned())
+    }
+
+    fn save_alert_state(&self, account: &AccountId, state: &AlertState) -> Result<()> {
+        self.1
+            .lock()
+            .unwrap()
+            .insert(account.clone(), state.clone());
+        Ok(())
+    }
+
     fn forget(&self, account: &AccountId) -> Result<()> {
         self.0.lock().unwrap().remove(account);
+        self.1.lock().unwrap().remove(account);
         Ok(())
     }
 }
@@ -42,7 +59,8 @@ impl Cache for FakeCache {
 /// maintenance while `down` is set. Activities have no completion tracking
 /// unless a test puts them in `completion`. Personal tasks live in `tasks`,
 /// numbered from 1. Due dates count from when the fake was made, so they stay
-/// put between syncs. `shift` moves assignment 1's due date by that many seconds.
+/// put between syncs. `shift` moves assignment 1's due date by that many
+/// seconds. `feed` and `inbox` are the notifications and unread messages.
 pub(crate) struct FakeLms {
     pub expired: Mutex<bool>,
     pub while_fetching: Mutex<Option<Box<dyn FnOnce() + Send>>>,
@@ -52,7 +70,9 @@ pub(crate) struct FakeLms {
     pub completion: Mutex<HashMap<i64, ActivityCompletion>>,
     pub tasks: Mutex<Vec<Deadline>>,
     pub shift: Mutex<i64>,
-    now: i64,
+    pub feed: Mutex<Vec<FeedItem>>,
+    pub inbox: Mutex<Vec<FeedItem>>,
+    pub now: i64,
 }
 
 impl Default for FakeLms {
@@ -66,6 +86,8 @@ impl Default for FakeLms {
             completion: Mutex::new(HashMap::new()),
             tasks: Mutex::new(Vec::new()),
             shift: Mutex::new(0),
+            feed: Mutex::new(Vec::new()),
+            inbox: Mutex::new(Vec::new()),
             now: unix_now(),
         }
     }
@@ -118,6 +140,27 @@ impl FakeStore {
 }
 
 impl FakeLms {
+    // The quiz the timeline lists, due two hours after `now`.
+    pub fn timeline_quiz(&self) -> Deadline {
+        Deadline {
+            key: Deadline::event_key(50),
+            name: "Quiz".into(),
+            kind: "Quiz".into(),
+            module: "quiz".into(),
+            cmid: Some(50),
+            course_id: Some(1),
+            course_name: "C".into(),
+            due: self.now + 7200,
+            url: String::new(),
+            action: Some("Attempt quiz now".into()),
+            submission: None,
+            marking: Marking::Local,
+            moved: None,
+            done: false,
+            overdue: false,
+        }
+    }
+
     fn check(&self, credentials: &Credentials) -> Result<()> {
         if *self.expired.lock().unwrap() || credentials.token.expose() != "good" {
             return Err(Error::session_expired());
@@ -216,23 +259,7 @@ impl Lms for FakeLms {
     // A quiz, and assignment 1 again, as a timeline lists an unsubmitted assignment.
     async fn timeline(&self, credentials: &Credentials, _from: i64) -> Result<Vec<Deadline>> {
         self.check(credentials)?;
-        let quiz = Deadline {
-            key: Deadline::event_key(50),
-            name: "Quiz".into(),
-            kind: "Quiz".into(),
-            module: "quiz".into(),
-            cmid: Some(50),
-            course_id: Some(1),
-            course_name: "C".into(),
-            due: self.now + 7200,
-            url: String::new(),
-            action: Some("Attempt quiz now".into()),
-            submission: None,
-            marking: Marking::Local,
-            moved: None,
-            done: false,
-            overdue: false,
-        };
+        let quiz = self.timeline_quiz();
         let again = Deadline {
             key: Deadline::assignment_key(1),
             name: "a1 is due".into(),
@@ -241,7 +268,6 @@ impl Lms for FakeLms {
         };
         Ok(vec![quiz, again])
     }
-
     async fn personal_tasks(&self, credentials: &Credentials, _from: i64) -> Result<Vec<Deadline>> {
         self.check(credentials)?;
         Ok(self.tasks.lock().unwrap().clone())
@@ -284,6 +310,20 @@ impl Lms for FakeLms {
             .unwrap()
             .retain(|t| t.key != Deadline::task_key(id));
         Ok(())
+    }
+
+    async fn notifications(
+        &self,
+        credentials: &Credentials,
+        _user_id: i64,
+    ) -> Result<Vec<FeedItem>> {
+        self.check(credentials)?;
+        Ok(self.feed.lock().unwrap().clone())
+    }
+
+    async fn messages(&self, credentials: &Credentials, _user_id: i64) -> Result<Vec<FeedItem>> {
+        self.check(credentials)?;
+        Ok(self.inbox.lock().unwrap().clone())
     }
 
     async fn autologin(&self, credentials: &Credentials, url: &str) -> Result<String> {

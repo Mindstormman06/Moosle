@@ -1,4 +1,5 @@
 mod accounts;
+mod alerts;
 mod changes;
 mod clock;
 mod fetch;
@@ -12,6 +13,8 @@ mod tasks;
 mod testing;
 
 pub use crate::accounts::AccountService;
+pub use crate::alerts::AlertService;
+pub use crate::clock::local_time;
 pub use crate::links::LinkService;
 pub use crate::marks::MarkService;
 pub use crate::settings::SettingsService;

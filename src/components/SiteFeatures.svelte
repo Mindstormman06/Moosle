@@ -14,6 +14,7 @@
     manualCompletion: "Marking activities done",
     calendarEvents: "Personal tasks",
     notifications: "Notifications",
+    messages: "Messages",
     grades: "Grades",
     courseContents: "Course contents",
     autologin: "Opening Moodle signed in",

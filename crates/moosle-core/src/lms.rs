@@ -1,5 +1,6 @@
 use std::future::Future;
 
+use crate::alerts::FeedItem;
 use crate::assignment::{Assignment, Submission};
 use crate::course::Course;
 use crate::deadline::{ActivityCompletion, Deadline};
@@ -80,6 +81,20 @@ pub trait Lms: Send + Sync {
         credentials: &Credentials,
         id: i64,
     ) -> impl Future<Output = Result<()>> + Send;
+
+    // The newest items in the user's notification feed, newest first.
+    fn notifications(
+        &self,
+        credentials: &Credentials,
+        user_id: i64,
+    ) -> impl Future<Output = Result<Vec<FeedItem>>> + Send;
+
+    // The user's unread messages, newest first.
+    fn messages(
+        &self,
+        credentials: &Credentials,
+        user_id: i64,
+    ) -> impl Future<Output = Result<Vec<FeedItem>>> + Send;
 
     // A one-time link that signs the browser in as this user and then shows
     // `url`. Needs the token's private part.

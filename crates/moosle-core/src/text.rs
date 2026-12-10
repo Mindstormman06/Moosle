@@ -1,7 +1,7 @@
-/// Turns a piece of Moodle HTML, such as a maintenance message, into one
-/// line of plain text: tags dropped, common entities decoded, and runs of
-/// whitespace collapsed.
-pub(crate) fn plain_text(html: &str) -> String {
+// Turns a piece of Moodle HTML, such as a maintenance message or a course
+// name, into one line of plain text: tags dropped, common entities decoded,
+// and runs of whitespace collapsed.
+pub fn plain_text(html: &str) -> String {
     let mut text = String::with_capacity(html.len());
     let mut in_tag = false;
     for c in html.chars() {

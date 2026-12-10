@@ -1,6 +1,6 @@
 use moosle_core::{
-    ActivityCompletion, Assignment, BrowserLogin, Course, Credentials, Deadline, Error, Lms,
-    Result, SiteCheck, SiteUrl, Submission, Token, User,
+    ActivityCompletion, Assignment, BrowserLogin, Course, Credentials, Deadline, Error, FeedItem,
+    Lms, Result, SiteCheck, SiteUrl, Submission, Token, User,
 };
 
 use crate::api::MoodleApi;
@@ -150,6 +150,18 @@ impl Lms for MoodleApi {
 
     async fn remove_personal_task(&self, credentials: &Credentials, id: i64) -> Result<()> {
         self.remove_task(credentials, id).await
+    }
+
+    async fn notifications(
+        &self,
+        credentials: &Credentials,
+        user_id: i64,
+    ) -> Result<Vec<FeedItem>> {
+        self.feed(credentials, user_id).await
+    }
+
+    async fn messages(&self, credentials: &Credentials, user_id: i64) -> Result<Vec<FeedItem>> {
+        self.unread_messages(credentials, user_id).await
     }
 
     async fn autologin(&self, credentials: &Credentials, url: &str) -> Result<String> {
