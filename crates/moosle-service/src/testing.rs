@@ -326,6 +326,14 @@ impl Lms for FakeLms {
         Ok(self.inbox.lock().unwrap().clone())
     }
 
+    async fn calendar_feed(&self, credentials: &Credentials, user_id: i64) -> Result<String> {
+        self.check(credentials)?;
+        Ok(format!(
+            "{}/calendar/export_execute.php?userid={user_id}&authtoken=t",
+            credentials.site
+        ))
+    }
+
     async fn autologin(&self, credentials: &Credentials, url: &str) -> Result<String> {
         self.check(credentials)?;
         Ok(format!("{url}#signed-in"))

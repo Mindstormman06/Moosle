@@ -12,6 +12,7 @@ const COMMANDS: &[&str] = &[
     "open_external",
     "open_on_site",
     "mark_done",
+    "calendar_feed",
     "add_task",
     "remove_task",
     "settings",

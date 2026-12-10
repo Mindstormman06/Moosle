@@ -155,6 +155,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             commands::open_external,
             commands::open_on_site,
             commands::mark_done,
+            commands::calendar_feed,
             commands::add_task,
             commands::remove_task,
             commands::settings,

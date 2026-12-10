@@ -1,8 +1,9 @@
 use std::sync::{Arc, Mutex};
 
-use moosle_core::{AccountId, Cache, Lms, Result};
+use moosle_core::{AccountId, Cache, Error, Lms, Result};
 
 use crate::accounts::AccountService;
+use crate::changes::expire_if_rejected;
 use crate::clock::unix_now;
 use crate::lock::lock;
 
@@ -57,6 +58,24 @@ impl<L: Lms> LinkService<L> {
                 Ok(url.to_string())
             }
         }
+    }
+
+    // The address calendar apps can subscribe to, asked for each time so it
+    // is never stored.
+    pub async fn calendar_feed(&self) -> Result<String> {
+        let (account, credentials) = self.accounts.credentials()?;
+        let dashboard = self
+            .cache
+            .dashboard(&account)?
+            .filter(|d| d.features.calendar_export)
+            .ok_or_else(|| {
+                Error::InvalidInput("This site doesn't share calendar links with apps.".into())
+            })?;
+        let result = self
+            .lms
+            .calendar_feed(&credentials, dashboard.user_id)
+            .await;
+        expire_if_rejected(&self.accounts, &account, result)
     }
 
     // Whether a key may be asked for now; if so, the wait starts again.

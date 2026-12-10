@@ -127,6 +127,11 @@ pub(crate) async fn open_on_site(
 }
 
 #[tauri::command]
+pub(crate) async fn calendar_feed(links: State<'_, Links>) -> Result<String, Error> {
+    links.calendar_feed().await
+}
+
+#[tauri::command]
 pub(crate) async fn mark_done(
     handle: AppHandle,
     marks: State<'_, Marks>,

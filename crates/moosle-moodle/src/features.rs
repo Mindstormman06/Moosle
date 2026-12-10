@@ -28,6 +28,7 @@ pub(crate) fn features(functions: &[Named], settings: &[Setting]) -> Features {
             "core_calendar_create_calendar_events",
             "core_calendar_delete_calendar_events",
         ]),
+        calendar_export: has(&["core_calendar_get_calendar_export_token"]),
         notifications: has(&["message_popup_get_popup_notifications"]),
         messages: has(&["core_message_get_messages"]),
         grades: has(&["gradereport_overview_get_course_grades"]),

@@ -161,6 +161,23 @@ export class Actions {
     if (result.status === "error") this.store.dashboardError = result.error.message;
   }
 
+  // The calendar subscription address, or why there is none.
+  async calendarFeed(): Promise<{ link: string } | { error: string }> {
+    const result = await this.handled(commands.calendarFeed());
+    return result.status === "ok" ? { link: result.data } : { error: result.error.message };
+  }
+
+  // Puts text on the clipboard; false if the system refused, which is logged.
+  async copy(text: string): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch (error) {
+      await logError(`could not copy to the clipboard: ${String(error)}`);
+      return false;
+    }
+  }
+
   // For pages on the signed-in site: the browser arrives signed in where the site allows it.
   async openOnSite(url: string): Promise<void> {
     const result = await this.handled(commands.openOnSite(url));

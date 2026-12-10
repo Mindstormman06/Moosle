@@ -102,6 +102,7 @@ const functions = {
     const page = events.slice(start, start + Number(p.get('limitnum') || 20));
     return { events: page, firstid: page[0]?.id ?? 0, lastid: page.at(-1)?.id ?? 0 };
   },
+  core_calendar_get_calendar_export_token: (p) => ({ token: `export-${p.get('wstoken').slice(TOKEN_PREFIX.length)}`, warnings: [] }),
   core_calendar_get_calendar_events: (p) => ({
     events: ownEvents(p).filter((e) => e.timestart >= Number(p.get('options[timestart]') || 0)),
     warnings: [],

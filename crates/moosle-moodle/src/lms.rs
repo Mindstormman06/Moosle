@@ -164,6 +164,10 @@ impl Lms for MoodleApi {
         self.unread_messages(credentials, user_id).await
     }
 
+    async fn calendar_feed(&self, credentials: &Credentials, user_id: i64) -> Result<String> {
+        self.calendar_export(credentials, user_id).await
+    }
+
     async fn autologin(&self, credentials: &Credentials, url: &str) -> Result<String> {
         let private = credentials.token.private().ok_or_else(|| {
             Error::InvalidInput("This sign-in can't open the site signed in.".into())

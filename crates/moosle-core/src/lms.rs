@@ -96,6 +96,14 @@ pub trait Lms: Send + Sync {
         user_id: i64,
     ) -> impl Future<Output = Result<Vec<FeedItem>>> + Send;
 
+    // The address calendar apps can subscribe to for the user's Moodle
+    // calendar. It works without signing in, so it is as private as a password.
+    fn calendar_feed(
+        &self,
+        credentials: &Credentials,
+        user_id: i64,
+    ) -> impl Future<Output = Result<String>> + Send;
+
     // A one-time link that signs the browser in as this user and then shows
     // `url`. Needs the token's private part.
     fn autologin(

@@ -17,6 +17,7 @@
     "allow-open-external",
     "allow-open-on-site",
     "allow-mark-done",
+    "allow-calendar-feed",
     "allow-add-task",
     "allow-remove-task",
     "allow-settings",

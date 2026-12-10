@@ -26,6 +26,12 @@ struct CalendarEvent {
     timestart: i64,
 }
 
+/// The reply of `core_calendar_get_calendar_export_token`.
+#[derive(Deserialize)]
+struct ExportToken {
+    token: String,
+}
+
 /// Why Moodle left something undone.
 #[derive(Deserialize)]
 struct Warning {
@@ -104,6 +110,30 @@ impl MoodleApi {
                     .unwrap_or_else(|| "The site didn't add the task.".into()),
             )),
         }
+    }
+
+    // Recent and upcoming events of every kind, as the site's own export page
+    // offers for subscribing.
+    pub(crate) async fn calendar_export(
+        &self,
+        credentials: &Credentials,
+        user_id: i64,
+    ) -> Result<String> {
+        let reply: ExportToken = self
+            .call(credentials, "core_calendar_get_calendar_export_token", &[])
+            .await?;
+        let mut link = url::Url::parse(&credentials.site.endpoint("calendar/export_execute.php"))
+            .map_err(|e| {
+            Error::BadResponse(format!(
+                "The site's address can't make a calendar link: {e}"
+            ))
+        })?;
+        link.query_pairs_mut()
+            .append_pair("userid", &user_id.to_string())
+            .append_pair("authtoken", &reply.token)
+            .append_pair("preset_what", "all")
+            .append_pair("preset_time", "recentupcoming");
+        Ok(link.into())
     }
 
     pub(crate) async fn remove_task(&self, credentials: &Credentials, id: i64) -> Result<()> {
