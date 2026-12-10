@@ -174,7 +174,7 @@ export class Actions {
     if (status.account !== this.store.session?.active) return;
     this.store.syncing = status.syncing;
     if (status.syncing) return;
-    this.store.dashboardError = status.error?.message ?? null;
+    this.store.dashboardError = status.error ? describeSyncError(status.error) : null;
     if (status.error) void logError(`sync ${status.error.kind}: ${status.error.message}`);
     if (status.error?.kind === "sessionExpired") void this.changeAccount(commands.start(), status.error.message);
   }
@@ -213,4 +213,10 @@ export class Actions {
     }
     return result;
   }
+}
+
+// What a failed sync means for the user, on top of what went wrong.
+function describeSyncError(error: MoosleError): string {
+  if (error.kind === "unavailable") return `${error.message} Showing what was last synced; Moosle will check less often until the site is back.`;
+  return error.message;
 }

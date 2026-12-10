@@ -1,7 +1,10 @@
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Arc;
+use std::time::Duration;
 
-use moosle_core::{AccountId, Cache, Credentials, Dashboard, Lms, Result, SyncEvents, SyncStatus};
+use moosle_core::{
+    AccountId, Cache, Credentials, Dashboard, Error, Lms, Result, SyncEvents, SyncStatus,
+};
 
 use crate::accounts::AccountService;
 use crate::fetch::fetch;
@@ -14,12 +17,19 @@ use crate::fetch::fetch;
 /// reported as a [`SyncStatus`], and a rejected sign-in also expires the
 /// account through [`AccountService::expire`]. A sync that finishes after its
 /// account was signed out or removed keeps none of what it loaded.
+///
+/// While the site says it is unavailable, such as during maintenance, each
+/// failed sync doubles the wait before the next one, up to four hours, and
+/// a sync that gets through goes back to the usual interval.
 pub struct SyncService<L> {
     lms: Arc<L>,
     accounts: Arc<AccountService<L>>,
     cache: Arc<dyn Cache>,
     running: AtomicBool,
+    unavailable: AtomicU32,
 }
+
+const MAX_WAIT: Duration = Duration::from_secs(4 * 60 * 60);
 
 /// Marks a sync as running until it is dropped, even when the sync's future
 /// is cancelled part-way.
@@ -38,7 +48,16 @@ impl<L: Lms> SyncService<L> {
             accounts,
             cache,
             running: AtomicBool::new(false),
+            unavailable: AtomicU32::new(0),
         }
+    }
+
+    // How long to wait before the next background sync.
+    pub fn wait(&self, interval: Duration) -> Duration {
+        let failures = self.unavailable.load(Ordering::Acquire).min(8);
+        interval
+            .saturating_mul(1 << failures)
+            .min(MAX_WAIT.max(interval))
     }
 
     pub fn cached(&self) -> Result<Option<Dashboard>> {
@@ -66,6 +85,11 @@ impl<L: Lms> SyncService<L> {
                 Some(e)
             }
         };
+        if matches!(error, Some(Error::Unavailable(_))) {
+            self.unavailable.fetch_add(1, Ordering::AcqRel);
+        } else {
+            self.unavailable.store(0, Ordering::Release);
+        }
         events.status(&SyncStatus {
             account,
             syncing: false,

@@ -38,6 +38,7 @@ impl Fault {
         match self.errorcode.as_deref() {
             Some("invalidtoken") => Error::session_expired(),
             Some("invalidlogin") => Error::InvalidLogin(message),
+            Some("sitemaintenance") => Error::Unavailable(message),
             _ => Error::Remote(message),
         }
     }
@@ -64,6 +65,13 @@ mod tests {
         );
         let token = json!({"exception": "moodle_exception", "errorcode": "invalidtoken", "message": "Invalid token"});
         assert!(classify(token).is_some_and(|e| e.is_session_expired()));
+        let down = json!({"exception": "moodle_exception", "errorcode": "sitemaintenance", "message": "The site is undergoing maintenance"});
+        assert_eq!(
+            classify(down),
+            Some(Error::Unavailable(
+                "The site is undergoing maintenance".into()
+            ))
+        );
         let other = json!({"exception": "x", "errorcode": "nopermissions", "message": "No access"});
         assert_eq!(classify(other), Some(Error::Remote("No access".into())));
     }

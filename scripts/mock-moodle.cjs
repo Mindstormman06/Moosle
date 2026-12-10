@@ -6,8 +6,12 @@
 // as several sites: http://localhost:8765 signs in with a password,
 // /providers also offers a single sign-on button, /sso signs in only in the
 // browser (and, like most real sites, sends the link back on the official
-// app's moodlemobile:// scheme), /basic offers no assignments, /noapp doesn't allow apps, and /down is down
-// for maintenance. The browser sign-in signs in as "sso".
+// app's moodlemobile:// scheme), /basic offers no assignments, /noapp
+// doesn't allow apps, and /down is down for maintenance. The browser sign-in
+// signs in as "sso".
+//
+// GET /__maintenance?on=1 puts every site into maintenance, as if it started
+// while the app was signed in, and ?on=0 ends it.
 const crypto = require('node:crypto');
 const http = require('node:http');
 
@@ -61,13 +65,14 @@ const functions = {
   },
 };
 
+let maintenance = false;
 const MODES = ['providers', 'sso', 'basic', 'noapp', 'down'];
 
 function publicConfig(root, mode) {
   return {
     wwwroot: root, httpswwwroot: root, sitename: mode ? `Mock Moodle (${mode})` : 'Mock Moodle',
     enablewebservices: 1, enablemobilewebservice: mode === 'noapp' ? 0 : 1,
-    maintenanceenabled: mode === 'down' ? 1 : 0,
+    maintenanceenabled: mode === 'down' || maintenance ? 1 : 0,
     maintenancemessage: '<p>Back <b>soon</b> &amp; better.</p>',
     logourl: '', compactlogourl: `${root}/logo.svg`,
     typeoflogin: mode === 'sso' ? 2 : 1, forgottenpasswordurl: '', launchurl: `${root}/admin/tool/mobile/launch.php`,
@@ -94,6 +99,14 @@ http.createServer((req, res) => {
       return send([{ error: false, data: publicConfig(root, mode) }]);
     }
 
+    if (url === '/__maintenance') {
+      maintenance = new URLSearchParams(req.url.split('?')[1] || '').get('on') === '1';
+      return send({ maintenance });
+    }
+    const down = mode === 'down' || maintenance;
+    if (down && (url === '/webservice/rest/server.php' || url === '/login/token.php')) {
+      return send({ exception: 'moodle_exception', errorcode: 'sitemaintenance', message: 'The site is undergoing maintenance and is currently not available' });
+    }
     if (url === '/logo.svg') {
       res.setHeader('Content-Type', 'image/svg+xml');
       return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#d9534f"/><text x="32" y="42" font-family="sans-serif" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">MM</text></svg>');

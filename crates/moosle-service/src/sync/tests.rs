@@ -1,4 +1,5 @@
 use std::sync::Mutex;
+use std::time::Duration;
 
 use futures::executor::block_on;
 use moosle_core::{AccountId, Cache, Dashboard, SubmissionStatus, SyncEvents, SyncStatus};
@@ -129,4 +130,38 @@ fn loads_the_logo_once_while_its_address_stays_the_same() {
     let logo = sync.cached().unwrap().unwrap().logo.unwrap();
     assert_eq!(logo.url, "https://x.test/logo.png");
     assert_eq!(logo.data, "data:image/png;base64,https://x.test/logo.png");
+}
+
+#[test]
+fn backs_off_while_the_site_is_down_and_keeps_the_cache() {
+    let (accounts, sync, _, lms, _) = services();
+    block_on(accounts.login("x.test", "s", "pw", true)).unwrap();
+    block_on(sync.sync(&Recorder::default()));
+    let interval = Duration::from_secs(15 * 60);
+    assert_eq!(sync.wait(interval), interval);
+
+    *lms.down.lock().unwrap() = true;
+    let events = Recorder::default();
+    block_on(sync.sync(&events));
+    assert_eq!(
+        *events.0.lock().unwrap(),
+        ["syncing", "failed: Site is down for maintenance."]
+    );
+    assert!(
+        sync.cached().unwrap().is_some(),
+        "the last sync stays cached"
+    );
+    assert_eq!(sync.wait(interval), interval * 2);
+    for _ in 0..10 {
+        block_on(sync.sync(&Recorder::default()));
+    }
+    assert_eq!(sync.wait(interval), Duration::from_secs(4 * 60 * 60));
+    assert_eq!(
+        sync.wait(Duration::from_secs(6 * 60 * 60)),
+        Duration::from_secs(6 * 60 * 60)
+    );
+
+    *lms.down.lock().unwrap() = false;
+    block_on(sync.sync(&Recorder::default()));
+    assert_eq!(sync.wait(interval), interval);
 }

@@ -44,7 +44,7 @@ To work on the UI offline against a fake Moodle (any username, password `test`),
 npm run mock
 ```
 
-The first part of the path picks how the fake site behaves: `http://localhost:8765/providers` offers a single sign-on button, `/sso` signs in only in the browser, `/basic` offers no assignments, `/noapp` doesn't allow apps, and `/down` is down for maintenance.
+The first part of the path picks how the fake site behaves: `http://localhost:8765/providers` offers a single sign-on button, `/sso` signs in only in the browser, `/basic` offers no assignments, `/noapp` doesn't allow apps, and `/down` is down for maintenance. Opening `http://localhost:8765/__maintenance?on=1` puts every fake site into maintenance while the app is signed in, and `?on=0` ends it.
 
 Then, in another terminal, start the app pointed at it. The `MOOSLE_SITE` override exists only in debug builds.
 

@@ -38,12 +38,14 @@ impl Cache for FakeCache {
 /// The password "pw" signs in; the status lookup for assignment 2 always fails.
 /// `while_fetching` runs once, part-way through loading the courses, to stand
 /// for something the user does while a sync is under way. The site offers
-/// every feature until a test changes `features`.
+/// every feature until a test changes `features`, and is down for
+/// maintenance while `down` is set.
 pub(crate) struct FakeLms {
     pub expired: Mutex<bool>,
     pub while_fetching: Mutex<Option<Box<dyn FnOnce() + Send>>>,
     pub features: Mutex<Features>,
     pub images: Mutex<u32>,
+    pub down: Mutex<bool>,
 }
 
 impl Default for FakeLms {
@@ -53,6 +55,7 @@ impl Default for FakeLms {
             while_fetching: Mutex::new(None),
             features: Mutex::new(Features::all()),
             images: Mutex::new(0),
+            down: Mutex::new(false),
         }
     }
 }
@@ -85,6 +88,9 @@ impl FakeLms {
 
 impl Lms for FakeLms {
     async fn check_site(&self, site: &SiteUrl) -> Result<SiteCheck> {
+        if *self.down.lock().unwrap() {
+            return Err(Error::Unavailable("Site is down for maintenance.".into()));
+        }
         Ok(SiteCheck {
             site_url: site.to_string(),
             name: "Site".into(),
