@@ -35,9 +35,12 @@ impl Cache for FakeCache {
 /// An in-memory LMS with one user, one course and two assignments.
 ///
 /// The password "pw" signs in; the status lookup for assignment 2 always fails.
+/// `while_fetching` runs once, part-way through loading the courses, to stand
+/// for something the user does while a sync is under way.
 #[derive(Default)]
 pub(crate) struct FakeLms {
     pub expired: Mutex<bool>,
+    pub while_fetching: Mutex<Option<Box<dyn FnOnce() + Send>>>,
 }
 
 /// An in-memory account store whose clones share the same data.
@@ -98,6 +101,10 @@ impl Lms for FakeLms {
 
     async fn courses(&self, credentials: &Credentials) -> Result<Vec<Course>> {
         self.check(credentials)?;
+        let action = self.while_fetching.lock().unwrap().take();
+        if let Some(action) = action {
+            action();
+        }
         Ok(vec![Course {
             id: 1,
             fullname: "C".into(),

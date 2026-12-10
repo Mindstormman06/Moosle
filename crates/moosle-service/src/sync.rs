@@ -12,7 +12,8 @@ use crate::fetch::fetch;
 /// One sync runs at a time; asking while one runs returns at once, since the
 /// running sync reports its own result. Every outcome, failures included, is
 /// reported as a [`SyncStatus`], and a rejected sign-in also expires the
-/// account through [`AccountService::expire`].
+/// account through [`AccountService::expire`]. A sync that finishes after its
+/// account was signed out or removed keeps none of what it loaded.
 pub struct SyncService<L> {
     lms: Arc<L>,
     accounts: Arc<AccountService<L>>,
@@ -85,8 +86,16 @@ impl<L: Lms> SyncService<L> {
             }
             result => result?,
         };
+        // The user may have signed out while this sync waited on the LMS.
+        if !self.accounts.keeps(account)? {
+            return Ok(());
+        }
         events.dashboard(account, &dashboard);
-        self.cache.save_dashboard(account, &dashboard)
+        self.cache.save_dashboard(account, &dashboard)?;
+        if !self.accounts.keeps(account)? {
+            self.cache.forget(account)?;
+        }
+        Ok(())
     }
 }
 

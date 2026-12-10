@@ -119,6 +119,14 @@ impl<L: Lms> AccountService<L> {
         self.signed_in().ok_or_else(Error::session_expired)
     }
 
+    // Data for an account may be kept while it is signed in or remembered.
+    pub fn keeps(&self, id: &AccountId) -> Result<bool> {
+        if self.is_signed_in(id) {
+            return Ok(true);
+        }
+        Ok(self.store.load()?.get(id).is_some_and(|a| a.remembered))
+    }
+
     pub fn expire(&self, id: &AccountId) -> Result<()> {
         log::info!("the sign-in for {} has expired", id.as_str());
         {

@@ -75,3 +75,17 @@ fn does_nothing_while_signed_out() {
     block_on(sync.sync(&events));
     assert!(events.0.lock().unwrap().is_empty());
 }
+
+#[test]
+fn signing_out_during_a_sync_keeps_nothing() {
+    let (accounts, sync, cache, lms, _) = services();
+    let info = block_on(accounts.login("x.test", "s", "pw", true)).unwrap();
+    let signing_out = accounts.clone();
+    *lms.while_fetching.lock().unwrap() = Some(Box::new(move || {
+        signing_out.logout().unwrap();
+    }));
+    let events = Recorder::default();
+    block_on(sync.sync(&events));
+    assert_eq!(*events.0.lock().unwrap(), ["syncing", "idle"]);
+    assert!(cache.dashboard(&info.accounts[0].id).unwrap().is_none());
+}
