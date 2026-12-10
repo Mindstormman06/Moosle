@@ -29,6 +29,9 @@ pub trait Lms: Send + Sync {
 
     fn browser_login_token(&self, login: &BrowserLogin, link: &str) -> Result<Token>;
 
+    // Loads an image the site shows, such as its logo, as a `data:` URL.
+    fn image(&self, url: &str) -> impl Future<Output = Result<String>> + Send;
+
     fn login(
         &self,
         site: &SiteUrl,

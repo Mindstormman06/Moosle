@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 use crate::site::SiteUrl;
 
@@ -6,7 +6,8 @@ use crate::site::SiteUrl;
 /// its name, and how its users sign in.
 ///
 /// `site_url` is the site's own address, which can differ from what the user
-/// typed, and every sign-in uses it.
+/// typed, and every sign-in uses it. `logo_url` is where the site keeps its
+/// logo, and `logo` the image itself, ready to show, when it could be loaded.
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SiteCheck {
@@ -15,6 +16,19 @@ pub struct SiteCheck {
     pub login: LoginMethod,
     pub providers: Vec<IdentityProvider>,
     pub forgotten_password_url: Option<String>,
+    pub logo_url: Option<String>,
+    pub logo: Option<String>,
+}
+
+/// A site's logo as a `data:` URL, with the address it was loaded from.
+///
+/// Moodle puts a revision number in the address, so the same address means
+/// the same image and it need not be loaded again.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct Logo {
+    pub url: String,
+    pub data: String,
 }
 
 /// How a site wants its users to sign in.

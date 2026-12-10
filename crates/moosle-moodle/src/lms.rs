@@ -27,6 +27,10 @@ impl Lms for MoodleApi {
         browser::token(login, link)
     }
 
+    async fn image(&self, url: &str) -> Result<String> {
+        MoodleApi::image(self, url).await
+    }
+
     async fn login(&self, site: &SiteUrl, username: &str, password: &str) -> Result<Token> {
         let value = self
             .request_token(&site.endpoint("login/token.php"), username, password)

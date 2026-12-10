@@ -69,6 +69,7 @@ function publicConfig(root, mode) {
     enablewebservices: 1, enablemobilewebservice: mode === 'noapp' ? 0 : 1,
     maintenanceenabled: mode === 'down' ? 1 : 0,
     maintenancemessage: '<p>Back <b>soon</b> &amp; better.</p>',
+    logourl: '', compactlogourl: `${root}/logo.svg`,
     typeoflogin: mode === 'sso' ? 2 : 1, forgottenpasswordurl: '', launchurl: `${root}/admin/tool/mobile/launch.php`,
     identityproviders: mode === 'providers' ? [{ name: 'Mock Identity', iconurl: '', url: `${root}/auth/oauth2/login.php?id=7&wantsurl=%2F` }] : [],
   };
@@ -93,6 +94,10 @@ http.createServer((req, res) => {
       return send([{ error: false, data: publicConfig(root, mode) }]);
     }
 
+    if (url === '/logo.svg') {
+      res.setHeader('Content-Type', 'image/svg+xml');
+      return res.end('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#d9534f"/><text x="32" y="42" font-family="sans-serif" font-size="26" font-weight="700" fill="#fff" text-anchor="middle">MM</text></svg>');
+    }
     if (url === '/admin/tool/mobile/launch.php') {
       const q = new URLSearchParams(req.url.split('?')[1] || '');
       const siteId = crypto.createHash('md5').update(root + q.get('passport')).digest('hex');

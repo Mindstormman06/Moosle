@@ -79,6 +79,9 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600;
 }
 .field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
 
+/* Site logos are made for the site's own pages, usually light, so they sit on a light backing. */
+.site-logo { display: block; width: auto; object-fit: contain; background: #fff; border-radius: 6px; padding: 3px 5px; flex: none; }
+
 .error { color: var(--danger); background: var(--danger-bg); padding: 8px 10px; border-radius: 7px; margin: 0; font-size: 13px; }
 .count { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
 .empty { color: var(--muted); padding: 24px; text-align: center; border: 1px dashed var(--border); border-radius: var(--radius); }

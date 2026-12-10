@@ -118,3 +118,15 @@ fn without_status_lookups_assignments_stay_unknown() {
         .iter()
         .all(|a| a.submission.status == SubmissionStatus::Unknown));
 }
+
+#[test]
+fn loads_the_logo_once_while_its_address_stays_the_same() {
+    let (accounts, sync, _, lms, _) = services();
+    block_on(accounts.login("x.test", "s", "pw", true)).unwrap();
+    block_on(sync.sync(&Recorder::default()));
+    block_on(sync.sync(&Recorder::default()));
+    assert_eq!(*lms.images.lock().unwrap(), 1);
+    let logo = sync.cached().unwrap().unwrap().logo.unwrap();
+    assert_eq!(logo.url, "https://x.test/logo.png");
+    assert_eq!(logo.data, "data:image/png;base64,https://x.test/logo.png");
+}

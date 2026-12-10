@@ -1,5 +1,6 @@
 use std::time::Duration;
 
+use base64::Engine;
 use moosle_core::{Credentials, Error, Result, SiteUrl};
 use serde::de::DeserializeOwned;
 use serde_json::{json, Value};
@@ -8,6 +9,8 @@ use crate::fault::Fault;
 
 const SERVICE: &str = "moodle_mobile_app";
 const TIMEOUT: Duration = Duration::from_secs(30);
+// Logos are small; anything bigger is not worth keeping in every cached dashboard.
+const MAX_IMAGE_BYTES: usize = 1024 * 1024;
 
 /// A client for Moodle's Mobile web service, the REST API the official Moodle app uses.
 ///
@@ -84,6 +87,37 @@ impl MoodleApi {
         serde_json::from_value(reply["data"].clone()).map_err(|e| {
             Error::BadResponse(format!("Moodle sent unexpected data for {function}: {e}"))
         })
+    }
+
+    pub(crate) async fn image(&self, url: &str) -> Result<String> {
+        let response = self
+            .http
+            .get(url)
+            .send()
+            .await
+            .and_then(reqwest::Response::error_for_status)
+            .map_err(|e| network_error(url, &e))?;
+        let kind = response
+            .headers()
+            .get(reqwest::header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or_default()
+            .split(';')
+            .next()
+            .unwrap_or_default()
+            .trim()
+            .to_string();
+        if !kind.starts_with("image/") {
+            return Err(Error::BadResponse(format!("{url} is not an image.")));
+        }
+        let bytes = response.bytes().await.map_err(|e| network_error(url, &e))?;
+        if bytes.len() > MAX_IMAGE_BYTES {
+            return Err(Error::BadResponse(format!(
+                "The image at {url} is too large."
+            )));
+        }
+        let encoded = base64::engine::general_purpose::STANDARD.encode(&bytes);
+        Ok(format!("data:{kind};base64,{encoded}"))
     }
 
     async fn post(&self, url: &str, form: &[(&str, &str)]) -> Result<Value> {

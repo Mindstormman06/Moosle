@@ -1,14 +1,31 @@
 use futures::stream::{self, StreamExt};
-use moosle_core::{Agenda, Assignment, Credentials, Dashboard, Lms, Result};
+use moosle_core::{Agenda, Assignment, Credentials, Dashboard, Lms, Logo, Result};
 
 use crate::clock::unix_now;
 
 const OVERDUE_WINDOW_DAYS: i64 = 14;
 const SUBMISSION_LOOKUPS_AT_ONCE: usize = 6;
 
-// Asks the site what it offers first, and leaves out what it doesn't.
-pub(crate) async fn fetch(lms: &impl Lms, credentials: &Credentials) -> Result<Dashboard> {
+// Asks the site what it offers first, and leaves out what it doesn't. The
+// logo from the last sync is kept while the site's logo address is the same.
+pub(crate) async fn fetch(
+    lms: &impl Lms,
+    credentials: &Credentials,
+    logo: Option<Logo>,
+) -> Result<Dashboard> {
     let agenda = Agenda::new(unix_now(), OVERDUE_WINDOW_DAYS);
+    let check = lms.check_site(&credentials.site).await?;
+    let logo = match check.logo_url {
+        Some(url) if logo.as_ref().is_some_and(|l| l.url == url) => logo,
+        Some(url) => match lms.image(&url).await {
+            Ok(data) => Some(Logo { url, data }),
+            Err(e) => {
+                log::info!("could not load the logo of {}: {e}", credentials.site);
+                logo
+            }
+        },
+        None => None,
+    };
     let site = lms.user(credentials).await?;
     let features = site.features;
     let courses = lms.courses(credentials).await?;
@@ -30,6 +47,7 @@ pub(crate) async fn fetch(lms: &impl Lms, credentials: &Credentials) -> Result<D
         fetched_at: agenda.now(),
         release: site.release,
         features,
+        logo,
     })
 }
 

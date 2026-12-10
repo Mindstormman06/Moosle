@@ -42,20 +42,27 @@
     </div>
   {/if}
   <button id="btn-account" class="trigger" aria-haspopup="menu" aria-expanded={open} onclick={() => (open = !open)}>
-    <span class="name">{decode(store.active?.fullname ?? "")}</span>
-    <span class="muted small">{decode(store.active?.siteName ?? "")}</span>
+    {#if store.dashboard?.logo}
+      <img class="site-logo" src={store.dashboard.logo.data} alt="" />
+    {/if}
+    <span class="who">
+      <span class="name">{decode(store.active?.fullname ?? "")}</span>
+      <span class="muted small">{decode(store.active?.siteName ?? "")}</span>
+    </span>
   </button>
 </div>
 
 <style>
   .menu-root { position: relative; }
   .trigger {
-    width: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+    width: 100%; display: flex; align-items: center; gap: 10px;
     text-align: left; background: transparent; color: var(--text); padding: 8px 10px;
   }
   .trigger:hover, .trigger[aria-expanded="true"] { background: var(--bg); }
   .name { font-weight: 600; }
   .trigger span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .trigger .who { min-width: 0; gap: 1px; }
+  .site-logo { height: 28px; max-width: 64px; padding: 2px 4px; border-radius: 5px; }
   .menu {
     position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 10; min-width: 280px;
     display: flex; flex-direction: column; padding: 6px;

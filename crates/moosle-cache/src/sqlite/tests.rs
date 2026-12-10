@@ -14,6 +14,7 @@ fn dashboard(fetched_at: i64) -> Dashboard {
         fetched_at,
         release: "4.5".into(),
         features: Features::all(),
+        logo: None,
     }
 }
 

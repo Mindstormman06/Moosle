@@ -44,8 +44,11 @@
     {/if}
 
     {#if site}
+      {#if site.logo}
+        <img id="login-site-logo" class="site-logo" src={site.logo} alt="" />
+      {/if}
       <div class="site">
-        <div>
+        <div class="about">
           <p id="login-site-name" class="name">{decode(site.name)}</p>
           <p class="muted">{site.siteUrl}</p>
         </div>
@@ -92,9 +95,11 @@
   h1 { display: flex; align-items: center; gap: 10px; }
   h1 img { width: 40px; height: 40px; }
   .notice { font-size: 13px; padding: 8px 10px; border-radius: 7px; background: var(--bg); }
-  .site { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .site { display: flex; align-items: flex-start; gap: 12px; }
+  .site .about { flex: 1; min-width: 0; }
+  .site-logo { height: 44px; max-width: 100%; align-self: flex-start; }
   .site .name { font-weight: 600; }
-  .site .muted { font-size: 12px; word-break: break-all; }
+  .site .muted { font-size: 12px; overflow-wrap: anywhere; }
   .others { display: flex; flex-direction: column; gap: 8px; border-top: 1px solid var(--border); padding-top: 14px; }
   .other { display: flex; justify-content: space-between; gap: 12px; text-align: left; }
 </style>

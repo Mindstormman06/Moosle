@@ -29,6 +29,9 @@
   <section id="site-features">
     <h2>This site</h2>
     <div class="row">
+      {#if dashboard.logo}
+        <img class="site-logo" src={dashboard.logo.data} alt="" />
+      {/if}
       <div>
         <div class="label">{decode(store.active?.siteName ?? "")}</div>
         <div class="hint">Moodle {dashboard.release || "(version not shared)"} · what Moosle can use there:</div>
@@ -48,7 +51,8 @@
 <style>
   section { display: flex; flex-direction: column; gap: 1px; }
   h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 8px; }
-  .row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--row-pad) 14px; }
+  .row { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--row-pad) 14px; display: flex; gap: 14px; align-items: flex-start; }
+  .site-logo { height: 40px; max-width: 120px; }
   .label { font-weight: 600; }
   .hint { color: var(--muted); font-size: 12px; margin-top: 2px; }
   ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 16px; font-size: 13px; }

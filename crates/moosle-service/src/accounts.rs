@@ -59,8 +59,16 @@ impl<L: Lms> AccountService<L> {
         self.enter_active(self.store.load()?)
     }
 
+    // The logo is a nicety: a site whose logo won't load is still checked.
     pub async fn check_site(&self, address: &str) -> Result<SiteCheck> {
-        self.lms.check_site(&SiteUrl::parse(address)?).await
+        let mut site = self.lms.check_site(&SiteUrl::parse(address)?).await?;
+        if let Some(url) = &site.logo_url {
+            match self.lms.image(url).await {
+                Ok(logo) => site.logo = Some(logo),
+                Err(e) => log::info!("no logo for {}: {e}", site.site_url),
+            }
+        }
+        Ok(site)
     }
 
     pub async fn login(

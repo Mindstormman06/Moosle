@@ -27,6 +27,10 @@ pub(crate) struct PublicConfig {
     forgottenpasswordurl: String,
     #[serde(default)]
     launchurl: String,
+    #[serde(default)]
+    logourl: String,
+    #[serde(default)]
+    compactlogourl: String,
 }
 
 /// One entry of [`PublicConfig`]'s `identityproviders`, whose login page
@@ -82,12 +86,18 @@ impl PublicConfig {
         } else {
             self.forgottenpasswordurl
         };
+        // The compact logo is square and suits the small places Moosle shows it.
+        let logo_url = [self.compactlogourl, self.logourl]
+            .into_iter()
+            .find(|url| !url.is_empty());
         Ok(SiteCheck {
             site_url: site.to_string(),
             name: self.sitename,
             login,
             providers,
             forgotten_password_url: Some(forgotten_password_url),
+            logo_url,
+            logo: None,
         })
     }
 }
@@ -116,6 +126,8 @@ mod tests {
             "maintenancemessage": "",
             "typeoflogin": 1,
             "forgottenpasswordurl": "",
+            "logourl": "https://school.edu/moodle/logo.png",
+            "compactlogourl": "",
             "identityproviders": [
                 {"name": "Microsoft", "iconurl": "", "url": "https://school.edu/moodle/auth/oauth2/login.php?id=3&wantsurl=%2F&sesskey=x"}
             ],
@@ -147,6 +159,16 @@ mod tests {
         assert_eq!(
             check(json!({"typeoflogin": 2})).unwrap().login,
             LoginMethod::Browser
+        );
+        assert_eq!(
+            site.logo_url.as_deref(),
+            Some("https://school.edu/moodle/logo.png")
+        );
+        let compact =
+            check(json!({"compactlogourl": "https://school.edu/moodle/small.png"})).unwrap();
+        assert_eq!(
+            compact.logo_url.as_deref(),
+            Some("https://school.edu/moodle/small.png")
         );
     }
 

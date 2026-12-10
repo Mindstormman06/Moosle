@@ -43,6 +43,7 @@ pub(crate) struct FakeLms {
     pub expired: Mutex<bool>,
     pub while_fetching: Mutex<Option<Box<dyn FnOnce() + Send>>>,
     pub features: Mutex<Features>,
+    pub images: Mutex<u32>,
 }
 
 impl Default for FakeLms {
@@ -51,6 +52,7 @@ impl Default for FakeLms {
             expired: Mutex::new(false),
             while_fetching: Mutex::new(None),
             features: Mutex::new(Features::all()),
+            images: Mutex::new(0),
         }
     }
 }
@@ -89,6 +91,8 @@ impl Lms for FakeLms {
             login: LoginMethod::Password,
             providers: Vec::new(),
             forgotten_password_url: None,
+            logo_url: Some(site.endpoint("logo.png")),
+            logo: None,
         })
     }
 
@@ -98,6 +102,11 @@ impl Lms for FakeLms {
             url: site.endpoint("launch.php"),
             passport: "p".into(),
         })
+    }
+
+    async fn image(&self, url: &str) -> Result<String> {
+        *self.images.lock().unwrap() += 1;
+        Ok(format!("data:image/png;base64,{url}"))
     }
 
     // Only the link carrying the passport signs in.

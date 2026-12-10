@@ -79,7 +79,14 @@ impl<L: Lms> SyncService<L> {
         credentials: &Credentials,
         events: &dyn SyncEvents,
     ) -> Result<()> {
-        let dashboard = match fetch(&*self.lms, credentials).await {
+        let logo = match self.cache.dashboard(account) {
+            Ok(previous) => previous.and_then(|d| d.logo),
+            Err(e) => {
+                log::warn!("could not read the cached logo: {e}");
+                None
+            }
+        };
+        let dashboard = match fetch(&*self.lms, credentials, logo).await {
             Err(e) if e.is_session_expired() => {
                 self.accounts.expire(account)?;
                 return Err(e);

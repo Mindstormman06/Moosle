@@ -142,7 +142,7 @@ export type Course = {
  * 
  *  `assignments` is already filtered and sorted by [`crate::Agenda`].
  *  `fetched_at` is the Unix time in seconds when the data was loaded.
- *  `release` and `features` describe the site as it was at that time.
+ *  `release`, `features` and `logo` describe the site as it was at that time.
  */
 export type Dashboard = {
 	courses: Course[],
@@ -150,6 +150,7 @@ export type Dashboard = {
 	fetchedAt: number,
 	release: string,
 	features: Features,
+	logo?: Logo | null,
 };
 
 /**  An account's freshly synced dashboard, sent to the window. */
@@ -201,6 +202,17 @@ export type IdentityProvider = {
 export type LoginMethod = "password" | "browser";
 
 /**
+ *  A site's logo as a `data:` URL, with the address it was loaded from.
+ * 
+ *  Moodle puts a revision number in the address, so the same address means
+ *  the same image and it need not be loaded again.
+ */
+export type Logo = {
+	url: string,
+	data: string,
+};
+
+/**
  *  An error the user can be shown, grouped by what they can do about it.
  * 
  *  Each variant carries a message written for the user. It crosses the IPC
@@ -248,7 +260,8 @@ export type Settings = {
  *  its name, and how its users sign in.
  * 
  *  `site_url` is the site's own address, which can differ from what the user
- *  typed, and every sign-in uses it.
+ *  typed, and every sign-in uses it. `logo_url` is where the site keeps its
+ *  logo, and `logo` the image itself, ready to show, when it could be loaded.
  */
 export type SiteCheck = {
 	siteUrl: string,
@@ -256,6 +269,8 @@ export type SiteCheck = {
 	login: LoginMethod,
 	providers: IdentityProvider[],
 	forgottenPasswordUrl?: string | null,
+	logoUrl?: string | null,
+	logo?: string | null,
 };
 
 /**
