@@ -103,21 +103,21 @@ export type AccountId = string;
  *  what's due today and tomorrow, once a day at `digest_minute`. During
  *  quiet hours, from `quiet_from` to `quiet_to`, alerts wait and come once
  *  they end. Times are minutes after local midnight; quiet hours may span
- *  midnight. A missing field takes its default, so older settings load.
+ *  midnight.
  */
 export type AlertSettings = {
-	grades?: boolean,
-	posts?: boolean,
-	messages?: boolean,
-	site?: boolean,
-	reminders?: boolean,
-	leadHours?: number[],
-	moved?: boolean,
-	digest?: boolean,
-	digestMinute?: number,
-	quiet?: boolean,
-	quietFrom?: number,
-	quietTo?: number,
+	grades: boolean,
+	posts: boolean,
+	messages: boolean,
+	site: boolean,
+	reminders: boolean,
+	leadHours: number[],
+	moved: boolean,
+	digest: boolean,
+	digestMinute: number,
+	quiet: boolean,
+	quietFrom: number,
+	quietTo: number,
 };
 
 /**
@@ -154,7 +154,7 @@ export type Course = {
  *  `deadlines` is already filtered and sorted by [`crate::Agenda`].
  *  `fetched_at` is the Unix time in seconds when the data was loaded.
  *  `release`, `features` and `logo` describe the site as it was at that time,
- *  and `user_id` is the user's id on the site (0 in copies saved before it).
+ *  and `user_id` is the user's id on the site.
  */
 export type Dashboard = {
 	courses: Course[],
@@ -163,7 +163,7 @@ export type Dashboard = {
 	release: string,
 	features: Features,
 	logo?: Logo | null,
-	userId?: number,
+	userId: number,
 };
 
 /**  An account's freshly synced dashboard, sent to the window. */
@@ -220,21 +220,20 @@ export type DueChange = {
  * 
  *  Sites differ in version and in what their administrators turned on, so
  *  every feature beyond the course list is checked before it is used, and a
- *  screen for a missing feature is hidden rather than left to fail. A
- *  feature missing from a saved copy reads as not offered until the next sync.
+ *  screen for a missing feature is hidden rather than left to fail.
  */
 export type Features = {
-	assignments?: boolean,
-	submissionStatus?: boolean,
-	submitting?: boolean,
-	timeline?: boolean,
-	manualCompletion?: boolean,
-	calendarEvents?: boolean,
-	notifications?: boolean,
-	messages?: boolean,
-	grades?: boolean,
-	courseContents?: boolean,
-	autologin?: boolean,
+	assignments: boolean,
+	submissionStatus: boolean,
+	submitting: boolean,
+	timeline: boolean,
+	manualCompletion: boolean,
+	calendarEvents: boolean,
+	notifications: boolean,
+	messages: boolean,
+	grades: boolean,
+	courseContents: boolean,
+	autologin: boolean,
 };
 
 /**

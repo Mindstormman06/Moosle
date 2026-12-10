@@ -85,3 +85,18 @@ label.field { display: flex; flex-direction: column; gap: 6px; font-weight: 600;
 .error { color: var(--danger); background: var(--danger-bg); padding: 8px 10px; border-radius: 7px; margin: 0; font-size: 13px; }
 .count { font-weight: 500; font-size: 12px; color: var(--muted); background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px; }
 .empty { color: var(--muted); padding: 24px; text-align: center; border: 1px dashed var(--border); border-radius: var(--radius); }
+
+/* Sections of the settings page, shared by the components it is made of. */
+.settings-page h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 8px; }
+.settings-page section { display: flex; flex-direction: column; gap: 1px; }
+.settings-page .row {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: var(--row-pad) 14px; min-height: 52px;
+  background: var(--surface); border: 1px solid var(--border);
+}
+.settings-page .row:first-of-type { border-radius: var(--radius) var(--radius) 0 0; }
+.settings-page .row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
+.settings-page .row:only-of-type { border-radius: var(--radius); }
+.settings-page .label { font-weight: 600; }
+.settings-page .hint { color: var(--muted); font-size: 12px; margin-top: 2px; }
+.settings-page .controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }

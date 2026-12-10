@@ -7,8 +7,8 @@ use crate::json_file::JsonFile;
 
 /// Keeps the user's settings in `settings.json` in the app's config folder.
 ///
-/// A setting missing from the file takes its default value, so a file
-/// written before that setting existed still loads.
+/// A setting missing from the file takes its default value, at any depth,
+/// so a file written before that setting existed still loads.
 pub struct LocalSettingsStore {
     file: JsonFile<Value>,
 }
@@ -24,10 +24,8 @@ impl LocalSettingsStore {
 impl SettingsStore for LocalSettingsStore {
     fn load(&self) -> Result<Settings> {
         let mut settings = to_value(&Settings::default())?;
-        if let (Some(Value::Object(saved)), Value::Object(merged)) =
-            (self.file.read()?, &mut settings)
-        {
-            merged.extend(saved);
+        if let Some(saved) = self.file.read()? {
+            merge(&mut settings, saved);
         }
         serde_json::from_value(settings)
             .map_err(|e| Error::Storage(format!("The saved settings are unreadable: {e}")))
@@ -35,6 +33,24 @@ impl SettingsStore for LocalSettingsStore {
 
     fn save(&self, settings: &Settings) -> Result<()> {
         self.file.write(&to_value(settings)?)
+    }
+}
+
+// Puts saved values over the defaults; objects are merged key by key, and
+// anything else saved replaces the default whole.
+fn merge(defaults: &mut Value, saved: Value) {
+    match (defaults, saved) {
+        (Value::Object(defaults), Value::Object(saved)) => {
+            for (key, value) in saved {
+                match defaults.get_mut(&key) {
+                    Some(default) => merge(default, value),
+                    None => {
+                        defaults.insert(key, value);
+                    }
+                }
+            }
+        }
+        (defaults, saved) => *defaults = saved,
     }
 }
 
@@ -47,7 +63,7 @@ fn to_value(settings: &Settings) -> Result<Value> {
 mod tests {
     use std::fs;
 
-    use moosle_core::Density;
+    use moosle_core::{AlertSettings, Density};
 
     use super::*;
 
@@ -55,12 +71,21 @@ mod tests {
     fn missing_settings_take_defaults() {
         let dir = std::env::temp_dir().join(format!("moosle-settings-test-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
-        fs::write(dir.join("settings.json"), r#"{"density":"compact"}"#).unwrap();
+        fs::write(
+            dir.join("settings.json"),
+            r#"{"density":"compact","alerts":{"quiet":true,"leadHours":[48]}}"#,
+        )
+        .unwrap();
         let loaded = LocalSettingsStore::new(&dir).load().unwrap();
         assert_eq!(
             loaded,
             Settings {
                 density: Density::Compact,
+                alerts: AlertSettings {
+                    quiet: true,
+                    lead_hours: vec![48],
+                    ..AlertSettings::default()
+                },
                 ..Settings::default()
             }
         );

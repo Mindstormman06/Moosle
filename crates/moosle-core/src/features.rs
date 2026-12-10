@@ -4,10 +4,9 @@ use serde::{Deserialize, Serialize};
 ///
 /// Sites differ in version and in what their administrators turned on, so
 /// every feature beyond the course list is checked before it is used, and a
-/// screen for a missing feature is hidden rather than left to fail. A
-/// feature missing from a saved copy reads as not offered until the next sync.
+/// screen for a missing feature is hidden rather than left to fail.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "camelCase")]
 pub struct Features {
     pub assignments: bool,
     pub submission_status: bool,

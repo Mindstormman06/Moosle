@@ -1,7 +1,8 @@
-<!-- @component The settings page: appearance, syncing, startup and the tray, and the accounts Moosle remembers. Every change is saved as it is made. -->
+<!-- @component The settings page: appearance, syncing, alerts, startup and the tray, and the accounts Moosle remembers. Every change is saved as it is made. -->
 <script lang="ts">
   import type { Density, Theme } from "../bindings";
   import Choice from "../components/Choice.svelte";
+  import AlertSettings from "../components/AlertSettings.svelte";
   import SiteFeatures from "../components/SiteFeatures.svelte";
   import Toggle from "../components/Toggle.svelte";
   import { useApp } from "../lib/context";
@@ -97,6 +98,8 @@
       </div>
     </section>
 
+    <AlertSettings alerts={settings.alerts} />
+
     <section>
       <h2>Startup and tray</h2>
       <div class="row">
@@ -146,19 +149,6 @@
 <style>
   .settings-page { overflow-y: auto; padding: var(--page-pad); max-width: 820px; display: flex; flex-direction: column; gap: 18px; }
   h1 { font-size: 20px; margin: 0; }
-  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 0 0 8px; }
-  section { display: flex; flex-direction: column; gap: 1px; }
-  .row {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px;
-    padding: var(--row-pad) 14px; min-height: 52px;
-    background: var(--surface); border: 1px solid var(--border);
-  }
-  .row:first-of-type { border-radius: var(--radius) var(--radius) 0 0; }
-  .row:last-child { border-radius: 0 0 var(--radius) var(--radius); }
-  .row:only-of-type { border-radius: var(--radius); }
-  .label { font-weight: 600; }
-  .hint { color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   input[type="color"] { width: 44px; height: 32px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); cursor: pointer; }
   select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; }
 </style>

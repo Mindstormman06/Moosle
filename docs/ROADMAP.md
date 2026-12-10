@@ -45,7 +45,7 @@ The groundwork every later milestone builds on.
 - [x] Personal tasks, saved as Moodle user calendar events so they sync and show on the website
 - [x] Notifications from Moodle's own feed (grades, posts, messages), plus Moosle's deadline reminders
 - [x] Detect instructors changing a due date
-- [ ] Every alert type configurable, with lead times, a daily digest and quiet hours
+- [x] Every alert type configurable, with lead times, a daily digest and quiet hours
 - [x] Links that open Moodle in the browser already signed in (`tool_mobile_get_autologin_key`)
 - [ ] Show the site's iCal export URL
 

@@ -14,9 +14,9 @@ const MINUTES_PER_DAY: u16 = 24 * 60;
 /// what's due today and tomorrow, once a day at `digest_minute`. During
 /// quiet hours, from `quiet_from` to `quiet_to`, alerts wait and come once
 /// they end. Times are minutes after local midnight; quiet hours may span
-/// midnight. A missing field takes its default, so older settings load.
+/// midnight.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "camelCase")]
 pub struct AlertSettings {
     pub grades: bool,
     pub posts: bool,
