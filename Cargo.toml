@@ -1,0 +1,54 @@
+[workspace]
+resolver = "2"
+members = [
+  "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.95"
+license = "GPL-3.0-only"
+
+[workspace.dependencies]
+moosle-core = { path = "crates/moosle-core" }
+moosle-moodle = { path = "crates/moosle-moodle" }
+moosle-storage = { path = "crates/moosle-storage" }
+moosle-service = { path = "crates/moosle-service" }
+
+futures = "0.3"
+keyring = "3"
+log = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+specta = { version = "=2.0.0-rc.29", features = ["derive"] }
+specta-typescript = "=0.0.16"
+tauri = "2.13"
+tauri-build = "2"
+tauri-plugin-log = "2"
+tauri-plugin-opener = "2"
+tauri-specta = { version = "=2.0.0-rc.30", features = ["typescript"] }
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+url = "2"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+too_many_lines = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+unwrap_used = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+undocumented_unsafe_blocks = "deny"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
