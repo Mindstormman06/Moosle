@@ -1,10 +1,10 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 
 /// An assignment with a due date, together with the user's submission for it.
 ///
 /// `due` is a Unix timestamp in seconds. `overdue` is set by [`crate::Agenda`],
 /// which decides what goes on the upcoming list; adapters leave it `false`.
-#[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Assignment {
     pub id: i64,
@@ -23,7 +23,7 @@ pub struct Assignment {
 ///
 /// Starts as [`SubmissionStatus::Unknown`] until the site has been asked, and
 /// stays that way when the site could not say.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Submission {
     pub status: SubmissionStatus,
@@ -31,7 +31,7 @@ pub struct Submission {
 }
 
 /// The state of a submission, as Moodle reports it.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, specta::Type)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum SubmissionStatus {
     New,

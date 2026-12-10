@@ -24,6 +24,6 @@ pub use crate::lms::Lms;
 pub use crate::session::SessionInfo;
 pub use crate::settings::{Density, Settings, Theme};
 pub use crate::site::SiteUrl;
-pub use crate::store::{AccountStore, SettingsStore};
+pub use crate::store::{AccountStore, Cache, SettingsStore};
 pub use crate::token::{Credentials, Token};
 pub use crate::user::User;

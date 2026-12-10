@@ -6,6 +6,7 @@ use serde_json::Value;
 // A new crate gets a row here in the same commit that adds it to the workspace.
 const LAYERS: &[(&str, &[&str])] = &[
     ("moosle-core", &[]),
+    ("moosle-cache", &["moosle-core"]),
     ("moosle-moodle", &["moosle-core"]),
     ("moosle-storage", &["moosle-core"]),
     ("moosle-service", &["moosle-core"]),
@@ -13,6 +14,7 @@ const LAYERS: &[(&str, &[&str])] = &[
         "moosle-app",
         &[
             "moosle-core",
+            "moosle-cache",
             "moosle-moodle",
             "moosle-storage",
             "moosle-service",
@@ -27,6 +29,7 @@ const OWNED: &[(&str, &str)] = &[
     ("tauri", "moosle-app"),
     ("reqwest", "moosle-moodle"),
     ("keyring", "moosle-storage"),
+    ("rusqlite", "moosle-cache"),
 ];
 
 // Crates the domain model may not depend on, because they do I/O.

@@ -1,4 +1,5 @@
 use crate::account::{AccountId, Accounts};
+use crate::dashboard::Dashboard;
 use crate::error::Result;
 use crate::settings::Settings;
 use crate::token::Token;
@@ -25,4 +26,17 @@ pub trait SettingsStore: Send + Sync {
     fn load(&self) -> Result<Settings>;
 
     fn save(&self, settings: &Settings) -> Result<()>;
+}
+
+/// The data last synced for each account, kept so the app can show it at
+/// once on launch and while offline.
+///
+/// Holds nothing that cannot be synced again, so a lost or unreadable entry
+/// is a cache miss: `dashboard` returns `None`.
+pub trait Cache: Send + Sync {
+    fn dashboard(&self, account: &AccountId) -> Result<Option<Dashboard>>;
+
+    fn save_dashboard(&self, account: &AccountId, dashboard: &Dashboard) -> Result<()>;
+
+    fn forget(&self, account: &AccountId) -> Result<()>;
 }
