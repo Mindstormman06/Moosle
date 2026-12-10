@@ -8,6 +8,7 @@ const LAYERS: &[(&str, &[&str])] = &[
     ("moosle-core", &[]),
     ("moosle-moodle", &["moosle-core"]),
     ("moosle-storage", &["moosle-core"]),
+    ("moosle-service", &["moosle-core"]),
     (
         "moosle-app",
         &[
