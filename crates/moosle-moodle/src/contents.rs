@@ -1,17 +1,17 @@
 use moosle_core::{plain_text, youtube_id, CourseFile, Module, Section};
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
 /// A section of `core_course_get_contents`.
 #[derive(Deserialize)]
 pub(crate) struct SectionReply {
     id: i64,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     name: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     summary: String,
-    #[serde(default = "visible")]
+    #[serde(default = "visible", deserialize_with = "or_visible")]
     uservisible: bool,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     modules: Vec<ModuleReply>,
 }
 
@@ -19,18 +19,18 @@ pub(crate) struct SectionReply {
 #[derive(Deserialize)]
 struct ModuleReply {
     id: i64,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     name: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     modname: String,
     url: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     description: String,
-    #[serde(default = "visible")]
+    #[serde(default = "visible", deserialize_with = "or_visible")]
     uservisible: bool,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     noviewlink: bool,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     contents: Vec<ContentReply>,
 }
 
@@ -39,15 +39,15 @@ struct ModuleReply {
 struct ContentReply {
     #[serde(rename = "type")]
     kind: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     filename: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     filepath: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     filesize: u64,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     fileurl: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     timemodified: i64,
     mimetype: Option<String>,
 }
@@ -55,6 +55,19 @@ struct ContentReply {
 // Moodle leaves out `uservisible` where everything is visible.
 fn visible() -> bool {
     true
+}
+
+// Moodle sends null as well as leaving fields out, e.g. a link's file path.
+fn or_default<'de, D, T>(d: D) -> Result<T, D::Error>
+where
+    D: Deserializer<'de>,
+    T: Deserialize<'de> + Default,
+{
+    Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
+}
+
+fn or_visible<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
+    Ok(Option::<bool>::deserialize(d)?.unwrap_or(true))
 }
 
 impl SectionReply {
@@ -168,6 +181,27 @@ mod tests {
         assert_eq!(label.url, None);
         assert_eq!(label.description, "Read this first");
         assert!(page.files.is_empty());
+    }
+
+    #[test]
+    fn null_fields_read_as_empty() {
+        let read = section(json!({
+            "id": 3, "name": null, "summary": null, "uservisible": null,
+            "modules": [
+                {"id": 20, "name": "Site", "modname": "url", "url": null, "description": null,
+                 "uservisible": null, "noviewlink": null,
+                 "contents": [{"type": "url", "filename": null, "filepath": null, "filesize": null,
+                   "fileurl": "https://example.com", "timemodified": null, "mimetype": null}]},
+                {"id": 21, "name": "Folder", "modname": "folder", "contents": null}
+            ]
+        }))
+        .unwrap();
+        assert_eq!(read.name, "");
+        let [site, folder] = &read.modules[..] else {
+            unreachable!()
+        };
+        assert_eq!(site.link.as_deref(), Some("https://example.com"));
+        assert!(folder.files.is_empty());
     }
 
     #[test]
