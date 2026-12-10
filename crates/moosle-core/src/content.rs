@@ -21,13 +21,17 @@ pub struct CourseContents {
 
 /// One section of a course, such as a topic or a week.
 ///
-/// `summary` is plain text, empty when the section has none.
+/// `summary` is plain text, empty when the section has none, and
+/// `summary_html` the same summary as safe HTML, empty in copies cached
+/// before it was kept.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Section {
     pub id: i64,
     pub name: String,
     pub summary: String,
+    #[serde(default)]
+    pub summary_html: String,
     pub modules: Vec<Module>,
 }
 
@@ -36,7 +40,8 @@ pub struct Section {
 /// `id` is its course module id, and `module` the kind Moodle names it by,
 /// such as "resource", "folder", "url", "assign" or "label". `url` opens it on
 /// the site, and is absent for items with no page of their own, such as
-/// labels. `description` is plain text. A web link resource points at `link`,
+/// labels. `description` is plain text, and `description_html` the same as
+/// safe HTML, empty in copies cached before it was kept. A web link resource points at `link`,
 /// and `video` is the YouTube video it plays, if it is one. `files` are the
 /// files a file resource or folder holds.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
@@ -47,6 +52,8 @@ pub struct Module {
     pub module: String,
     pub url: Option<String>,
     pub description: String,
+    #[serde(default)]
+    pub description_html: String,
     pub link: Option<String>,
     pub video: Option<String>,
     pub files: Vec<CourseFile>,

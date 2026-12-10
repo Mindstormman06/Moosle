@@ -347,7 +347,8 @@ export type Marking = "site" | "local";
  *  `id` is its course module id, and `module` the kind Moodle names it by,
  *  such as "resource", "folder", "url", "assign" or "label". `url` opens it on
  *  the site, and is absent for items with no page of their own, such as
- *  labels. `description` is plain text. A web link resource points at `link`,
+ *  labels. `description` is plain text, and `description_html` the same as
+ *  safe HTML, empty in copies cached before it was kept. A web link resource points at `link`,
  *  and `video` is the YouTube video it plays, if it is one. `files` are the
  *  files a file resource or folder holds.
  */
@@ -357,6 +358,7 @@ export type Module = {
 	module: string,
 	url?: string | null,
 	description: string,
+	descriptionHtml?: string,
 	link?: string | null,
 	video?: string | null,
 	files: CourseFile[],
@@ -374,12 +376,15 @@ export type MoosleError = { kind: "invalidSite"; message: string } | { kind: "in
 /**
  *  One section of a course, such as a topic or a week.
  * 
- *  `summary` is plain text, empty when the section has none.
+ *  `summary` is plain text, empty when the section has none, and
+ *  `summary_html` the same summary as safe HTML, empty in copies cached
+ *  before it was kept.
  */
 export type Section = {
 	id: number,
 	name: string,
 	summary: string,
+	summaryHtml?: string,
 	modules: Module[],
 };
 

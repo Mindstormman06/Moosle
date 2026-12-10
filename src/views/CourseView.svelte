@@ -2,6 +2,7 @@
 <script lang="ts">
   import ModuleRow from "../components/ModuleRow.svelte";
   import NotesPanel from "../components/NotesPanel.svelte";
+  import RichText from "../components/RichText.svelte";
   import { useApp } from "../lib/context";
   import { formatTime } from "../lib/format";
   import { decode } from "../lib/text";
@@ -42,7 +43,9 @@
       {#if section.modules.length > 0 || section.summary}
         <section class="course-section">
           {#if section.name}<h2>{section.name}</h2>{/if}
-          {#if section.summary}<p class="summary">{section.summary}</p>{/if}
+          {#if section.summary}
+            <div class="summary"><RichText html={section.summaryHtml} text={section.summary} /></div>
+          {/if}
           <div class="modules">
             {#each section.modules as module (module.id)}
               <ModuleRow courseId={contents.courseId} {module} />
@@ -74,6 +77,6 @@
   .body { flex: 1; min-height: 0; display: flex; }
   .sections { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; padding: var(--page-pad); display: flex; flex-direction: column; gap: 22px; max-width: 960px; }
   h2 { font-size: 15px; margin: 0 0 6px; }
-  .summary { margin: 0 0 8px; color: var(--muted); font-size: 13px; }
+  .summary { margin: 0 0 10px; }
   .modules { display: flex; flex-direction: column; gap: var(--stack-gap); }
 </style>

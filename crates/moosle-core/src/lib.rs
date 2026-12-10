@@ -52,7 +52,7 @@ pub use crate::site::SiteUrl;
 pub use crate::site_check::{BrowserLogin, IdentityProvider, LoginMethod, Logo, SiteCheck};
 pub use crate::store::{AccountStore, Cache, DoneStore, FileStore, NoteStore, SettingsStore};
 pub use crate::sync::{SyncEvents, SyncStatus};
-pub use crate::text::plain_text;
+pub use crate::text::{plain_text, safe_html};
 pub use crate::token::{Credentials, Token};
 pub use crate::user::User;
 pub use crate::video::{video_window_allows, youtube_id, youtube_watch_url};

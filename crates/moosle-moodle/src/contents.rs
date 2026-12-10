@@ -1,4 +1,4 @@
-use moosle_core::{plain_text, youtube_id, CourseFile, Module, Section};
+use moosle_core::{plain_text, safe_html, youtube_id, CourseFile, Module, Section};
 use serde::{Deserialize, Deserializer};
 
 /// A section of `core_course_get_contents`.
@@ -77,6 +77,7 @@ impl SectionReply {
             id: self.id,
             name: plain_text(&self.name),
             summary: plain_text(&self.summary),
+            summary_html: safe_html(&self.summary),
             modules: self
                 .modules
                 .into_iter()
@@ -110,6 +111,7 @@ impl ModuleReply {
             name: plain_text(&self.name),
             url: self.url.filter(|u| !self.noviewlink && !u.is_empty()),
             description: plain_text(&self.description),
+            description_html: safe_html(&self.description),
             video: link.as_deref().and_then(youtube_id),
             link,
             module: self.modname,
@@ -180,6 +182,8 @@ mod tests {
         assert_eq!(talk.video.as_deref(), Some("dQw4w9WgXcQ"));
         assert_eq!(label.url, None);
         assert_eq!(label.description, "Read this first");
+        assert_eq!(label.description_html, "<p>Read this first</p>");
+        assert_eq!(read.summary_html, "<p>Start <b>here</b></p>");
         assert!(page.files.is_empty());
     }
 

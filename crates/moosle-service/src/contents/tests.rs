@@ -23,12 +23,14 @@ impl CourseSource for FakeLms {
             id: 1,
             name: format!("Week 1 of {course_id}"),
             summary: String::new(),
+            summary_html: String::new(),
             modules: vec![Module {
                 id: 10,
                 name: "Slides".into(),
                 module: "resource".into(),
                 url: None,
                 description: String::new(),
+                description_html: String::new(),
                 link: None,
                 video: None,
                 files: vec![

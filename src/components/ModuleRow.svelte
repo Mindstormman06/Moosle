@@ -4,6 +4,7 @@
   import { useApp } from "../lib/context";
   import { fileType, formatSize } from "../lib/format";
   import FileRow from "./FileRow.svelte";
+  import RichText from "./RichText.svelte";
 
   let { courseId, module }: { courseId: number; module: Module } = $props();
   const { store, actions } = useApp();
@@ -32,7 +33,7 @@
 
 {#if module.module === "label"}
   {#if module.description}
-    <p class="label-text">{module.description}</p>
+    <div class="label-text"><RichText html={module.descriptionHtml} text={module.description} /></div>
   {/if}
 {:else}
   <div class="module" data-module={module.module}>
@@ -71,7 +72,7 @@
 {/if}
 
 <style>
-  .label-text { margin: 4px 2px; color: var(--muted); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .label-text { margin: 6px 2px; }
   .module { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
   .download { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; }
   .spacer { width: 80px; flex-shrink: 0; }

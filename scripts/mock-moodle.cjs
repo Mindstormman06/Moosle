@@ -58,17 +58,28 @@ const file = (root, item, name, mimetype, filepath = '/') => ({
 const resource = (root, id, name, f) => ({ id, name, modname: 'resource', url: `${root}/mod/resource/view.php?id=${id}`, contents: [f] });
 const activity = (root, id, name, modname) => ({ id, name, modname, url: `${root}/mod/${modname}/view.php?id=${id}` });
 const link = (root, id, name, target) => ({ id, name, modname: 'url', url: `${root}/mod/url/view.php?id=${id}`, contents: [{ type: 'url', filename: name, fileurl: target }] });
+// A long, Moodle-styled course summary, like the cards and folds real courses use.
+const GENERAL_SUMMARY = `<div class="card" style="padding:12px"><h3 class="h4">WEB 120: Web Development &amp; Design</h3>
+<p>Welcome to <strong>Web Development &amp; Design</strong>. Build and publish responsive sites.</p>
+<div class="row"><div class="col"><h5>Instructor</h5><p>Pat Lee — <a href="mailto:pat@example.com">pat@example.com</a></p></div>
+<div class="col"><h5>Schedule</h5><p>Tuesdays • 9:00 AM – 2:00 PM</p></div></div>
+<h4>What you'll learn</h4><ul><li>Semantic HTML and accessible forms.</li><li>CSS layout: flexbox and grid.</li>
+<li>Responsive design for phones and tablets.</li><li>Publishing a site with Git.</li></ul>
+<details><summary><strong>About the course</strong> (click to expand)</summary><p>This course covers the core skills to design, build and publish a website.</p></details>
+<h4>Security &amp; acceptable use</h4><p>Read the <a href="https://example.com/policy" onclick="alert(1)">IT policy</a>.</p>
+<img src="https://example.com/banner.png" alt="Banner"><script>alert(1)</script></div>`;
+
 function courseContents(root, courseId) {
   if (courseId !== 11) {
     return [{ id: courseId * 10, name: 'General', summary: '', section: 0, modules: [activity(root, courseId * 100, 'Announcements', 'forum')] }];
   }
   return [
-    { id: 110, name: 'General', summary: '<p>Welcome to <strong>Web Development &amp; Design</strong>.</p>', section: 0, modules: [
+    { id: 110, name: 'General', summary: GENERAL_SUMMARY, section: 0, modules: [
       { id: 700, name: 'Read the outline before week 1', modname: 'label', url: `${root}/mod/label/view.php?id=700`, noviewlink: true, description: '<p>Read the outline before <em>week 1</em>.</p>' },
       resource(root, 701, 'Course outline', file(root, 1, 'ITAS186 outline.pdf', 'application/pdf')),
       activity(root, 702, 'Announcements', 'forum'),
     ] },
-    { id: 111, name: 'Week 1 - Layout', summary: '', section: 1, modules: [
+    { id: 111, name: 'Week 1 - Layout', summary: '<p>Readings: <em>Flexbox</em> and <em>Grid</em> chapters.</p><ul><li>Lecture slides</li><li>Lab 1</li></ul>', section: 1, modules: [
       resource(root, 703, 'Lab handout', file(root, 2, 'Lab 6 handout.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')),
       link(root, 704, 'CSS Grid in 10 minutes', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
       link(root, 705, 'MDN: CSS Grid', 'https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout'),
