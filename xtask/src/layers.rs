@@ -5,6 +5,7 @@ use serde_json::Value;
 // The allowed dependency edges between workspace crates, from the foundation up.
 // A new crate gets a row here in the same commit that adds it to the workspace.
 const LAYERS: &[(&str, &[&str])] = &[
+    ("moosle-core", &[]),
     (
         "moosle-app",
         &[
