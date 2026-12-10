@@ -1,5 +1,7 @@
 <!-- @component The sign-in form. Pre-fills the active account's site and username, offers the other remembered accounts, and clears the password after every attempt. -->
 <script lang="ts">
+  import { onMount } from "svelte";
+
   import moose from "../assets/moose.png";
   import { useApp } from "../lib/context";
   import { decode } from "../lib/text";
@@ -16,7 +18,8 @@
   let usernameInput: HTMLInputElement | undefined = $state();
   let passwordInput: HTMLInputElement | undefined = $state();
 
-  $effect(() => {
+  // Once, when the form opens: the first empty field gets focus.
+  onMount(() => {
     (username ? passwordInput : usernameInput)?.focus();
   });
 
