@@ -59,7 +59,7 @@ pub(crate) fn token(login: &BrowserLogin, link: &str) -> Result<Token> {
             "That sign-in link was for a different sign-in. Start again from Moosle.".into(),
         ));
     }
-    Ok(Token::new(token.to_string()))
+    Ok(Token::new(token).with_private(parts.next().map(str::to_string)))
 }
 
 fn percent_decode(text: &str) -> String {
@@ -110,7 +110,9 @@ mod tests {
         );
         let encoded = link("moodlemobile", &login, "abc").replace('=', "%3D") + "/";
         let encoded = encoded.replacen("token%3D", "token=", 1);
-        assert_eq!(token(&login, &encoded).unwrap().expose(), "abc");
+        let token = token(&login, &encoded).unwrap();
+        assert_eq!(token.expose(), "abc");
+        assert_eq!(token.private(), Some("private"));
     }
 
     #[test]

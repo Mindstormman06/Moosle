@@ -7,6 +7,7 @@ use serde::Deserialize;
 #[derive(Deserialize)]
 pub(crate) struct TokenReply {
     pub token: Option<String>,
+    pub privatetoken: Option<String>,
 }
 
 /// The reply of `core_webservice_get_site_info`.
@@ -232,4 +233,11 @@ mod tests {
         assert_eq!(assignments[0].url, "view/42");
         assert_eq!(assignments[0].submission.status, SubmissionStatus::Unknown);
     }
+}
+
+/// The reply of `tool_mobile_get_autologin_key`.
+#[derive(Deserialize)]
+pub(crate) struct AutologinKey {
+    pub key: String,
+    pub autologinurl: String,
 }

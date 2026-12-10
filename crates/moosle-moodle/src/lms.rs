@@ -7,7 +7,9 @@ use crate::api::MoodleApi;
 use crate::browser;
 use crate::public_config::PublicConfig;
 use crate::timeline::TimelinePage;
-use crate::wire::{AssignmentList, CourseList, SiteInfo, SubmissionReply, TokenReply};
+use crate::wire::{
+    AssignmentList, AutologinKey, CourseList, SiteInfo, SubmissionReply, TokenReply,
+};
 
 impl Lms for MoodleApi {
     async fn check_site(&self, site: &SiteUrl) -> Result<SiteCheck> {
@@ -39,9 +41,13 @@ impl Lms for MoodleApi {
         let reply: TokenReply = serde_json::from_value(value).map_err(|e| {
             Error::BadResponse(format!("Moodle sent an unexpected login reply: {e}"))
         })?;
-        reply.token.map(Token::new).ok_or_else(|| {
-            Error::InvalidLogin("Moodle accepted the login but returned no token.".into())
-        })
+        let private = reply.privatetoken;
+        reply
+            .token
+            .map(|t| Token::new(t).with_private(private))
+            .ok_or_else(|| {
+                Error::InvalidLogin("Moodle accepted the login but returned no token.".into())
+            })
     }
 
     async fn user(&self, credentials: &Credentials) -> Result<User> {
@@ -126,6 +132,28 @@ impl Lms for MoodleApi {
         }
         log::warn!("the timeline had more than {MAX_TIMELINE_PAGES} pages; showing the first ones");
         Ok(deadlines)
+    }
+
+    async fn autologin(&self, credentials: &Credentials, url: &str) -> Result<String> {
+        let private = credentials.token.private().ok_or_else(|| {
+            Error::InvalidInput("This sign-in can't open the site signed in.".into())
+        })?;
+        let user = self.user(credentials).await?;
+        let reply: AutologinKey = self
+            .app_call(
+                credentials,
+                "tool_mobile_get_autologin_key",
+                &[param("privatetoken", private)],
+            )
+            .await?;
+        let mut link = url::Url::parse(&reply.autologinurl).map_err(|e| {
+            Error::BadResponse(format!("Moodle sent an unusable sign-in address: {e}"))
+        })?;
+        link.query_pairs_mut()
+            .append_pair("userid", &user.id.to_string())
+            .append_pair("key", &reply.key)
+            .append_pair("urltogo", url);
+        Ok(link.into())
     }
 
     async fn submission(

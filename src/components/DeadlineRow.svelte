@@ -24,7 +24,7 @@
   const about = $derived([deadline.kind, decode(deadline.courseName)].filter(Boolean).join(" · "));
 </script>
 
-<button class="deadline" title={deadline.action ?? "Open in browser"} onclick={() => actions.open(deadline.url)}>
+<button class="deadline" title={deadline.action ?? "Open in browser"} onclick={() => actions.openOnSite(deadline.url)}>
   <span class="stripe" style:background={deadline.courseId == null ? "var(--border)" : store.courseColor(deadline.courseId)}></span>
   <span class="main">
     <span class="name">{decode(deadline.name)}</span>

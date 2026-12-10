@@ -23,7 +23,7 @@
         <input type="color" value={store.courseColor(course.id)}
           onchange={(e) => actions.setCourseColor(course.id, e.currentTarget.value)} />
       </label>
-      <button class="open" title="Open in browser" onclick={() => actions.open(course.url)}>
+      <button class="open" title="Open in browser" onclick={() => actions.openOnSite(course.url)}>
         <span class="text">
           <span class="title">{decode(course.fullname)}</span>
           <span class="meta">{decode(course.shortname)}</span>

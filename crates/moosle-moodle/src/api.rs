@@ -53,6 +53,29 @@ impl MoodleApi {
         function: &str,
         params: &[(String, String)],
     ) -> Result<T> {
+        self.rest(credentials, function, params, None).await
+    }
+
+    // Moodle hands out sign-in keys only to the mobile and desktop apps, which
+    // it tells apart by "MoodleMobile" in the user agent. Moosle signs in
+    // through the same service as those apps, so it says so for this call.
+    pub(crate) async fn app_call<T: DeserializeOwned>(
+        &self,
+        credentials: &Credentials,
+        function: &str,
+        params: &[(String, String)],
+    ) -> Result<T> {
+        let agent = concat!("Moosle/", env!("CARGO_PKG_VERSION"), " (MoodleMobile)");
+        self.rest(credentials, function, params, Some(agent)).await
+    }
+
+    async fn rest<T: DeserializeOwned>(
+        &self,
+        credentials: &Credentials,
+        function: &str,
+        params: &[(String, String)],
+        agent: Option<&str>,
+    ) -> Result<T> {
         let mut form: Vec<(&str, &str)> = vec![
             ("wstoken", credentials.token.expose()),
             ("wsfunction", function),
@@ -60,7 +83,11 @@ impl MoodleApi {
         ];
         form.extend(params.iter().map(|(k, v)| (k.as_str(), v.as_str())));
         let url = credentials.site.endpoint("webservice/rest/server.php");
-        let value = self.post(&url, &form).await?;
+        let mut request = self.http.post(&url).form(&form);
+        if let Some(agent) = agent {
+            request = request.header(reqwest::header::USER_AGENT, agent);
+        }
+        let value = self.send(&url, request).await?;
         serde_json::from_value(value).map_err(|e| {
             Error::BadResponse(format!("Moodle sent unexpected data for {function}: {e}"))
         })

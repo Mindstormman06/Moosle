@@ -18,6 +18,7 @@ export const commands = {
 	cachedDashboard: (options?: InvokeOptions) => typedError<Dashboard | null, MoosleError>(__TAURI_INVOKE("cached_dashboard", undefined, options)),
 	syncNow: (options?: InvokeOptions) => __TAURI_INVOKE<void>("sync_now", undefined, options),
 	openExternal: (url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_external", { url }, options)),
+	openOnSite: (url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_on_site", { url }, options)),
 	settings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings>("settings", undefined, options),
 	saveSettings: (_new: Settings, options?: InvokeOptions) => typedError<Settings, MoosleError>(__TAURI_INVOKE("save_settings", { new: _new }, options)),
 };

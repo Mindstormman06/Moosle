@@ -1,30 +1,9 @@
-use std::sync::Mutex;
 use std::time::Duration;
 
 use futures::executor::block_on;
-use moosle_core::{AccountId, Cache, Dashboard, SubmissionStatus, SyncEvents, SyncStatus};
+use moosle_core::{Cache, SubmissionStatus};
 
-use crate::testing::services;
-
-/// Records every report the sync engine makes, in order.
-#[derive(Default)]
-struct Recorder(Mutex<Vec<String>>);
-
-impl SyncEvents for Recorder {
-    fn status(&self, status: &SyncStatus) {
-        let state = match (&status.error, status.syncing) {
-            (_, true) => "syncing".to_string(),
-            (None, false) => "idle".to_string(),
-            (Some(e), false) => format!("failed: {e}"),
-        };
-        self.0.lock().unwrap().push(state);
-    }
-
-    fn dashboard(&self, _account: &AccountId, dashboard: &Dashboard) {
-        let line = format!("dashboard with {}", dashboard.deadlines.len());
-        self.0.lock().unwrap().push(line);
-    }
-}
+use crate::testing::{services, Recorder};
 
 #[test]
 fn reports_and_caches_the_dashboard() {

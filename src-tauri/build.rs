@@ -10,6 +10,7 @@ const COMMANDS: &[&str] = &[
     "cached_dashboard",
     "sync_now",
     "open_external",
+    "open_on_site",
     "settings",
     "save_settings",
 ];

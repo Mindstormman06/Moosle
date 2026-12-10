@@ -12,7 +12,7 @@ use std::sync::Arc;
 use moosle_cache::SqliteCache;
 use moosle_core::{Cache, Error, SiteUrl};
 use moosle_moodle::MoodleApi;
-use moosle_service::{AccountService, SettingsService, SyncService};
+use moosle_service::{AccountService, LinkService, SettingsService, SyncService};
 use moosle_storage::{LocalAccountStore, LocalSettingsStore};
 use tauri::Manager;
 use tauri_plugin_log::{Target, TargetKind};
@@ -26,6 +26,7 @@ const DEFAULT_SITE: &str = "https://portal.itas.ca";
 
 type Accounts = Arc<AccountService<MoodleApi>>;
 type Syncs = SyncService<MoodleApi>;
+type Links = LinkService<MoodleApi>;
 
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
@@ -98,6 +99,11 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         cache.clone(),
         default_site()?,
     ));
+    app.manage(LinkService::new(
+        lms.clone(),
+        accounts.clone(),
+        cache.clone(),
+    ));
     app.manage(SyncService::new(lms, accounts.clone(), cache));
     app.manage(accounts);
     let settings = LocalSettingsStore::new(&config_dir);
@@ -120,6 +126,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             commands::cached_dashboard,
             commands::sync_now,
             commands::open_external,
+            commands::open_on_site,
             commands::settings,
             commands::save_settings,
         ])

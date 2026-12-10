@@ -16,6 +16,7 @@ Moosle uses the **Moodle Mobile web service**, the REST API that the official Mo
   - `core_course_get_enrolled_courses_by_timeline_classification` for in-progress courses
   - `mod_assign_get_assignments` for assignments and their due dates
   - `mod_assign_get_submission_status` for each upcoming assignment's submission state
+  - `tool_mobile_get_autologin_key` when a deadline or course is opened, for a one-time link that signs the browser in first. It needs the private token Moodle gives with the token over HTTPS, which Moosle keeps beside the token; accounts signed in before Moosle kept it get it the next time they sign in. Moodle allows one key every six minutes and only asks apps, so Moosle names itself "MoodleMobile"-compatible for that call; in between, links open as they are, and the browser is still signed in from the last key.
   - `core_calendar_get_action_events_by_timesort` for everything else on the user's timeline: quizzes, forums, lessons and any other activity with a date. An assignment that shows up there too is listed once, with its submission state.
 
 ## Platforms

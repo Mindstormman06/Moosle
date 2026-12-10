@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use moosle_core::{
     AccountId, AccountStore, Accounts, Assignment, BrowserLogin, Cache, Course, Credentials,
     Dashboard, Deadline, Error, Features, Lms, LoginMethod, Result, SiteCheck, SiteUrl, Submission,
-    SubmissionStatus, Token, User,
+    SubmissionStatus, SyncEvents, SyncStatus, Token, User,
 };
 
 use crate::clock::unix_now;
@@ -125,7 +125,7 @@ impl Lms for FakeLms {
 
     async fn login(&self, _site: &SiteUrl, _username: &str, password: &str) -> Result<Token> {
         match password {
-            "pw" => Ok(Token::new("good")),
+            "pw" => Ok(Token::new("good").with_private(Some("private".into()))),
             _ => Err(Error::InvalidLogin("Invalid login".into())),
         }
     }
@@ -194,6 +194,11 @@ impl Lms for FakeLms {
             ..quiz.clone()
         };
         Ok(vec![quiz, again])
+    }
+
+    async fn autologin(&self, credentials: &Credentials, url: &str) -> Result<String> {
+        self.check(credentials)?;
+        Ok(format!("{url}#signed-in"))
     }
 
     async fn submission(
@@ -277,4 +282,24 @@ pub(crate) fn services() -> Services {
 pub(crate) fn accounts() -> (Arc<AccountService<FakeLms>>, Arc<FakeLms>, FakeStore) {
     let (accounts, _, _, lms, store) = services();
     (accounts, lms, store)
+}
+
+/// Records every report the sync engine makes, in order.
+#[derive(Default)]
+pub(crate) struct Recorder(pub Mutex<Vec<String>>);
+
+impl SyncEvents for Recorder {
+    fn status(&self, status: &SyncStatus) {
+        let state = match (&status.error, status.syncing) {
+            (_, true) => "syncing".to_string(),
+            (None, false) => "idle".to_string(),
+            (Some(e), false) => format!("failed: {e}"),
+        };
+        self.0.lock().unwrap().push(state);
+    }
+
+    fn dashboard(&self, _account: &AccountId, dashboard: &Dashboard) {
+        let line = format!("dashboard with {}", dashboard.deadlines.len());
+        self.0.lock().unwrap().push(line);
+    }
 }

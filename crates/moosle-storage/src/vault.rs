@@ -6,7 +6,7 @@ const SERVICE: &str = "app.moosle.desktop";
 #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 pub(crate) fn read(account: &str) -> Result<Option<Token>> {
     match entry(account)?.get_password() {
-        Ok(token) => Ok(Some(Token::new(token))),
+        Ok(secret) => Ok(Some(Token::from_secret(&secret))),
         Err(keyring::Error::NoEntry) => Ok(None),
         Err(e) => Err(vault_error(&e)),
     }
@@ -15,7 +15,7 @@ pub(crate) fn read(account: &str) -> Result<Option<Token>> {
 #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
 pub(crate) fn write(account: &str, token: &Token) -> Result<()> {
     entry(account)?
-        .set_password(token.expose())
+        .set_password(&token.to_secret())
         .map_err(|e| vault_error(&e))
 }
 

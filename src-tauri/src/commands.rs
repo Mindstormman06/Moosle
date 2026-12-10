@@ -4,7 +4,7 @@ use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
 use crate::scheduler::{self, Scheduler};
-use crate::{dev, sign_in, startup, tray, Accounts, Syncs};
+use crate::{dev, sign_in, startup, tray, Accounts, Links, Syncs};
 
 #[tauri::command]
 pub(crate) fn start(
@@ -112,6 +112,17 @@ pub(crate) fn open_external(handle: AppHandle, url: String) -> Result<(), Error>
         .opener()
         .open_url(link.as_str(), None::<&str>)
         .map_err(|e| Error::Platform(format!("Could not open the link: {e}")))
+}
+
+// A link into the signed-in site opens with the browser signed in, when the site allows it.
+#[tauri::command]
+pub(crate) async fn open_on_site(
+    handle: AppHandle,
+    links: State<'_, Links>,
+    url: String,
+) -> Result<(), Error> {
+    let link = links.browser_link(&url).await?;
+    open_external(handle, link)
 }
 
 #[tauri::command]

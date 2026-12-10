@@ -61,6 +61,14 @@ pub trait Lms: Send + Sync {
         from: i64,
     ) -> impl Future<Output = Result<Vec<Deadline>>> + Send;
 
+    // A one-time link that signs the browser in as this user and then shows
+    // `url`. Needs the token's private part.
+    fn autologin(
+        &self,
+        credentials: &Credentials,
+        url: &str,
+    ) -> impl Future<Output = Result<String>> + Send;
+
     fn submission(
         &self,
         credentials: &Credentials,

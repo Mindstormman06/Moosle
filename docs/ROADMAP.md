@@ -46,7 +46,7 @@ The groundwork every later milestone builds on.
 - [ ] Notifications from Moodle's own feed (grades, posts, messages), plus Moosle's deadline reminders
 - [ ] Detect instructors changing a due date
 - [ ] Every alert type configurable, with lead times, a daily digest and quiet hours
-- [ ] Links that open Moodle in the browser already signed in (`tool_mobile_get_autologin_key`)
+- [x] Links that open Moodle in the browser already signed in (`tool_mobile_get_autologin_key`)
 - [ ] Show the site's iCal export URL
 
 ### Milestone 4: Courses and content

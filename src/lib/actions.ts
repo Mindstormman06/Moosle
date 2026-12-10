@@ -142,6 +142,12 @@ export class Actions {
     if (result.status === "error") this.store.dashboardError = result.error.message;
   }
 
+  // For pages on the signed-in site: the browser arrives signed in where the site allows it.
+  async openOnSite(url: string): Promise<void> {
+    const result = await this.handled(commands.openOnSite(url));
+    if (result.status === "error") this.store.dashboardError = result.error.message;
+  }
+
   // Runs a command that returns the new account state, and shows `notice` on the sign-in screen if it lands there.
   private async changeAccount(call: Promise<Outcome<SessionInfo>>, notice: string | null = null): Promise<void> {
     const result = await this.handled(call);

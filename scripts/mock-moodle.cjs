@@ -18,6 +18,8 @@ const http = require('node:http');
 const PORT = Number(process.env.PORT || 8765);
 // A token names its user, so several mock accounts can be signed in at once.
 const TOKEN_PREFIX = 'mock-token-';
+const PRIVATE_PREFIX = 'mock-private-';
+const lastKey = {};
 const now = Math.floor(Date.now() / 1000);
 const day = 86400;
 
@@ -144,16 +146,32 @@ http.createServer((req, res) => {
       const siteId = crypto.createHash('md5').update(root + q.get('passport')).digest('hex');
       const scheme = mode === 'sso' ? 'moodlemobile' : q.get('urlscheme');
       res.statusCode = 303;
-      res.setHeader('Location', `${scheme}://token=${Buffer.from(`${siteId}:::${TOKEN_PREFIX}sso`).toString('base64')}`);
+      res.setHeader('Location', `${scheme}://token=${Buffer.from(`${siteId}:::${TOKEN_PREFIX}sso:::${PRIVATE_PREFIX}sso`).toString('base64')}`);
+      return res.end();
+    }
+    if (url === '/admin/tool/mobile/autologin.php') {
+      const q = new URLSearchParams(req.url.split('?')[1] || '');
+      res.statusCode = 303;
+      res.setHeader('Location', q.get('urltogo') || '/');
       return res.end();
     }
     if (url === '/login/token.php') {
       return p.get('password') === 'test'
-        ? send({ token: TOKEN_PREFIX + p.get('username'), privatetoken: null })
+        ? send({ token: TOKEN_PREFIX + p.get('username'), privatetoken: PRIVATE_PREFIX + p.get('username') })
         : send({ error: 'Invalid login, please try again', errorcode: 'invalidlogin' });
     }
     if (url === '/webservice/rest/server.php') {
       if (!p.get('wstoken')?.startsWith(TOKEN_PREFIX)) return send({ exception: 'moodle_exception', errorcode: 'invalidtoken', message: 'Invalid token - token not found' });
+      // As Moodle does: only for the apps, with the private token, at most one key every 6 minutes.
+      if (p.get('wsfunction') === 'tool_mobile_get_autologin_key') {
+        const user = p.get('wstoken').slice(TOKEN_PREFIX.length);
+        const fail = (errorcode, message) => send({ exception: 'moodle_exception', errorcode, message });
+        if (!String(req.headers['user-agent']).includes('MoodleMobile')) return fail('apprequired', 'This functionality is only available from the Moodle app.');
+        if (p.get('privatetoken') !== PRIVATE_PREFIX + user) return fail('invalidprivatetoken', 'Invalid private token.');
+        if (Date.now() - (lastKey[user] ?? 0) < 6 * 60 * 1000) return fail('autologinkeygenerationlockout', 'Too many requests. Wait before asking again.');
+        lastKey[user] = Date.now();
+        return send({ key: `key-${user}-${lastKey[user]}`, autologinurl: `${root}/admin/tool/mobile/autologin.php`, warnings: [] });
+      }
       const fn = functions[p.get('wsfunction')];
       if (!fn) return send({ exception: 'moodle_exception', errorcode: 'invalidrecord', message: `Unknown function ${p.get('wsfunction')}` });
       return send(fn(p, mode));

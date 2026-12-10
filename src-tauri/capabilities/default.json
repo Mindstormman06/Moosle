@@ -15,6 +15,7 @@
     "allow-cached-dashboard",
     "allow-sync-now",
     "allow-open-external",
+    "allow-open-on-site",
     "allow-settings",
     "allow-save-settings",
     "core:event:allow-listen",
