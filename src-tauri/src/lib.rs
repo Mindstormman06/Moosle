@@ -1,4 +1,5 @@
 mod commands;
+mod content_commands;
 mod dev;
 mod events;
 mod notify;
@@ -14,8 +15,8 @@ use moosle_cache::SqliteCache;
 use moosle_core::{Cache, DoneStore, Error, SiteUrl};
 use moosle_moodle::MoodleApi;
 use moosle_service::{
-    AccountService, AlertService, LinkService, MarkService, SettingsService, SyncService,
-    TaskService,
+    AccountService, AlertService, ContentService, LinkService, MarkService, SettingsService,
+    SyncService, TaskService,
 };
 use moosle_storage::{LocalAccountStore, LocalDoneStore, LocalSettingsStore};
 use tauri::Manager;
@@ -34,6 +35,7 @@ type Links = LinkService<MoodleApi>;
 type Marks = MarkService<MoodleApi>;
 type Tasks = TaskService<MoodleApi>;
 type Alerts = AlertService<MoodleApi>;
+type Contents = ContentService<MoodleApi>;
 
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
@@ -114,6 +116,11 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         accounts.clone(),
         cache.clone(),
     ));
+    app.manage(ContentService::new(
+        lms.clone(),
+        accounts.clone(),
+        cache.clone(),
+    ));
     app.manage(LinkService::new(
         lms.clone(),
         accounts.clone(),
@@ -160,6 +167,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             commands::remove_task,
             commands::settings,
             commands::save_settings,
+            content_commands::cached_course,
+            content_commands::refresh_course,
         ])
         .events(collect_events![
             DashboardChanged,

@@ -1,8 +1,8 @@
-import type { Account, Dashboard, SessionInfo, Settings } from "../bindings";
+import type { Account, Course, CourseContents, Dashboard, SessionInfo, Settings } from "../bindings";
 import { courseKey, defaultCourseColor } from "./format";
 
 export type View = "boot" | "login" | "main";
-export type Page = "dashboard" | "settings";
+export type Page = "dashboard" | "course" | "settings";
 
 /**
  * The single source of UI state. Components read its fields, which are
@@ -23,6 +23,11 @@ export class Store {
   syncing = $state(false);
   settings = $state<Settings | null>(null);
   settingsError = $state<string | null>(null);
+  // The course page shows `courseId`; `contents` is its latest copy, cached or fresh.
+  courseId = $state<number | null>(null);
+  contents = $state<CourseContents | null>(null);
+  contentsError = $state<string | null>(null);
+  loadingContents = $state(false);
 
   get accounts(): Account[] {
     return this.session?.accounts ?? [];
@@ -35,6 +40,10 @@ export class Store {
   // Whether switching to the account needs no password: it is in use now or kept signed in.
   canEnter(account: Account): boolean {
     return account.remembered || (account.id === this.session?.active && this.session.signedIn);
+  }
+
+  get course(): Course | null {
+    return this.dashboard?.courses.find((c) => c.id === this.courseId) ?? null;
   }
 
   courseColor(courseId: number): string {

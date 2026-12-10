@@ -21,6 +21,7 @@ Moosle uses the **Moodle Mobile web service**, the REST API that the official Mo
   - `core_calendar_get_calendar_events`, `core_calendar_create_calendar_events` and `core_calendar_delete_calendar_events` for personal tasks, which are events in the user's own Moodle calendar, so they also show on the site and in its calendar export.
   - `core_calendar_get_calendar_export_token` when "Show calendar link" is clicked in Settings, for the address calendar apps can subscribe to. Anyone with that address can read the calendar, so Moosle asks for it each time and never stores it.
   - `message_popup_get_popup_notifications` and `core_message_get_messages` after each sync, for the site's notifications (grades, forum posts and the rest) and unread messages. Each new one becomes a system notification. The first look at an account's feed only notes where it stands, so old items don't all appear at once.
+  - `core_course_get_contents` when a course is opened, for its sections, activities and files. The last copy of each course is kept in the cache, so a course opens at once and offline while the site is asked again.
   - `core_calendar_get_action_events_by_timesort` for everything else on the user's timeline: quizzes, forums, lessons and any other activity with a date. An assignment that shows up there too is listed once, with its submission state.
 
 ## Platforms
@@ -105,7 +106,7 @@ From the bottom layer up:
 The frontend (`src/`):
 
 - `bindings.ts`: command, event and type bindings generated from Rust. Do not edit it.
-- `lib/actions.ts`: the only module that calls the bindings or Tauri. ESLint enforces this.
+- `lib/actions/`: the only module that calls the bindings or Tauri, one file for each area of the app. ESLint enforces this.
 - `lib/store.svelte.ts`: UI state, as Svelte reactive fields.
 - `app.css`: the theme and density tokens, and shared element styles.
 - `views/` and `components/`: Svelte components that read the store and call actions, each with its own styles.

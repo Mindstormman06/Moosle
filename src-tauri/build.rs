@@ -17,6 +17,8 @@ const COMMANDS: &[&str] = &[
     "remove_task",
     "settings",
     "save_settings",
+    "cached_course",
+    "refresh_course",
 ];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

@@ -1,8 +1,10 @@
 mod api;
 mod browser;
+mod contents;
 mod fault;
 mod features;
 mod feed;
+mod files;
 mod lms;
 mod public_config;
 mod tasks;

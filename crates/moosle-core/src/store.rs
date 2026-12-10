@@ -2,6 +2,7 @@ use std::collections::BTreeSet;
 
 use crate::account::{AccountId, Accounts};
 use crate::alerts::AlertState;
+use crate::content::CourseContents;
 use crate::dashboard::Dashboard;
 use crate::error::Result;
 use crate::settings::Settings;
@@ -32,7 +33,8 @@ pub trait SettingsStore: Send + Sync {
 }
 
 /// The data last synced for each account, kept so the app can show it at
-/// once on launch and while offline, and where its alerts stand.
+/// once on launch and while offline: its dashboard, the contents of each
+/// course opened, and where its alerts stand.
 ///
 /// Holds nothing that cannot be synced again, so a lost or unreadable entry
 /// is a cache miss: `dashboard` returns `None`.
@@ -44,6 +46,14 @@ pub trait Cache: Send + Sync {
     fn alert_state(&self, account: &AccountId) -> Result<Option<AlertState>>;
 
     fn save_alert_state(&self, account: &AccountId, state: &AlertState) -> Result<()>;
+
+    fn course_contents(
+        &self,
+        account: &AccountId,
+        course_id: i64,
+    ) -> Result<Option<CourseContents>>;
+
+    fn save_course_contents(&self, account: &AccountId, contents: &CourseContents) -> Result<()>;
 
     fn forget(&self, account: &AccountId) -> Result<()>;
 }

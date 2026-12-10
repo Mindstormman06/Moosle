@@ -2,6 +2,7 @@
 <script lang="ts">
   import Sidebar from "../components/Sidebar.svelte";
   import { useApp } from "../lib/context";
+  import CourseView from "./CourseView.svelte";
   import DashboardView from "./DashboardView.svelte";
   import SettingsView from "./SettingsView.svelte";
 
@@ -29,6 +30,8 @@
   <main>
     {#if store.page === "settings"}
       <SettingsView />
+    {:else if store.page === "course"}
+      <CourseView />
     {:else}
       <DashboardView />
     {/if}

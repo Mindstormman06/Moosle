@@ -25,6 +25,8 @@ export const commands = {
 	removeTask: (key: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("remove_task", { key }, options)),
 	settings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings>("settings", undefined, options),
 	saveSettings: (_new: Settings, options?: InvokeOptions) => typedError<Settings, MoosleError>(__TAURI_INVOKE("save_settings", { new: _new }, options)),
+	cachedCourse: (courseId: number, options?: InvokeOptions) => typedError<CourseContents | null, MoosleError>(__TAURI_INVOKE("cached_course", { courseId }, options)),
+	refreshCourse: (courseId: number, options?: InvokeOptions) => typedError<CourseContents, MoosleError>(__TAURI_INVOKE("refresh_course", { courseId }, options)),
 };
 
 /** Events */
@@ -146,6 +148,35 @@ export type Course = {
 	shortname: string,
 	category: string,
 	progress?: number | null,
+	url: string,
+};
+
+/**
+ *  What is in one course, as the site lists it for the signed-in user.
+ * 
+ *  `sections` are in the course's own order, each with the activities and
+ *  resources the user can see. `fetched_at` is when the site was asked, in
+ *  Unix seconds.
+ */
+export type CourseContents = {
+	courseId: number,
+	sections: Section[],
+	fetchedAt: number,
+};
+
+/**
+ *  A file in a course resource or folder.
+ * 
+ *  `path` is the folder it sits in inside its resource, "/" at the top. `url`
+ *  is the site's address for it, which only the signed-in user's token
+ *  unlocks. `modified` is in Unix seconds.
+ */
+export type CourseFile = {
+	name: string,
+	path: string,
+	size: number,
+	mime: string,
+	modified: number,
 	url: string,
 };
 
@@ -275,6 +306,27 @@ export type Logo = {
 export type Marking = "site" | "local";
 
 /**
+ *  An activity or resource in a course section.
+ * 
+ *  `id` is its course module id, and `module` the kind Moodle names it by,
+ *  such as "resource", "folder", "url", "assign" or "label". `url` opens it on
+ *  the site, and is absent for items with no page of their own, such as
+ *  labels. `description` is plain text. A web link resource points at `link`,
+ *  and `video` is the YouTube video it plays, if it is one. `files` are the
+ *  files a file resource or folder holds.
+ */
+export type Module = {
+	id: number,
+	name: string,
+	module: string,
+	url?: string | null,
+	description: string,
+	link?: string | null,
+	video?: string | null,
+	files: CourseFile[],
+};
+
+/**
  *  An error the user can be shown, grouped by what they can do about it.
  * 
  *  Each variant carries a message written for the user. It crosses the IPC
@@ -282,6 +334,18 @@ export type Marking = "site" | "local";
  *  (for example, `sessionExpired` sends the user back to the login screen).
  */
 export type MoosleError = { kind: "invalidSite"; message: string } | { kind: "invalidLogin"; message: string } | { kind: "sessionExpired"; message: string } | { kind: "network"; message: string } | { kind: "badResponse"; message: string } | { kind: "remote"; message: string } | { kind: "storage"; message: string } | { kind: "platform"; message: string } | { kind: "invalidInput"; message: string } | { kind: "unavailable"; message: string };
+
+/**
+ *  One section of a course, such as a topic or a week.
+ * 
+ *  `summary` is plain text, empty when the section has none.
+ */
+export type Section = {
+	id: number,
+	name: string,
+	summary: string,
+	modules: Module[],
+};
 
 /**
  *  The account state the frontend starts from and returns to after every

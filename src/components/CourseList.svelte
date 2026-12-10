@@ -1,4 +1,4 @@
-<!-- @component The current courses, each with how many of its deadlines are still to do. A course opens in the browser on click; its colour swatch opens a colour picker. -->
+<!-- @component The current courses, each with how many of its deadlines are still to do. A course opens its page on click, or in the browser where the site doesn't list course contents; its colour swatch opens a colour picker. -->
 <script lang="ts">
   import type { Dashboard } from "../bindings";
   import { useApp } from "../lib/context";
@@ -23,7 +23,8 @@
         <input type="color" value={store.courseColor(course.id)}
           onchange={(e) => actions.setCourseColor(course.id, e.currentTarget.value)} />
       </label>
-      <button class="open" title="Open in browser" onclick={() => actions.openOnSite(course.url)}>
+      <button class="open" title={dashboard.features.courseContents ? "Open course" : "Open in browser"}
+        onclick={() => dashboard.features.courseContents ? actions.courses.open(course.id) : actions.openOnSite(course.url)}>
         <span class="text">
           <span class="title">{decode(course.fullname)}</span>
           <span class="meta">{decode(course.shortname)}</span>

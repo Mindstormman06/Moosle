@@ -23,8 +23,8 @@ export default defineConfig(
         "error",
         {
           patterns: [
-            { group: ["@tauri-apps/*"], message: "Only src/lib/actions.ts talks to Tauri." },
-            { group: ["**/bindings"], allowTypeImports: true, message: "Call commands through src/lib/actions.ts." },
+            { group: ["@tauri-apps/*"], message: "Only src/lib/actions talks to Tauri." },
+            { group: ["**/bindings"], allowTypeImports: true, message: "Call commands through src/lib/actions." },
           ],
         },
       ],
@@ -35,7 +35,7 @@ export default defineConfig(
     languageOptions: { parserOptions: { parser: tseslint.parser, svelteConfig } },
   },
   {
-    files: ["src/lib/actions.ts"],
+    files: ["src/lib/actions/*.ts"],
     rules: { "@typescript-eslint/no-restricted-imports": "off" },
   },
 );

@@ -3,6 +3,7 @@
   import moose from "../assets/moose.png";
   import { useApp } from "../lib/context";
   import type { Page } from "../lib/store.svelte";
+  import { decode } from "../lib/text";
   import AccountMenu from "./AccountMenu.svelte";
 
   const { store, actions } = useApp();
@@ -10,6 +11,7 @@
     { page: "dashboard", label: "Dashboard", keys: "Ctrl+1" },
     { page: "settings", label: "Settings", keys: "Ctrl+," },
   ];
+  const courses = $derived(store.dashboard?.features.courseContents ? store.dashboard.courses : []);
 </script>
 
 <nav>
@@ -21,6 +23,16 @@
       {item.label}
     </button>
   {/each}
+  {#if courses.length > 0}
+    <div class="heading">Courses</div>
+    {#each courses as course (course.id)}
+      {@const current = store.page === "course" && store.courseId === course.id}
+      <button class="item course" class:current aria-current={current ? "page" : undefined}
+        title={decode(course.fullname)} onclick={() => actions.courses.open(course.id)}>
+        <span class="dot" style:background={store.courseColor(course.id)}></span>{decode(course.shortname)}
+      </button>
+    {/each}
+  {/if}
   <div class="spacer"></div>
   <AccountMenu />
 </nav>
@@ -36,4 +48,7 @@
   .item:hover { background: var(--bg); }
   .item.current { background: var(--bg); color: var(--accent); font-weight: 600; }
   .spacer { flex: 1; }
+  .heading { margin: 14px 10px 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+  .course { display: flex; align-items: center; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 </style>

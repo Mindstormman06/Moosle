@@ -1,18 +1,26 @@
+// Tags that sit inside a line of text, so dropping them leaves no gap.
+const INLINE: &[&str] = &[
+    "a", "abbr", "b", "code", "em", "font", "i", "mark", "s", "small", "span", "strong", "sub",
+    "sup", "u",
+];
+
 // Turns a piece of Moodle HTML, such as a maintenance message or a course
 // name, into one line of plain text: tags dropped, common entities decoded,
 // and runs of whitespace collapsed.
 pub fn plain_text(html: &str) -> String {
     let mut text = String::with_capacity(html.len());
-    let mut in_tag = false;
+    let mut tag: Option<String> = None;
     for c in html.chars() {
-        match c {
-            '<' => in_tag = true,
-            '>' if in_tag => {
-                in_tag = false;
-                text.push(' ');
+        match (&mut tag, c) {
+            (None, '<') => tag = Some(String::new()),
+            (Some(name), '>') => {
+                if !is_inline(name) {
+                    text.push(' ');
+                }
+                tag = None;
             }
-            _ if !in_tag => text.push(c),
-            _ => {}
+            (Some(name), c) => name.push(c),
+            (None, c) => text.push(c),
         }
     }
     let decoded = [
@@ -33,6 +41,17 @@ pub fn plain_text(html: &str) -> String {
         .join(" ")
 }
 
+// Whether a tag's text, such as "/strong" or "a href=…", names an inline tag.
+fn is_inline(tag: &str) -> bool {
+    let name = tag
+        .trim_start_matches('/')
+        .split(|c: char| c.is_whitespace() || c == '/')
+        .next()
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    INLINE.contains(&name.as_str())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -46,5 +65,9 @@ mod tests {
             "VIU - IT & Applied Systems"
         );
         assert_eq!(plain_text(""), "");
+        assert_eq!(
+            plain_text("<p>Read the <a href=\"x\">outline</a> before <em>week 1</em>.</p><p>Then start.</p>"),
+            "Read the outline before week 1. Then start."
+        );
     }
 }

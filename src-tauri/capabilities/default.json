@@ -22,6 +22,8 @@
     "allow-remove-task",
     "allow-settings",
     "allow-save-settings",
+    "allow-cached-course",
+    "allow-refresh-course",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "log:allow-log"

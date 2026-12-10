@@ -47,6 +47,43 @@ const activities = [
   { id: 903, module: 'lesson', kind: 'Lesson', cmid: 603, course: 14, name: 'Lesson: IAM basics', due: now + 6 * day + 3600, action: 'Start lesson' },
 ];
 
+// What each course holds, as core_course_get_contents lists it. Files are
+// served from /webservice/pluginfile.php to callers with a token.
+const file = (root, item, name, mimetype, size, filepath = '/') => ({
+  type: 'file', filename: name, filepath, filesize: size, mimetype, timemodified: now - 3 * day,
+  fileurl: `${root}/webservice/pluginfile.php/77/mod_resource/content/${item}${filepath}${name}?forcedownload=1`,
+});
+const resource = (root, id, name, f) => ({ id, name, modname: 'resource', url: `${root}/mod/resource/view.php?id=${id}`, contents: [f] });
+const activity = (root, id, name, modname) => ({ id, name, modname, url: `${root}/mod/${modname}/view.php?id=${id}` });
+const link = (root, id, name, target) => ({ id, name, modname: 'url', url: `${root}/mod/url/view.php?id=${id}`, contents: [{ type: 'url', filename: name, fileurl: target }] });
+function courseContents(root, courseId) {
+  if (courseId !== 11) {
+    return [{ id: courseId * 10, name: 'General', summary: '', section: 0, modules: [activity(root, courseId * 100, 'Announcements', 'forum')] }];
+  }
+  return [
+    { id: 110, name: 'General', summary: '<p>Welcome to <strong>Web Development &amp; Design</strong>.</p>', section: 0, modules: [
+      { id: 700, name: 'Read the outline before week 1', modname: 'label', url: `${root}/mod/label/view.php?id=700`, noviewlink: true, description: '<p>Read the outline before <em>week 1</em>.</p>' },
+      resource(root, 701, 'Course outline', file(root, 1, 'ITAS186 outline.pdf', 'application/pdf', 0)),
+      activity(root, 702, 'Announcements', 'forum'),
+    ] },
+    { id: 111, name: 'Week 1 - Layout', summary: '', section: 1, modules: [
+      resource(root, 703, 'Lab handout', file(root, 2, 'Lab 6 handout.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 0)),
+      link(root, 704, 'CSS Grid in 10 minutes', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
+      link(root, 705, 'MDN: CSS Grid', 'https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout'),
+      { ...activity(root, 501, 'Lab 6: CSS Grid layouts', 'assign') },
+      { ...activity(root, 706, 'Hidden quiz', 'quiz'), uservisible: false },
+    ] },
+    { id: 112, name: 'Week 2 - Projects', summary: '', section: 2, modules: [
+      { id: 707, name: 'Starter files', modname: 'folder', url: `${root}/mod/folder/view.php?id=707`, contents: [
+        file(root, 3, 'index.html', 'text/html', 0), file(root, 3, 'style.css', 'text/css', 0), file(root, 3, 'logo.png', 'image/png', 0, '/images/'),
+      ] },
+      resource(root, 708, 'Grading rubric', file(root, 4, 'Rubric.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 0)),
+      resource(root, 709, 'Week 2 slides', file(root, 5, 'Week 2 slides.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 0)),
+    ] },
+    { id: 113, name: 'Week 3', summary: '', section: 3, modules: [], uservisible: false },
+  ];
+}
+
 // The users' own calendar events, by username, as Moodle keeps them.
 const userEvents = {};
 let nextEventId = 7000;
@@ -78,7 +115,7 @@ const functions = {
     sitename: 'Mock Moodle', username: p.get('wstoken').slice(TOKEN_PREFIX.length), fullname: 'Test Student', userid: 2,
     userpictureurl: '', release: '4.5 (mock)',
     // What the mock answers, plus two it doesn't, so the settings page shows both kinds.
-    functions: [...Object.keys(functions), 'core_course_get_contents', 'tool_mobile_get_autologin_key']
+    functions: [...Object.keys(functions), 'tool_mobile_get_autologin_key']
       .filter((name) => mode !== 'basic' || !name.startsWith('mod_assign_'))
       .map((name) => ({ name, version: '2024100700' })),
     advancedfeatures: [{ name: 'enablecompletion', value: 1 }],
@@ -87,6 +124,7 @@ const functions = {
     courses: courses.map((c) => ({ ...c, coursecategory: 'ITAS', progress: 40, viewurl: `http://localhost:${PORT}/course/view.php?id=${c.id}` })),
     nextoffset: 0,
   }),
+  core_course_get_contents: (p, mode, root) => courseContents(root, Number(p.get('courseid'))),
   mod_assign_get_assignments: () => ({
     courses: courses.map((c) => ({
       id: c.id, fullname: c.fullname, shortname: c.shortname,
@@ -242,7 +280,7 @@ http.createServer((req, res) => {
       }
       const fn = functions[p.get('wsfunction')];
       if (!fn) return send({ exception: 'moodle_exception', errorcode: 'invalidrecord', message: `Unknown function ${p.get('wsfunction')}` });
-      return send(fn(p, mode));
+      return send(fn(p, mode, root));
     }
     res.statusCode = 404;
     res.end('Not found');

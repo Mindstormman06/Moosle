@@ -51,7 +51,7 @@ The groundwork every later milestone builds on.
 
 ### Milestone 4: Courses and content
 
-- [ ] Course browser of sections, activities and files (`core_course_get_contents`)
+- [x] Course browser of sections, activities and files (`core_course_get_contents`)
 - [ ] Files:
   - PDFs render in the app (pdf.js), with download and export
   - DOCX renders in the app

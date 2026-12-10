@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use moosle_core::{AccountId, AlertState, Cache, Dashboard, Error, Result};
+use moosle_core::{AccountId, AlertState, Cache, CourseContents, Dashboard, Error, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
@@ -110,6 +110,19 @@ impl Cache for SqliteCache {
         self.save_snapshot(account, ALERTS, state, state.checked)
     }
 
+    fn course_contents(
+        &self,
+        account: &AccountId,
+        course_id: i64,
+    ) -> Result<Option<CourseContents>> {
+        self.snapshot(account, &contents_kind(course_id))
+    }
+
+    fn save_course_contents(&self, account: &AccountId, contents: &CourseContents) -> Result<()> {
+        let kind = contents_kind(contents.course_id);
+        self.save_snapshot(account, &kind, contents, contents.fetched_at)
+    }
+
     fn forget(&self, account: &AccountId) -> Result<()> {
         self.connection()
             .execute(
@@ -119,6 +132,10 @@ impl Cache for SqliteCache {
             .map_err(storage_error)?;
         Ok(())
     }
+}
+
+fn contents_kind(course_id: i64) -> String {
+    format!("course {course_id}")
 }
 
 fn storage_error(error: rusqlite::Error) -> Error {

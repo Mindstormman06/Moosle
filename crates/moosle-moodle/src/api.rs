@@ -33,6 +33,10 @@ impl MoodleApi {
         Ok(Self { http })
     }
 
+    pub(crate) fn http(&self) -> &reqwest::Client {
+        &self.http
+    }
+
     pub(crate) async fn request_token(
         &self,
         token_url: &str,
@@ -176,7 +180,7 @@ fn not_moodle(url: &str) -> Error {
     ))
 }
 
-fn network_error(url: &str, error: &reqwest::Error) -> Error {
+pub(crate) fn network_error(url: &str, error: &reqwest::Error) -> Error {
     let host = error.url().and_then(|u| u.host_str()).unwrap_or(url);
     let reason = if error.is_timeout() {
         "the request timed out".to_string()

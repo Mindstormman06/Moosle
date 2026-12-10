@@ -2,6 +2,7 @@ mod account;
 mod agenda;
 mod alerts;
 mod assignment;
+mod content;
 mod course;
 mod dashboard;
 mod deadline;
@@ -20,6 +21,7 @@ mod sync;
 mod text;
 mod token;
 mod user;
+mod video;
 
 pub use crate::account::{Account, AccountId, Accounts};
 pub use crate::agenda::Agenda;
@@ -27,6 +29,7 @@ pub use crate::alerts::{
     Alert, AlertKind, AlertSettings, AlertState, FeedItem, LocalTime, Notifier,
 };
 pub use crate::assignment::{Assignment, Submission, SubmissionStatus};
+pub use crate::content::{CourseContents, CourseFile, CourseSource, Module, Section};
 pub use crate::course::Course;
 pub use crate::dashboard::Dashboard;
 pub use crate::deadline::{ActivityCompletion, Deadline, Marking};
@@ -45,3 +48,4 @@ pub use crate::sync::{SyncEvents, SyncStatus};
 pub use crate::text::plain_text;
 pub use crate::token::{Credentials, Token};
 pub use crate::user::User;
+pub use crate::video::youtube_id;

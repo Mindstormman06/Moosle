@@ -3,9 +3,9 @@ use std::sync::{Arc, Mutex};
 
 use moosle_core::{
     AccountId, AccountStore, Accounts, ActivityCompletion, AlertState, Assignment, BrowserLogin,
-    Cache, Course, Credentials, Dashboard, Deadline, DoneStore, Error, Features, FeedItem, Lms,
-    LoginMethod, Marking, Result, SiteCheck, SiteUrl, Submission, SubmissionStatus, SyncEvents,
-    SyncStatus, Token, User,
+    Cache, Course, CourseContents, Credentials, Dashboard, Deadline, DoneStore, Error, Features,
+    FeedItem, Lms, LoginMethod, Marking, Result, SiteCheck, SiteUrl, Submission, SubmissionStatus,
+    SyncEvents, SyncStatus, Token, User,
 };
 
 use crate::clock::unix_now;
@@ -16,6 +16,7 @@ use crate::{AccountService, SyncService};
 pub(crate) struct FakeCache(
     Mutex<HashMap<AccountId, Dashboard>>,
     Mutex<HashMap<AccountId, AlertState>>,
+    Mutex<HashMap<(AccountId, i64), CourseContents>>,
 );
 
 impl Cache for FakeCache {
@@ -43,9 +44,25 @@ impl Cache for FakeCache {
         Ok(())
     }
 
+    fn course_contents(
+        &self,
+        account: &AccountId,
+        course_id: i64,
+    ) -> Result<Option<CourseContents>> {
+        let all = self.2.lock().unwrap();
+        Ok(all.get(&(account.clone(), course_id)).cloned())
+    }
+
+    fn save_course_contents(&self, account: &AccountId, contents: &CourseContents) -> Result<()> {
+        let key = (account.clone(), contents.course_id);
+        self.2.lock().unwrap().insert(key, contents.clone());
+        Ok(())
+    }
+
     fn forget(&self, account: &AccountId) -> Result<()> {
         self.0.lock().unwrap().remove(account);
         self.1.lock().unwrap().remove(account);
+        self.2.lock().unwrap().retain(|(a, _), _| a != account);
         Ok(())
     }
 }
@@ -161,7 +178,7 @@ impl FakeLms {
         }
     }
 
-    fn check(&self, credentials: &Credentials) -> Result<()> {
+    pub fn check(&self, credentials: &Credentials) -> Result<()> {
         if *self.expired.lock().unwrap() || credentials.token.expose() != "good" {
             return Err(Error::session_expired());
         }

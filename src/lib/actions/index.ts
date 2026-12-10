@@ -10,9 +10,11 @@ import {
   type Settings,
   type SiteCheck,
   type SyncStatus,
-} from "../bindings";
-import { courseKey } from "./format";
-import type { Page, Store } from "./store.svelte";
+} from "../../bindings";
+import { CourseActions } from "./courses";
+import { courseKey } from "../format";
+import { handled, type Outcome } from "./outcome";
+import type { Page, Store } from "../store.svelte";
 
 export interface LoginForm {
   siteUrl: string;
@@ -21,14 +23,16 @@ export interface LoginForm {
   remember: boolean;
 }
 
-type Outcome<T> = { status: "ok"; data: T } | { status: "error"; error: MoosleError };
-
 /**
  * Everything the UI can ask the backend to do. Calls the generated command
  * bindings, writes the results into the store, and logs every error it shows.
  */
 export class Actions {
-  constructor(private readonly store: Store) {}
+  readonly courses: CourseActions;
+
+  constructor(private readonly store: Store) {
+    this.courses = new CourseActions(store);
+  }
 
   async boot(): Promise<void> {
     await events.dashboardChanged.listen((e) => { this.onDashboard(e.payload); });
@@ -48,7 +52,7 @@ export class Actions {
     if (!before) return;
     this.store.settings = { ...before, ...change };
     this.store.settingsError = null;
-    const result = await this.handled(commands.saveSettings(this.store.settings));
+    const result = await handled(commands.saveSettings(this.store.settings));
     if (result.status === "ok") {
       this.store.settings = result.data;
     } else {
@@ -67,7 +71,7 @@ export class Actions {
   async checkSite(address: string): Promise<SiteCheck | null> {
     this.store.signingIn = true;
     this.store.loginError = null;
-    const result = await this.handled(commands.checkSite(address));
+    const result = await handled(commands.checkSite(address));
     this.store.signingIn = false;
     if (result.status === "ok") return result.data;
     this.store.loginError = result.error.message;
@@ -81,7 +85,7 @@ export class Actions {
   async login(form: LoginForm): Promise<void> {
     this.store.signingIn = true;
     this.store.loginError = null;
-    const result = await this.handled(commands.login(form.siteUrl, form.username, form.password, form.remember));
+    const result = await handled(commands.login(form.siteUrl, form.username, form.password, form.remember));
     this.store.signingIn = false;
     if (result.status === "error") this.store.loginError = result.error.message;
     else this.enter(result.data);
@@ -90,12 +94,12 @@ export class Actions {
   // Opens the site's sign-in page in the browser; the site's link back finishes it.
   async browserLogin(siteUrl: string, provider: string | null, remember: boolean): Promise<void> {
     this.store.loginError = null;
-    const started = await this.handled(commands.startBrowserLogin(siteUrl, provider, remember));
+    const started = await handled(commands.startBrowserLogin(siteUrl, provider, remember));
     if (started.status === "error") {
       this.store.loginError = started.error.message;
       return;
     }
-    const opened = await this.handled(commands.openExternal(started.data));
+    const opened = await handled(commands.openExternal(started.data));
     if (opened.status === "error") {
       this.store.loginError = opened.error.message;
       return;
@@ -138,13 +142,13 @@ export class Actions {
   }
 
   async open(url: string): Promise<void> {
-    const result = await this.handled(commands.openExternal(url));
+    const result = await handled(commands.openExternal(url));
     if (result.status === "error") this.store.dashboardError = result.error.message;
   }
 
   // The new list arrives as a dashboard event.
   async markDone(key: string, done: boolean): Promise<void> {
-    const result = await this.handled(commands.markDone(key, done));
+    const result = await handled(commands.markDone(key, done));
     if (result.status === "error") this.store.dashboardError = result.error.message;
   }
 
@@ -152,18 +156,18 @@ export class Actions {
   async addTask(name: string, due: string): Promise<string | null> {
     const time = new Date(due).getTime();
     if (Number.isNaN(time)) return "Pick when it's due.";
-    const result = await this.handled(commands.addTask(name, Math.floor(time / 1000)));
+    const result = await handled(commands.addTask(name, Math.floor(time / 1000)));
     return result.status === "error" ? result.error.message : null;
   }
 
   async removeTask(key: string): Promise<void> {
-    const result = await this.handled(commands.removeTask(key));
+    const result = await handled(commands.removeTask(key));
     if (result.status === "error") this.store.dashboardError = result.error.message;
   }
 
   // The calendar subscription address, or why there is none.
   async calendarFeed(): Promise<{ link: string } | { error: string }> {
-    const result = await this.handled(commands.calendarFeed());
+    const result = await handled(commands.calendarFeed());
     return result.status === "ok" ? { link: result.data } : { error: result.error.message };
   }
 
@@ -180,13 +184,13 @@ export class Actions {
 
   // For pages on the signed-in site: the browser arrives signed in where the site allows it.
   async openOnSite(url: string): Promise<void> {
-    const result = await this.handled(commands.openOnSite(url));
+    const result = await handled(commands.openOnSite(url));
     if (result.status === "error") this.store.dashboardError = result.error.message;
   }
 
   // Runs a command that returns the new account state, and shows `notice` on the sign-in screen if it lands there.
   private async changeAccount(call: Promise<Outcome<SessionInfo>>, notice: string | null = null): Promise<void> {
-    const result = await this.handled(call);
+    const result = await handled(call);
     if (result.status === "error") {
       this.store.loginError = result.error.message;
       this.store.view = "login";
@@ -222,7 +226,7 @@ export class Actions {
   }
 
   private async showCached(): Promise<void> {
-    const result = await this.handled(commands.cachedDashboard());
+    const result = await handled(commands.cachedDashboard());
     if (result.status === "ok") this.store.dashboard = result.data;
     else this.store.dashboardError = result.error.message;
   }
@@ -237,6 +241,7 @@ export class Actions {
       this.store.dashboard = null;
       this.store.dashboardError = null;
       this.store.page = "dashboard";
+      this.courses.close();
     }
     if (!session.signedIn) {
       this.store.view = "login";
@@ -246,14 +251,6 @@ export class Actions {
     this.store.loginNotice = null;
     this.store.view = "main";
     void this.showCached().then(() => this.refresh());
-  }
-
-  private async handled<T>(call: Promise<Outcome<T>>): Promise<Outcome<T>> {
-    const result = await call;
-    if (result.status === "error") {
-      await logError(`${result.error.kind}: ${result.error.message}`);
-    }
-    return result;
   }
 }
 
