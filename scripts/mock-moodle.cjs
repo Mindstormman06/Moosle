@@ -59,14 +59,25 @@ const resource = (root, id, name, f) => ({ id, name, modname: 'resource', url: `
 const activity = (root, id, name, modname) => ({ id, name, modname, url: `${root}/mod/${modname}/view.php?id=${id}` });
 const link = (root, id, name, target) => ({ id, name, modname: 'url', url: `${root}/mod/url/view.php?id=${id}`, contents: [{ type: 'url', filename: name, fileurl: target }] });
 // A long, Moodle-styled course summary, like the cards and folds real courses use.
-const GENERAL_SUMMARY = `<div class="card" style="padding:12px"><h3 class="h4">WEB 120: Web Development &amp; Design</h3>
-<p>Welcome to <strong>Web Development &amp; Design</strong>. Build and publish responsive sites.</p>
-<div class="row"><div class="col"><h5>Instructor</h5><p>Pat Lee — <a href="mailto:pat@example.com">pat@example.com</a></p></div>
-<div class="col"><h5>Schedule</h5><p>Tuesdays • 9:00 AM – 2:00 PM</p></div></div>
-<h4>What you'll learn</h4><ul><li>Semantic HTML and accessible forms.</li><li>CSS layout: flexbox and grid.</li>
-<li>Responsive design for phones and tablets.</li><li>Publishing a site with Git.</li></ul>
-<details><summary><strong>About the course</strong> (click to expand)</summary><p>This course covers the core skills to design, build and publish a website.</p></details>
-<h4>Security &amp; acceptable use</h4><p>Read the <a href="https://example.com/policy" onclick="alert(1)">IT policy</a>.</p>
+const GENERAL_SUMMARY = `<div style="padding:16px; border:1px solid #444; border-radius:12px; color:#fff; background:#222">
+<h1>WEB 120: Web Development &amp; Design</h1>
+<p>Build and publish <em>responsive</em> sites.</p>
+<div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:12px">
+<div style="flex:1 1 320px; border:1px solid var(--bs-border-color); border-radius:10px; padding:10px 14px"><strong>Instructor</strong><br>Pat Lee — <a href="mailto:pat@example.com">pat@example.com</a></div>
+<div style="flex:1 1 320px; border:1px solid var(--bs-border-color); border-radius:10px; padding:10px 14px"><strong>Schedule</strong><br>Tuesdays • 9:00 AM – 2:00 PM</div>
+<div style="flex:1 1 320px; border:1px solid var(--bs-border-color); border-radius:10px; padding:10px 14px"><strong>Platform</strong><br>GitHub Classroom</div>
+</div>
+<div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:12px">
+<a href="https://github.com/" style="flex:1 1 220px; display:block; text-decoration:none; border:1px solid #555; border-radius:10px; padding:10px 14px; position:fixed; top:0"> <strong>GitHub</strong><br>Open your repos </a>
+<a href="/mod/forum/view.php?id=101" style="flex:1 1 220px; display:block; text-decoration:none; border:1px solid #555; border-radius:10px; padding:10px 14px"> <strong>Announcements</strong><br>Stay up to date </a>
+<a href="/mod/resource/view.php?id=301" style="flex:1 1 220px; display:block; text-decoration:none; border:1px solid #555; border-radius:10px; padding:10px 14px"> <strong>Syllabus</strong><br>Outline &amp; policies </a>
+<a href="https://help.example.com/" style="flex:1 1 220px; display:block; text-decoration:none; border:1px solid #555; border-radius:10px; padding:10px 14px"> <strong>Help Desk</strong><br>Create a ticket </a>
+</div>
+<div class="row">
+<div class="col-md-6"><div class="card h-100"><div class="card-body"><h3>What you'll learn</h3><ul><li>Semantic HTML and accessible forms.</li><li>CSS layout: flexbox and grid.</li><li>Responsive design for phones and tablets.</li></ul></div></div></div>
+<div class="col-md-6"><div class="card h-100"><div class="card-body"><h3>Resources</h3><ul><li><a href="https://developer.mozilla.org/">MDN</a> — reference.</li><li>VS Code for editing.</li></ul></div></div></div>
+</div>
+<details style="margin-top:12px"><summary><strong>About the course</strong> (click to expand)</summary><p>This course covers the core skills to design, build and publish a website.</p></details>
 <img src="https://example.com/banner.png" alt="Banner"><script>alert(1)</script></div>`;
 
 function courseContents(root, courseId) {

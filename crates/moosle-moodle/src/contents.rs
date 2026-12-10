@@ -1,4 +1,4 @@
-use moosle_core::{plain_text, safe_html, youtube_id, CourseFile, Module, Section};
+use moosle_core::{plain_text, safe_html, youtube_id, CourseFile, Module, Section, SiteUrl};
 use serde::{Deserialize, Deserializer};
 
 /// A section of `core_course_get_contents`.
@@ -72,24 +72,25 @@ fn or_visible<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
 
 impl SectionReply {
     // The section as the user sees it, or nothing if it is hidden from them.
-    pub(crate) fn into_section(self) -> Option<Section> {
+    // Links in its text that are relative to the site point into `site`.
+    pub(crate) fn into_section(self, site: &SiteUrl) -> Option<Section> {
         self.uservisible.then(|| Section {
             id: self.id,
             name: plain_text(&self.name),
             summary: plain_text(&self.summary),
-            summary_html: safe_html(&self.summary),
+            summary_html: safe_html(&self.summary, site),
             modules: self
                 .modules
                 .into_iter()
                 .filter(|m| m.uservisible)
-                .map(ModuleReply::into_module)
+                .map(|m| m.into_module(site))
                 .collect(),
         })
     }
 }
 
 impl ModuleReply {
-    fn into_module(self) -> Module {
+    fn into_module(self, site: &SiteUrl) -> Module {
         // Only file resources and folders hold files the user means to open;
         // a page's files are what the page is made of.
         let holds_files = matches!(self.modname.as_str(), "resource" | "folder");
@@ -111,7 +112,7 @@ impl ModuleReply {
             name: plain_text(&self.name),
             url: self.url.filter(|u| !self.noviewlink && !u.is_empty()),
             description: plain_text(&self.description),
-            description_html: safe_html(&self.description),
+            description_html: safe_html(&self.description, site),
             video: link.as_deref().and_then(youtube_id),
             link,
             module: self.modname,
@@ -146,7 +147,7 @@ mod tests {
     fn section(value: serde_json::Value) -> Option<Section> {
         serde_json::from_value::<SectionReply>(value)
             .unwrap()
-            .into_section()
+            .into_section(&SiteUrl::parse("https://s").unwrap())
     }
 
     #[test]

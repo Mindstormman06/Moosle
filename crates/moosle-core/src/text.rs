@@ -41,23 +41,6 @@ pub fn plain_text(html: &str) -> String {
         .join(" ")
 }
 
-// Turns a piece of Moodle HTML, such as a section summary or a label, into
-// HTML that is safe to show in the app: no scripts, styles, classes, pictures
-// or forms, and only web and mail links. Empty when it holds no text.
-pub fn safe_html(html: &str) -> String {
-    if plain_text(html).is_empty() {
-        return String::new();
-    }
-    ammonia::Builder::default()
-        .rm_tags(["img", "map", "area"])
-        .url_schemes(["http", "https", "mailto"].into())
-        .url_relative(ammonia::UrlRelative::Deny)
-        .clean(html)
-        .to_string()
-        .trim()
-        .to_owned()
-}
-
 // Whether a tag's text, such as "/strong" or "a href=…", names an inline tag.
 fn is_inline(tag: &str) -> bool {
     let name = tag
@@ -86,36 +69,5 @@ mod tests {
             plain_text("<p>Read the <a href=\"x\">outline</a> before <em>week 1</em>.</p><p>Then start.</p>"),
             "Read the outline before week 1. Then start."
         );
-    }
-
-    #[test]
-    fn keeps_safe_html() {
-        let html = "<div class=\"card\" style=\"color:red\"><h3>Instructor</h3>\
-            <p onclick=\"x()\">Graham &amp; co <a href=\"https://itas.ca\" target=\"_blank\">site</a></p>\
-            <script>alert(1)</script><img src=\"https://s/pic.png\"><a href=\"javascript:x()\">bad</a>\
-            <a href=\"/course/view.php\">relative</a><details><summary>More</summary>Text</details></div>";
-        let clean = safe_html(html);
-        assert!(clean.contains("<h3>Instructor</h3>"));
-        assert!(clean.contains("Graham &amp; co"));
-        assert!(clean.contains("href=\"https://itas.ca\""));
-        assert!(clean.contains("<details><summary>More</summary>Text</details>"));
-        for gone in [
-            "class=",
-            "style=",
-            "onclick",
-            "<script",
-            "alert",
-            "<img",
-            "javascript:",
-            "/course/view.php",
-        ] {
-            assert!(!clean.contains(gone), "{gone} in {clean}");
-        }
-    }
-
-    #[test]
-    fn blank_html_is_empty() {
-        assert_eq!(safe_html("<p>&nbsp;</p><p><br></p>"), "");
-        assert_eq!(safe_html(""), "");
     }
 }

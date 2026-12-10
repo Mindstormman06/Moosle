@@ -1,9 +1,9 @@
 use crate::error::{Error, Result};
 
-/// A web address that is safe to hand to the system browser.
+/// A web or mail address that is safe to hand to the system.
 ///
-/// Only `http` and `https` URLs can be built, so a link from the frontend can
-/// never make the OS open a local file or another URL scheme.
+/// Only `http`, `https` and `mailto` URLs can be built, so a link from the
+/// frontend can never make the OS open a local file or another URL scheme.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ExternalLink(url::Url);
 
@@ -12,7 +12,7 @@ impl ExternalLink {
         let not_web = || Error::Platform(format!("\"{input}\" is not a web link."));
         let parsed = url::Url::parse(input).map_err(|_| not_web())?;
         match parsed.scheme() {
-            "http" | "https" => Ok(Self(parsed)),
+            "http" | "https" | "mailto" => Ok(Self(parsed)),
             _ => Err(not_web()),
         }
     }
@@ -32,5 +32,6 @@ mod tests {
         assert!(ExternalLink::parse("file:///C:/Windows/System32/calc.exe").is_err());
         assert!(ExternalLink::parse("javascript:alert(1)").is_err());
         assert!(ExternalLink::parse("not a url").is_err());
+        assert!(ExternalLink::parse("mailto:teacher@example.com").is_ok());
     }
 }

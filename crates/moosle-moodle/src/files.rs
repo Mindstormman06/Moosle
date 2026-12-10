@@ -22,7 +22,7 @@ impl CourseSource for MoodleApi {
             .await?;
         Ok(reply
             .into_iter()
-            .filter_map(SectionReply::into_section)
+            .filter_map(|s| s.into_section(&credentials.site))
             .collect())
     }
 

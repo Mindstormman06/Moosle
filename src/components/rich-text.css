@@ -1,0 +1,197 @@
+/* Course text's own layout: the Bootstrap classes Moodle's editors offer, drawn in the app's colours. Sizes follow the width of the text, not the window. */
+.rich-body {
+  container-type: inline-size;
+  --bs-border-color: var(--border); --bs-border-color-translucent: var(--border); --bs-border-radius: var(--radius);
+  --bs-border-width: 1px; --bs-body-color: var(--text); --bs-secondary-color: var(--muted); --bs-primary: var(--accent);
+  --bs-link-color: var(--accent); --bs-body-bg: transparent; --bs-tertiary-bg: var(--surface); --g: 12px;
+}
+/* Plain tags, kept weaker than the classes and styles the text sets itself. */
+.rich-body :where(p) { margin: 0 0 0.6em; }
+.rich-body :where(h1, h2, h3, h4, h5, h6) { margin: 0.9em 0 0.35em; line-height: 1.3; font-weight: 600; }
+.rich-body :where(h1) { font-size: 1.5em; }
+.rich-body :where(h2) { font-size: 1.35em; }
+.rich-body :where(h3) { font-size: 1.2em; }
+.rich-body :where(h4) { font-size: 1.08em; }
+.rich-body :where(h5, h6) { font-size: 1em; }
+.rich-body :where(ul, ol) { margin: 0 0 0.6em; padding-left: 1.4em; }
+.rich-body :where(li) { margin: 0.15em 0; }
+.rich-body :where(a) { color: var(--accent); }
+.rich-body :where(blockquote) { margin: 0 0 0.6em; padding-left: 12px; border-left: 3px solid var(--border); color: var(--muted); }
+.rich-body :where(hr) { border: 0; border-top: 1px solid var(--border); margin: 0.8em 0; }
+.rich-body :where(table) { border-collapse: collapse; margin: 0 0 0.6em; }
+.rich-body :where(td, th) { border: 1px solid var(--border); padding: 4px 8px; vertical-align: top; text-align: left; }
+.rich-body :where(details) { margin: 0 0 0.6em; border: 1px solid var(--border); border-radius: var(--radius); padding: 8px 12px; }
+.rich-body :where(summary) { cursor: pointer; font-weight: 600; }
+.rich-body :where(details[open] > summary) { margin-bottom: 0.4em; }
+.rich-body :where(pre, code) { font-family: ui-monospace, Consolas, monospace; font-size: 0.92em; }
+.rich-body :where(pre) { white-space: pre-wrap; }
+.rich-body :where(:first-child) { margin-top: 0; }
+.rich-body :where(:last-child):not(li) { margin-bottom: 0; }
+
+.rich-body * { border-color: var(--border) !important; }
+.rich-body .row { display: flex; flex-wrap: wrap; gap: var(--g); margin: 0 0 0.6em; }
+.rich-body .row > * { flex: 0 0 100%; min-width: 0; box-sizing: border-box; }
+.rich-body .row > .col, .rich-body .card-group > * { flex: 1 0 0%; }
+.rich-body .row > .col-auto { flex: 0 0 auto; }
+.rich-body .row > .col-1 { flex: 0 0 calc((100% + var(--g)) * 1 / 12 - var(--g)); }
+.rich-body .row > .col-2 { flex: 0 0 calc((100% + var(--g)) * 2 / 12 - var(--g)); }
+.rich-body .row > .col-3 { flex: 0 0 calc((100% + var(--g)) * 3 / 12 - var(--g)); }
+.rich-body .row > .col-4 { flex: 0 0 calc((100% + var(--g)) * 4 / 12 - var(--g)); }
+.rich-body .row > .col-5 { flex: 0 0 calc((100% + var(--g)) * 5 / 12 - var(--g)); }
+.rich-body .row > .col-6 { flex: 0 0 calc((100% + var(--g)) * 6 / 12 - var(--g)); }
+.rich-body .row > .col-7 { flex: 0 0 calc((100% + var(--g)) * 7 / 12 - var(--g)); }
+.rich-body .row > .col-8 { flex: 0 0 calc((100% + var(--g)) * 8 / 12 - var(--g)); }
+.rich-body .row > .col-9 { flex: 0 0 calc((100% + var(--g)) * 9 / 12 - var(--g)); }
+.rich-body .row > .col-10 { flex: 0 0 calc((100% + var(--g)) * 10 / 12 - var(--g)); }
+.rich-body .row > .col-11 { flex: 0 0 calc((100% + var(--g)) * 11 / 12 - var(--g)); }
+.rich-body .row > .col-12 { flex: 0 0 calc((100% + var(--g)) * 12 / 12 - var(--g)); }
+.rich-body .row-cols-1 > * { flex: 0 0 calc((100% + var(--g)) / 1 - var(--g)); }
+.rich-body .row-cols-2 > * { flex: 0 0 calc((100% + var(--g)) / 2 - var(--g)); }
+.rich-body .row-cols-3 > * { flex: 0 0 calc((100% + var(--g)) / 3 - var(--g)); }
+.rich-body .row-cols-4 > * { flex: 0 0 calc((100% + var(--g)) / 4 - var(--g)); }
+.rich-body .row-cols-5 > * { flex: 0 0 calc((100% + var(--g)) / 5 - var(--g)); }
+.rich-body .row-cols-6 > * { flex: 0 0 calc((100% + var(--g)) / 6 - var(--g)); }
+@container (min-width: 480px) {
+  .rich-body .row > .col-sm { flex: 1 0 0%; }
+  .rich-body .row > .col-sm-1 { flex: 0 0 calc((100% + var(--g)) * 1 / 12 - var(--g)); }
+  .rich-body .row > .col-sm-2 { flex: 0 0 calc((100% + var(--g)) * 2 / 12 - var(--g)); }
+  .rich-body .row > .col-sm-3 { flex: 0 0 calc((100% + var(--g)) * 3 / 12 - var(--g)); }
+  .rich-body .row > .col-sm-4 { flex: 0 0 calc((100% + var(--g)) * 4 / 12 - var(--g)); }
+  .rich-body .row > .col-sm-5 { flex: 0 0 calc((100% + var(--g)) * 5 / 12 - var(--g)); }
+  .rich-body .row > .col-sm-6 { flex: 0 0 calc((100% + var(--g)) * 6 / 12 - var(--g)); }
+  .rich-body .row > .col-sm-7 { flex: 0 0 calc((100% + var(--g)) * 7 / 12 - var(--g)); }
+  .rich-body .row > .col-sm-8 { flex: 0 0 calc((100% + var(--g)) * 8 / 12 - var(--g)); }
+  .rich-body .row > .col-sm-9 { flex: 0 0 calc((100% + var(--g)) * 9 / 12 - var(--g)); }
+  .rich-body .row > .col-sm-10 { flex: 0 0 calc((100% + var(--g)) * 10 / 12 - var(--g)); }
+  .rich-body .row > .col-sm-11 { flex: 0 0 calc((100% + var(--g)) * 11 / 12 - var(--g)); }
+  .rich-body .row > .col-sm-12 { flex: 0 0 calc((100% + var(--g)) * 12 / 12 - var(--g)); }
+  .rich-body .row-cols-sm-1 > * { flex: 0 0 calc((100% + var(--g)) / 1 - var(--g)); }
+  .rich-body .row-cols-sm-2 > * { flex: 0 0 calc((100% + var(--g)) / 2 - var(--g)); }
+  .rich-body .row-cols-sm-3 > * { flex: 0 0 calc((100% + var(--g)) / 3 - var(--g)); }
+  .rich-body .row-cols-sm-4 > * { flex: 0 0 calc((100% + var(--g)) / 4 - var(--g)); }
+  .rich-body .row-cols-sm-5 > * { flex: 0 0 calc((100% + var(--g)) / 5 - var(--g)); }
+  .rich-body .row-cols-sm-6 > * { flex: 0 0 calc((100% + var(--g)) / 6 - var(--g)); }
+}
+@container (min-width: 640px) {
+  .rich-body .row > .col-md { flex: 1 0 0%; }
+  .rich-body .row > .col-md-1 { flex: 0 0 calc((100% + var(--g)) * 1 / 12 - var(--g)); }
+  .rich-body .row > .col-md-2 { flex: 0 0 calc((100% + var(--g)) * 2 / 12 - var(--g)); }
+  .rich-body .row > .col-md-3 { flex: 0 0 calc((100% + var(--g)) * 3 / 12 - var(--g)); }
+  .rich-body .row > .col-md-4 { flex: 0 0 calc((100% + var(--g)) * 4 / 12 - var(--g)); }
+  .rich-body .row > .col-md-5 { flex: 0 0 calc((100% + var(--g)) * 5 / 12 - var(--g)); }
+  .rich-body .row > .col-md-6 { flex: 0 0 calc((100% + var(--g)) * 6 / 12 - var(--g)); }
+  .rich-body .row > .col-md-7 { flex: 0 0 calc((100% + var(--g)) * 7 / 12 - var(--g)); }
+  .rich-body .row > .col-md-8 { flex: 0 0 calc((100% + var(--g)) * 8 / 12 - var(--g)); }
+  .rich-body .row > .col-md-9 { flex: 0 0 calc((100% + var(--g)) * 9 / 12 - var(--g)); }
+  .rich-body .row > .col-md-10 { flex: 0 0 calc((100% + var(--g)) * 10 / 12 - var(--g)); }
+  .rich-body .row > .col-md-11 { flex: 0 0 calc((100% + var(--g)) * 11 / 12 - var(--g)); }
+  .rich-body .row > .col-md-12 { flex: 0 0 calc((100% + var(--g)) * 12 / 12 - var(--g)); }
+  .rich-body .row-cols-md-1 > * { flex: 0 0 calc((100% + var(--g)) / 1 - var(--g)); }
+  .rich-body .row-cols-md-2 > * { flex: 0 0 calc((100% + var(--g)) / 2 - var(--g)); }
+  .rich-body .row-cols-md-3 > * { flex: 0 0 calc((100% + var(--g)) / 3 - var(--g)); }
+  .rich-body .row-cols-md-4 > * { flex: 0 0 calc((100% + var(--g)) / 4 - var(--g)); }
+  .rich-body .row-cols-md-5 > * { flex: 0 0 calc((100% + var(--g)) / 5 - var(--g)); }
+  .rich-body .row-cols-md-6 > * { flex: 0 0 calc((100% + var(--g)) / 6 - var(--g)); }
+}
+@container (min-width: 860px) {
+  .rich-body .row > .col-lg { flex: 1 0 0%; }
+  .rich-body .row > .col-lg-1 { flex: 0 0 calc((100% + var(--g)) * 1 / 12 - var(--g)); }
+  .rich-body .row > .col-lg-2 { flex: 0 0 calc((100% + var(--g)) * 2 / 12 - var(--g)); }
+  .rich-body .row > .col-lg-3 { flex: 0 0 calc((100% + var(--g)) * 3 / 12 - var(--g)); }
+  .rich-body .row > .col-lg-4 { flex: 0 0 calc((100% + var(--g)) * 4 / 12 - var(--g)); }
+  .rich-body .row > .col-lg-5 { flex: 0 0 calc((100% + var(--g)) * 5 / 12 - var(--g)); }
+  .rich-body .row > .col-lg-6 { flex: 0 0 calc((100% + var(--g)) * 6 / 12 - var(--g)); }
+  .rich-body .row > .col-lg-7 { flex: 0 0 calc((100% + var(--g)) * 7 / 12 - var(--g)); }
+  .rich-body .row > .col-lg-8 { flex: 0 0 calc((100% + var(--g)) * 8 / 12 - var(--g)); }
+  .rich-body .row > .col-lg-9 { flex: 0 0 calc((100% + var(--g)) * 9 / 12 - var(--g)); }
+  .rich-body .row > .col-lg-10 { flex: 0 0 calc((100% + var(--g)) * 10 / 12 - var(--g)); }
+  .rich-body .row > .col-lg-11 { flex: 0 0 calc((100% + var(--g)) * 11 / 12 - var(--g)); }
+  .rich-body .row > .col-lg-12 { flex: 0 0 calc((100% + var(--g)) * 12 / 12 - var(--g)); }
+  .rich-body .row-cols-lg-1 > * { flex: 0 0 calc((100% + var(--g)) / 1 - var(--g)); }
+  .rich-body .row-cols-lg-2 > * { flex: 0 0 calc((100% + var(--g)) / 2 - var(--g)); }
+  .rich-body .row-cols-lg-3 > * { flex: 0 0 calc((100% + var(--g)) / 3 - var(--g)); }
+  .rich-body .row-cols-lg-4 > * { flex: 0 0 calc((100% + var(--g)) / 4 - var(--g)); }
+  .rich-body .row-cols-lg-5 > * { flex: 0 0 calc((100% + var(--g)) / 5 - var(--g)); }
+  .rich-body .row-cols-lg-6 > * { flex: 0 0 calc((100% + var(--g)) / 6 - var(--g)); }
+}
+.rich-body .g-0, .rich-body .gap-0 { --g: 0; gap: 0; }
+.rich-body .g-1, .rich-body .gap-1 { --g: 4px; gap: 4px; }
+.rich-body .g-2, .rich-body .gap-2 { --g: 8px; gap: 8px; }
+.rich-body .g-3, .rich-body .gap-3 { --g: 16px; gap: 16px; }
+.rich-body .g-4, .rich-body .gap-4 { --g: 24px; gap: 24px; }
+.rich-body .g-5, .rich-body .gap-5 { --g: 48px; gap: 48px; }
+.rich-body .p-0 { padding: 0; } .rich-body .px-0 { padding-inline: 0; } .rich-body .py-0 { padding-block: 0; }
+.rich-body .p-1 { padding: 4px; } .rich-body .px-1 { padding-inline: 4px; } .rich-body .py-1 { padding-block: 4px; }
+.rich-body .p-2 { padding: 8px; } .rich-body .px-2 { padding-inline: 8px; } .rich-body .py-2 { padding-block: 8px; }
+.rich-body .p-3 { padding: 16px; } .rich-body .px-3 { padding-inline: 16px; } .rich-body .py-3 { padding-block: 16px; }
+.rich-body .p-4 { padding: 24px; } .rich-body .px-4 { padding-inline: 24px; } .rich-body .py-4 { padding-block: 24px; }
+.rich-body .p-5 { padding: 48px; } .rich-body .px-5 { padding-inline: 48px; } .rich-body .py-5 { padding-block: 48px; }
+.rich-body .m-0 { margin: 0; } .rich-body .mt-0 { margin-top: 0; } .rich-body .mb-0 { margin-bottom: 0; } .rich-body .my-0 { margin-block: 0; }
+.rich-body .m-1 { margin: 4px; } .rich-body .mt-1 { margin-top: 4px; } .rich-body .mb-1 { margin-bottom: 4px; } .rich-body .my-1 { margin-block: 4px; }
+.rich-body .m-2 { margin: 8px; } .rich-body .mt-2 { margin-top: 8px; } .rich-body .mb-2 { margin-bottom: 8px; } .rich-body .my-2 { margin-block: 8px; }
+.rich-body .m-3 { margin: 16px; } .rich-body .mt-3 { margin-top: 16px; } .rich-body .mb-3 { margin-bottom: 16px; } .rich-body .my-3 { margin-block: 16px; }
+.rich-body .m-4 { margin: 24px; } .rich-body .mt-4 { margin-top: 24px; } .rich-body .mb-4 { margin-bottom: 24px; } .rich-body .my-4 { margin-block: 24px; }
+.rich-body .m-5 { margin: 48px; } .rich-body .mt-5 { margin-top: 48px; } .rich-body .mb-5 { margin-bottom: 48px; } .rich-body .my-5 { margin-block: 48px; }
+
+.rich-body .card {
+  display: flex; flex-direction: column; min-width: 0; margin: 0 0 0.6em;
+  border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface);
+}
+.rich-body .row > .card, .rich-body .row > * > .card { margin: 0; }
+.rich-body .card-body { flex: 1 1 auto; padding: 12px 16px; }
+.rich-body .card-header, .rich-body .card-footer { padding: 8px 16px; border-color: var(--border); }
+.rich-body .card-header { border-bottom: 1px solid; }
+.rich-body .card-footer { border-top: 1px solid; }
+.rich-body .card-title { margin: 0 0 0.4em; }
+.rich-body .card-text:last-child { margin-bottom: 0; }
+.rich-body .card-group, .rich-body .card-deck { display: flex; flex-wrap: wrap; gap: var(--g); }
+.rich-body .d-flex { display: flex; }
+.rich-body .d-inline-flex { display: inline-flex; }
+.rich-body .d-grid { display: grid; }
+.rich-body .d-block { display: block; }
+.rich-body .d-inline-block { display: inline-block; }
+.rich-body .d-none { display: none; }
+.rich-body .flex-wrap { flex-wrap: wrap; }
+.rich-body .flex-column { flex-direction: column; }
+.rich-body .flex-row { flex-direction: row; }
+.rich-body .flex-fill { flex: 1 1 auto; }
+.rich-body .flex-grow-1 { flex-grow: 1; }
+.rich-body .justify-content-start { justify-content: flex-start; }
+.rich-body .justify-content-center { justify-content: center; }
+.rich-body .justify-content-end { justify-content: flex-end; }
+.rich-body .justify-content-between { justify-content: space-between; }
+.rich-body .justify-content-around { justify-content: space-around; }
+.rich-body .align-items-start { align-items: flex-start; }
+.rich-body .align-items-center { align-items: center; }
+.rich-body .align-items-end { align-items: flex-end; }
+.rich-body .align-items-stretch { align-items: stretch; }
+.rich-body .h-100 { height: 100%; box-sizing: border-box; }
+.rich-body .w-100 { width: 100%; }
+.rich-body .ms-auto { margin-left: auto; }
+.rich-body .me-auto { margin-right: auto; }
+.rich-body .mx-auto { margin-inline: auto; }
+.rich-body .list-unstyled, .rich-body .list-inline { list-style: none; padding-left: 0; }
+.rich-body .list-inline-item { display: inline-block; margin-right: 0.5em; }
+.rich-body .text-center { text-align: center; }
+.rich-body .text-start, .rich-body .text-left { text-align: left; }
+.rich-body .text-end, .rich-body .text-right { text-align: right; }
+.rich-body .text-muted { color: var(--muted); }
+.rich-body .fw-bold, .rich-body .font-weight-bold { font-weight: 700; }
+.rich-body .fst-italic, .rich-body .font-italic { font-style: italic; }
+.rich-body .small { font-size: 0.875em; }
+.rich-body .lead { font-size: 1.15em; }
+.rich-body .border { border: 1px solid var(--border); }
+.rich-body .border-0 { border: 0; }
+.rich-body .rounded { border-radius: var(--radius); }
+.rich-body .btn {
+  display: inline-block; padding: 4px 12px; border: 1px solid var(--border); border-radius: 6px;
+  text-decoration: none; color: var(--text);
+}
+.rich-body .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.rich-body .btn-outline-primary, .rich-body .btn-link { color: var(--accent); }
+.rich-body .alert { padding: 10px 14px; margin: 0 0 0.6em; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+.rich-body .alert-warning { border-color: var(--warn) !important; }
+.rich-body .alert-danger { border-color: var(--danger) !important; }
+.rich-body .alert-success { border-color: var(--ok) !important; }
+.rich-body .alert-info, .rich-body .alert-primary { border-color: var(--accent) !important; }
+.rich-body .badge { display: inline-block; padding: 1px 6px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.8em; font-weight: 600; }
