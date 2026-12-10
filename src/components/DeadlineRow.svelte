@@ -48,6 +48,9 @@
     <span class="when">
       <span class="due">{formatDue(deadline.due)}</span>
       <span class="muted">{relative(deadline.due, now)}</span>
+      {#if deadline.moved}
+        <span class="moved" title="The site changed this due date">Moved from {formatDue(deadline.moved.from)}</span>
+      {/if}
       <span class="badge {badge[0]}">{badge[1]}</span>
     </span>
   </button>
@@ -88,6 +91,7 @@
   .course-name { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .when { align-items: flex-end; font-size: 12px; white-space: nowrap; }
   .due { font-weight: 600; }
+  .moved { color: var(--warn); }
   .badge {
     display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px;
     border-radius: 999px; margin-top: 4px; border: 1px solid currentColor;

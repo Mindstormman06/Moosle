@@ -1,6 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::assignment::{Assignment, Submission};
+use crate::moves::DueChange;
 
 /// Something the user has to do by a certain time: an assignment, another
 /// activity such as a quiz or forum, or anything else on the site's timeline.
@@ -11,7 +12,7 @@ use crate::assignment::{Assignment, Submission};
 /// `kind` is the activity type as the site names it ("Assignment", "Quiz"),
 /// and `action` what the site asks the user to do next, when it says.
 /// `submission` is known only for assignments. `marking` says where marking
-/// it done is kept. `done` and `overdue` are decided by the service and
+/// it done is kept, and `moved` when the site recently changed its due date. `done` and `overdue` are decided by the service and
 /// [`crate::Agenda`]; adapters leave them `false`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
@@ -28,6 +29,7 @@ pub struct Deadline {
     pub action: Option<String>,
     pub submission: Option<Submission>,
     pub marking: Marking,
+    pub moved: Option<DueChange>,
     pub done: bool,
     pub overdue: bool,
 }
@@ -91,6 +93,7 @@ impl From<Assignment> for Deadline {
             done: a.submission.is_done(),
             submission: Some(a.submission),
             marking: Marking::Local,
+            moved: None,
             overdue: false,
         }
     }

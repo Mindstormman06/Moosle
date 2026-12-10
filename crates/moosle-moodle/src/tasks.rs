@@ -51,6 +51,7 @@ impl CalendarEvent {
             action: None,
             submission: None,
             marking: Marking::Local,
+            moved: None,
             done: false,
             overdue: false,
         }

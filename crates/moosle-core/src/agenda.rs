@@ -67,6 +67,7 @@ mod tests {
             action: None,
             submission: None,
             marking: crate::deadline::Marking::Local,
+            moved: None,
             done,
             overdue: false,
         }

@@ -154,7 +154,7 @@ export type DashboardChanged = {
  *  `kind` is the activity type as the site names it ("Assignment", "Quiz"),
  *  and `action` what the site asks the user to do next, when it says.
  *  `submission` is known only for assignments. `marking` says where marking
- *  it done is kept. `done` and `overdue` are decided by the service and
+ *  it done is kept, and `moved` when the site recently changed its due date. `done` and `overdue` are decided by the service and
  *  [`crate::Agenda`]; adapters leave them `false`.
  */
 export type Deadline = {
@@ -170,12 +170,22 @@ export type Deadline = {
 	action?: string | null,
 	submission?: Submission | null,
 	marking: Marking,
+	moved?: DueChange | null,
 	done: boolean,
 	overdue: boolean,
 };
 
 /**  How much room the interface gives each item. */
 export type Density = "comfortable" | "compact";
+
+/**
+ *  A due date the site changed: when the deadline was due before, and when
+ *  Moosle noticed the change.
+ */
+export type DueChange = {
+	from: number,
+	noticed: number,
+};
 
 /**
  *  What a site lets Moosle do, as of the last time Moosle asked.

@@ -3,7 +3,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use moosle_core::{
-    AccountId, Cache, Credentials, Dashboard, DoneStore, Error, Lms, Result, SyncEvents, SyncStatus,
+    note_moves, AccountId, Cache, Credentials, Dashboard, DoneStore, Error, Lms, Result,
+    SyncEvents, SyncStatus,
 };
 
 use crate::accounts::AccountService;
@@ -17,6 +18,9 @@ use crate::fetch::{fetch, Known};
 /// reported as a [`SyncStatus`], and a rejected sign-in also expires the
 /// account through [`AccountService::expire`]. A sync that finishes after its
 /// account was signed out or removed keeps none of what it loaded.
+///
+/// Each sync compares due dates with the last one, notes on each deadline
+/// whose date the site changed, and reports those through [`SyncEvents::moved`].
 ///
 /// While the site says it is unavailable, such as during maintenance, each
 /// failed sync doubles the wait before the next one, up to four hours, and
@@ -110,18 +114,19 @@ impl<L: Lms> SyncService<L> {
         credentials: &Credentials,
         events: &dyn SyncEvents,
     ) -> Result<()> {
-        let logo = match self.cache.dashboard(account) {
-            Ok(previous) => previous.and_then(|d| d.logo),
+        let previous = match self.cache.dashboard(account) {
+            Ok(previous) => previous,
             Err(e) => {
-                log::warn!("could not read the cached logo: {e}");
+                log::warn!("could not read the last sync: {e}");
                 None
             }
         };
+        let (logo, before) = previous.map_or((None, Vec::new()), |d| (d.logo, d.deadlines));
         let known = Known {
             logo,
             done: self.done.done(account)?,
         };
-        let dashboard = match fetch(&*self.lms, credentials, known).await {
+        let mut dashboard = match fetch(&*self.lms, credentials, known).await {
             Err(e) if e.is_session_expired() => {
                 self.accounts.expire(account)?;
                 return Err(e);
@@ -132,7 +137,11 @@ impl<L: Lms> SyncService<L> {
         if !self.accounts.keeps(account)? {
             return Ok(());
         }
+        let moved = note_moves(&before, &mut dashboard.deadlines, dashboard.fetched_at);
         events.dashboard(account, &dashboard);
+        if !moved.is_empty() {
+            events.moved(account, &moved);
+        }
         self.cache.save_dashboard(account, &dashboard)?;
         if !self.accounts.keeps(account)? {
             self.cache.forget(account)?;

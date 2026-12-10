@@ -165,6 +165,13 @@ http.createServer((req, res) => {
       return send([{ error: false, data: publicConfig(root, mode) }]);
     }
 
+    // Moves an assignment's due date, as an instructor would: /__move?id=103&hours=24
+    if (url === '/__move') {
+      const q = new URLSearchParams(req.url.split('?')[1] || '');
+      const assignment = assignments.find((a) => a.id === Number(q.get('id')));
+      if (assignment) assignment.duedate += Number(q.get('hours') || 0) * 3600;
+      return send({ moved: assignment ?? null });
+    }
     if (url === '/__maintenance') {
       maintenance = new URLSearchParams(req.url.split('?')[1] || '').get('on') === '1';
       return send({ maintenance });

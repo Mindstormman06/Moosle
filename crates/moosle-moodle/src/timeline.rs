@@ -78,6 +78,7 @@ impl TimelineEvent {
             action: self.action.map(|a| a.name).filter(|n| !n.is_empty()),
             submission: None,
             marking: Marking::Local,
+            moved: None,
             done: false,
             overdue: false,
         })

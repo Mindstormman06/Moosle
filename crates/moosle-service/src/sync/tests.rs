@@ -165,3 +165,25 @@ fn without_assignment_calls_the_timeline_still_lists_assignments() {
         .collect();
     assert_eq!(keys, ["assign:1", "event:50"]);
 }
+
+#[test]
+fn reports_a_due_date_the_site_moved() {
+    let (accounts, sync, cache, lms, _) = services();
+    block_on(accounts.login("x.test", "s", "pw", true)).unwrap();
+    block_on(sync.sync(&Recorder::default()));
+    *lms.shift.lock().unwrap() = 86_400;
+    let events = Recorder::default();
+    block_on(sync.sync(&events));
+    assert_eq!(
+        *events.0.lock().unwrap(),
+        ["syncing", "dashboard with 3", "moved assign:1", "idle"]
+    );
+    let (account, _) = accounts.credentials().unwrap();
+    let cached = cache.dashboard(&account).unwrap().unwrap();
+    let moved = cached
+        .deadlines
+        .iter()
+        .find(|d| d.key == "assign:1")
+        .unwrap();
+    assert_eq!(moved.moved.map(|m| moved.due - m.from), Some(86_400));
+}

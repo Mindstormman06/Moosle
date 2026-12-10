@@ -41,7 +41,8 @@ impl Cache for FakeCache {
 /// every feature until a test changes `features`, and is down for
 /// maintenance while `down` is set. Activities have no completion tracking
 /// unless a test puts them in `completion`. Personal tasks live in `tasks`,
-/// numbered from 1.
+/// numbered from 1. Due dates count from when the fake was made, so they stay
+/// put between syncs. `shift` moves assignment 1's due date by that many seconds.
 pub(crate) struct FakeLms {
     pub expired: Mutex<bool>,
     pub while_fetching: Mutex<Option<Box<dyn FnOnce() + Send>>>,
@@ -50,6 +51,8 @@ pub(crate) struct FakeLms {
     pub down: Mutex<bool>,
     pub completion: Mutex<HashMap<i64, ActivityCompletion>>,
     pub tasks: Mutex<Vec<Deadline>>,
+    pub shift: Mutex<i64>,
+    now: i64,
 }
 
 impl Default for FakeLms {
@@ -62,6 +65,8 @@ impl Default for FakeLms {
             down: Mutex::new(false),
             completion: Mutex::new(HashMap::new()),
             tasks: Mutex::new(Vec::new()),
+            shift: Mutex::new(0),
+            now: unix_now(),
         }
     }
 }
@@ -200,8 +205,12 @@ impl Lms for FakeLms {
         _courses: &[Course],
     ) -> Result<Vec<Assignment>> {
         self.check(credentials)?;
-        let now = unix_now();
-        Ok(vec![assignment(1, now + 3600), assignment(2, now - 3600)])
+        let now = self.now;
+        let shift = *self.shift.lock().unwrap();
+        Ok(vec![
+            assignment(1, now + 3600 + shift),
+            assignment(2, now - 3600),
+        ])
     }
 
     // A quiz, and assignment 1 again, as a timeline lists an unsubmitted assignment.
@@ -215,11 +224,12 @@ impl Lms for FakeLms {
             cmid: Some(50),
             course_id: Some(1),
             course_name: "C".into(),
-            due: unix_now() + 7200,
+            due: self.now + 7200,
             url: String::new(),
             action: Some("Attempt quiz now".into()),
             submission: None,
             marking: Marking::Local,
+            moved: None,
             done: false,
             overdue: false,
         };
@@ -259,6 +269,7 @@ impl Lms for FakeLms {
             action: None,
             submission: None,
             marking: Marking::Local,
+            moved: None,
             done: false,
             overdue: false,
         };
@@ -408,5 +419,13 @@ impl SyncEvents for Recorder {
     fn dashboard(&self, _account: &AccountId, dashboard: &Dashboard) {
         let line = format!("dashboard with {}", dashboard.deadlines.len());
         self.0.lock().unwrap().push(line);
+    }
+
+    fn moved(&self, _account: &AccountId, deadlines: &[Deadline]) {
+        let keys: Vec<&str> = deadlines.iter().map(|d| d.key.as_str()).collect();
+        self.0
+            .lock()
+            .unwrap()
+            .push(format!("moved {}", keys.join(" ")));
     }
 }

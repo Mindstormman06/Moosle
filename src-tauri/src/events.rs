@@ -1,4 +1,4 @@
-use moosle_core::{AccountId, Dashboard, SyncEvents, SyncStatus};
+use moosle_core::{AccountId, Dashboard, Deadline, SyncEvents, SyncStatus};
 use serde::Serialize;
 use tauri::AppHandle;
 use tauri_specta::Event;
@@ -31,6 +31,17 @@ impl SyncEvents for WindowEvents {
             account: account.clone(),
             dashboard: dashboard.clone(),
         });
+    }
+
+    fn moved(&self, account: &AccountId, deadlines: &[Deadline]) {
+        for deadline in deadlines {
+            log::info!(
+                "{}: the site moved the due date of {} by {} s",
+                account.as_str(),
+                deadline.key,
+                deadline.moved.map_or(0, |m| deadline.due - m.from)
+            );
+        }
     }
 }
 
