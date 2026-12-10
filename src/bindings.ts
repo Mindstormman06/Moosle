@@ -7,9 +7,11 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
-	restoreSession: (options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("restore_session", undefined, options)),
+	start: (options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("start", undefined, options)),
 	login: (siteUrl: string, username: string, password: string, remember: boolean, options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("login", { siteUrl, username, password, remember }, options)),
-	logout: (options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("logout", undefined, options)),
+	logout: (options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("logout", undefined, options)),
+	switchAccount: (id: AccountId, options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("switch_account", { id }, options)),
+	removeAccount: (id: AccountId, options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("remove_account", { id }, options)),
 	loadDashboard: (options?: InvokeOptions) => typedError<Dashboard, MoosleError>(__TAURI_INVOKE("load_dashboard", undefined, options)),
 	openExternal: (url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_external", { url }, options)),
 	settings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings>("settings", undefined, options),
@@ -53,6 +55,30 @@ export const tauriEvents = {
 };
 
 /* Types */
+/**
+ *  An account Moosle remembers: where it signs in and who it belongs to.
+ * 
+ *  Created only after a successful sign-in, so the names are always known.
+ *  Never holds the token; `remembered` says whether one is stored, which
+ *  lets the account sign in again without a password.
+ */
+export type Account = {
+	id: AccountId,
+	siteUrl: string,
+	username: string,
+	fullname: string,
+	siteName: string,
+	remembered: boolean,
+};
+
+/**
+ *  Identifies an account: a username on a site, written `username@site`.
+ * 
+ *  Also the key the account's token is stored under, so it must not change
+ *  for an existing account.
+ */
+export type AccountId = string;
+
 /**
  *  An assignment with a due date, together with the user's submission for it.
  * 
@@ -112,15 +138,19 @@ export type Density = "comfortable" | "compact";
 export type MoosleError = { kind: "invalidSite"; message: string } | { kind: "invalidLogin"; message: string } | { kind: "sessionExpired"; message: string } | { kind: "network"; message: string } | { kind: "badResponse"; message: string } | { kind: "remote"; message: string } | { kind: "storage"; message: string } | { kind: "platform"; message: string } | { kind: "invalidInput"; message: string };
 
 /**
- *  The session state the frontend starts from.
+ *  The account state the frontend starts from and returns to after every
+ *  account change.
  * 
- *  `user` is present when the user is signed in. When absent, `site_url` and
- *  `username` pre-fill the login form.
+ *  `signed_in` says whether the active account can load data now. When it
+ *  cannot, `site_url` and `username` pre-fill the login form: the active
+ *  account's, or the default site's when there is none.
  */
 export type SessionInfo = {
+	accounts: Account[],
+	active?: AccountId | null,
+	signedIn: boolean,
 	siteUrl: string,
 	username: string,
-	user?: User | null,
 };
 
 /**
@@ -157,20 +187,6 @@ export type SubmissionStatus = "new" | "draft" | "submitted" | "reopened" | "unk
 
 /**  Whether the interface is light, dark, or follows the operating system. */
 export type Theme = "system" | "light" | "dark";
-
-/**
- *  The signed-in user and the site they are signed in to.
- * 
- *  Text fields are as Moodle returns them, which may include HTML entities.
- */
-export type User = {
-	id: number,
-	fullname: string,
-	username: string,
-	picture: string,
-	sitename: string,
-	release: string,
-};
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

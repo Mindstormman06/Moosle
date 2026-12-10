@@ -1,15 +1,18 @@
 mod commands;
 
+use std::sync::Arc;
+
 use moosle_core::{Error, SiteUrl};
 use moosle_moodle::MoodleApi;
-use moosle_service::{Moosle, SettingsService};
-use moosle_storage::{LocalSessionStore, LocalSettingsStore};
+use moosle_service::{AccountService, DashboardService, SettingsService};
+use moosle_storage::{LocalAccountStore, LocalSettingsStore};
 use tauri::Manager;
 use tauri_specta::{collect_commands, ErrorHandlingMode};
 
 const DEFAULT_SITE: &str = "https://portal.itas.ca";
 
-type App = Moosle<MoodleApi, LocalSessionStore>;
+type Accounts = Arc<AccountService<MoodleApi>>;
+type Dashboards = DashboardService<MoodleApi>;
 
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
@@ -23,12 +26,14 @@ pub fn run() -> Result<(), tauri::Error> {
         .invoke_handler(bindings.invoke_handler())
         .setup(|app| {
             let config_dir = app.path().app_config_dir()?;
-            let service = Moosle::new(
-                MoodleApi::new()?,
-                LocalSessionStore::new(&config_dir),
+            let lms = Arc::new(MoodleApi::new()?);
+            let accounts: Accounts = Arc::new(AccountService::new(
+                lms.clone(),
+                Box::new(LocalAccountStore::new(&config_dir)),
                 default_site()?,
-            );
-            app.manage(service);
+            ));
+            app.manage(DashboardService::new(lms, accounts.clone()));
+            app.manage(accounts);
             app.manage(SettingsService::load(Box::new(LocalSettingsStore::new(
                 &config_dir,
             )))?);
@@ -40,9 +45,11 @@ pub fn run() -> Result<(), tauri::Error> {
 fn bindings() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
         .commands(collect_commands![
-            commands::restore_session,
+            commands::start,
             commands::login,
             commands::logout,
+            commands::switch_account,
+            commands::remove_account,
             commands::load_dashboard,
             commands::open_external,
             commands::settings,

@@ -1,17 +1,21 @@
+use crate::account::{AccountId, Accounts};
 use crate::error::Result;
-use crate::session::SavedSession;
 use crate::settings::Settings;
+use crate::token::Token;
 
-/// Where the app keeps the session between launches.
+/// Where the app keeps its accounts between launches.
 ///
-/// `load` returns `None` when nothing has been saved yet. `forget_token` signs
-/// the user out but keeps the site and username for the next login.
-pub trait SessionStore: Send + Sync {
-    fn load(&self) -> Result<Option<SavedSession>>;
+/// The account list is plain data. Tokens are kept apart from it, in a store
+/// meant for secrets, under each account's id. `load` returns an empty list
+/// when nothing has been saved yet, and `set_token(id, None)` deletes a token.
+pub trait AccountStore: Send + Sync {
+    fn load(&self) -> Result<Accounts>;
 
-    fn save(&self, session: &SavedSession) -> Result<()>;
+    fn save(&self, accounts: &Accounts) -> Result<()>;
 
-    fn forget_token(&self) -> Result<()>;
+    fn token(&self, account: &AccountId) -> Result<Option<Token>>;
+
+    fn set_token(&self, account: &AccountId, token: Option<&Token>) -> Result<()>;
 }
 
 /// Where the app keeps the user's [`Settings`] between launches.

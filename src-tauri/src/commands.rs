@@ -1,43 +1,57 @@
-use moosle_core::{Dashboard, Error, SessionInfo, Settings};
+use moosle_core::{AccountId, Dashboard, Error, ExternalLink, SessionInfo, Settings};
 use moosle_service::SettingsService;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::App;
+use crate::{Accounts, Dashboards};
 
 #[tauri::command]
-pub(crate) async fn restore_session(app: State<'_, App>) -> Result<SessionInfo, Error> {
-    app.restore().await
+pub(crate) fn start(accounts: State<'_, Accounts>) -> Result<SessionInfo, Error> {
+    accounts.start()
 }
 
 #[tauri::command]
 pub(crate) async fn login(
-    app: State<'_, App>,
+    accounts: State<'_, Accounts>,
     site_url: String,
     username: String,
     password: String,
     remember: bool,
 ) -> Result<SessionInfo, Error> {
-    app.login(&site_url, &username, &password, remember).await
+    accounts
+        .login(&site_url, &username, &password, remember)
+        .await
 }
 
 #[tauri::command]
-pub(crate) fn logout(app: State<'_, App>) -> Result<(), Error> {
-    app.logout()
+pub(crate) fn logout(accounts: State<'_, Accounts>) -> Result<SessionInfo, Error> {
+    accounts.logout()
 }
 
 #[tauri::command]
-pub(crate) async fn load_dashboard(app: State<'_, App>) -> Result<Dashboard, Error> {
-    app.dashboard().await
+pub(crate) fn switch_account(
+    accounts: State<'_, Accounts>,
+    id: AccountId,
+) -> Result<SessionInfo, Error> {
+    accounts.switch(&id)
 }
 
 #[tauri::command]
-pub(crate) fn open_external(
-    handle: AppHandle,
-    app: State<'_, App>,
-    url: String,
-) -> Result<(), Error> {
-    let link = app.external_link(&url)?;
+pub(crate) fn remove_account(
+    accounts: State<'_, Accounts>,
+    id: AccountId,
+) -> Result<SessionInfo, Error> {
+    accounts.remove(&id)
+}
+
+#[tauri::command]
+pub(crate) async fn load_dashboard(dashboards: State<'_, Dashboards>) -> Result<Dashboard, Error> {
+    dashboards.load().await
+}
+
+#[tauri::command]
+pub(crate) fn open_external(handle: AppHandle, url: String) -> Result<(), Error> {
+    let link = ExternalLink::parse(&url)?;
     handle
         .opener()
         .open_url(link.as_str(), None::<&str>)

@@ -1,0 +1,149 @@
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
+use moosle_core::{
+    AccountId, AccountStore, Accounts, Assignment, Course, Credentials, Error, Lms, Result,
+    SiteUrl, Submission, SubmissionStatus, Token, User,
+};
+
+use crate::clock::unix_now;
+use crate::AccountService;
+
+/// An in-memory LMS with one user, one course and two assignments.
+///
+/// The password "pw" signs in; the status lookup for assignment 2 always fails.
+#[derive(Default)]
+pub(crate) struct FakeLms {
+    pub expired: Mutex<bool>,
+}
+
+/// An in-memory account store whose clones share the same data.
+#[derive(Clone, Default)]
+pub(crate) struct FakeStore {
+    accounts: Arc<Mutex<Accounts>>,
+    tokens: Arc<Mutex<HashMap<AccountId, Token>>>,
+}
+
+impl FakeStore {
+    pub fn has_token(&self, username: &str) -> bool {
+        self.tokens
+            .lock()
+            .unwrap()
+            .keys()
+            .any(|id| id.as_str().starts_with(&format!("{username}@")))
+    }
+}
+
+impl FakeLms {
+    fn check(&self, credentials: &Credentials) -> Result<()> {
+        if *self.expired.lock().unwrap() || credentials.token.expose() != "good" {
+            return Err(Error::session_expired());
+        }
+        Ok(())
+    }
+}
+
+impl Lms for FakeLms {
+    async fn login(&self, _site: &SiteUrl, _username: &str, password: &str) -> Result<Token> {
+        match password {
+            "pw" => Ok(Token::new("good")),
+            _ => Err(Error::InvalidLogin("Invalid login".into())),
+        }
+    }
+
+    async fn user(&self, credentials: &Credentials) -> Result<User> {
+        self.check(credentials)?;
+        Ok(User {
+            id: 2,
+            fullname: "Student".into(),
+            username: "s".into(),
+            picture: String::new(),
+            sitename: "Site".into(),
+            release: "5".into(),
+        })
+    }
+
+    async fn courses(&self, credentials: &Credentials) -> Result<Vec<Course>> {
+        self.check(credentials)?;
+        Ok(vec![Course {
+            id: 1,
+            fullname: "C".into(),
+            shortname: "C".into(),
+            category: String::new(),
+            progress: None,
+            url: String::new(),
+        }])
+    }
+
+    async fn assignments(
+        &self,
+        credentials: &Credentials,
+        _courses: &[Course],
+    ) -> Result<Vec<Assignment>> {
+        self.check(credentials)?;
+        let now = unix_now();
+        Ok(vec![assignment(1, now + 3600), assignment(2, now - 3600)])
+    }
+
+    async fn submission(
+        &self,
+        credentials: &Credentials,
+        assignment: &Assignment,
+    ) -> Result<Submission> {
+        self.check(credentials)?;
+        match assignment.id {
+            2 => Err(Error::Network("flaky".into())),
+            _ => Ok(Submission {
+                status: SubmissionStatus::Draft,
+                graded: false,
+            }),
+        }
+    }
+}
+
+impl AccountStore for FakeStore {
+    fn load(&self) -> Result<Accounts> {
+        Ok(self.accounts.lock().unwrap().clone())
+    }
+
+    fn save(&self, accounts: &Accounts) -> Result<()> {
+        *self.accounts.lock().unwrap() = accounts.clone();
+        Ok(())
+    }
+
+    fn token(&self, account: &AccountId) -> Result<Option<Token>> {
+        Ok(self.tokens.lock().unwrap().get(account).cloned())
+    }
+
+    fn set_token(&self, account: &AccountId, token: Option<&Token>) -> Result<()> {
+        let mut tokens = self.tokens.lock().unwrap();
+        match token {
+            Some(token) => tokens.insert(account.clone(), token.clone()),
+            None => tokens.remove(account),
+        };
+        Ok(())
+    }
+}
+
+fn assignment(id: i64, due: i64) -> Assignment {
+    Assignment {
+        id,
+        cmid: id,
+        name: format!("a{id}"),
+        course_id: 1,
+        course_name: "C".into(),
+        course_shortname: "C".into(),
+        due,
+        url: String::new(),
+        submission: Submission::default(),
+        overdue: false,
+    }
+}
+
+pub(crate) fn accounts() -> (Arc<AccountService<FakeLms>>, Arc<FakeLms>, FakeStore) {
+    let lms = Arc::new(FakeLms::default());
+    let store = FakeStore::default();
+    let site = SiteUrl::parse("portal.itas.ca").unwrap();
+    let service = AccountService::new(lms.clone(), Box::new(store.clone()), site);
+    (Arc::new(service), lms, store)
+}

@@ -1,3 +1,4 @@
+mod account;
 mod agenda;
 mod assignment;
 mod course;
@@ -12,6 +13,7 @@ mod store;
 mod token;
 mod user;
 
+pub use crate::account::{Account, AccountId, Accounts};
 pub use crate::agenda::Agenda;
 pub use crate::assignment::{Assignment, Submission, SubmissionStatus};
 pub use crate::course::Course;
@@ -19,9 +21,9 @@ pub use crate::dashboard::Dashboard;
 pub use crate::error::{Error, Result};
 pub use crate::link::ExternalLink;
 pub use crate::lms::Lms;
-pub use crate::session::{SavedSession, SessionInfo};
+pub use crate::session::SessionInfo;
 pub use crate::settings::{Density, Settings, Theme};
 pub use crate::site::SiteUrl;
-pub use crate::store::{SessionStore, SettingsStore};
+pub use crate::store::{AccountStore, SettingsStore};
 pub use crate::token::{Credentials, Token};
 pub use crate::user::User;

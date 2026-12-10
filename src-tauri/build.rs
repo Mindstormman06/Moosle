@@ -1,7 +1,9 @@
 const COMMANDS: &[&str] = &[
-    "restore_session",
+    "start",
     "login",
     "logout",
+    "switch_account",
+    "remove_account",
     "load_dashboard",
     "open_external",
     "settings",

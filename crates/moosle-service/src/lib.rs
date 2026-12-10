@@ -1,7 +1,11 @@
+mod accounts;
 mod clock;
+mod dashboard;
 mod lock;
-mod moosle;
 mod settings;
+#[cfg(test)]
+mod testing;
 
-pub use crate::moosle::Moosle;
+pub use crate::accounts::AccountService;
+pub use crate::dashboard::DashboardService;
 pub use crate::settings::SettingsService;

@@ -1,5 +1,6 @@
 <!-- @component The signed-in screen: the header, upcoming assignments, and the course list. -->
 <script lang="ts">
+  import AccountMenu from "../components/AccountMenu.svelte";
   import AssignmentList from "../components/AssignmentList.svelte";
   import CourseList from "../components/CourseList.svelte";
   import { useApp } from "../lib/context";
@@ -12,7 +13,7 @@
 <section class="screen">
   <header class="topbar">
     <div class="brand">Moosle</div>
-    <div class="site">{decode(store.user?.sitename ?? "")}</div>
+    <div class="site">{decode(store.active?.siteName ?? "")}</div>
     <div class="spacer"></div>
     {#if store.dashboard}
       <span class="muted small">Updated {formatTime(store.dashboard.fetchedAt)}</span>
@@ -20,8 +21,7 @@
     <button id="btn-refresh" class="ghost" disabled={store.loading} onclick={() => actions.refresh()}>
       {store.loading ? "Loading…" : "Refresh"}
     </button>
-    <span class="user">{decode(store.user?.fullname ?? "")}</span>
-    <button id="btn-logout" class="ghost" onclick={() => actions.logout()}>Sign out</button>
+    <AccountMenu />
   </header>
 
   {#if store.dashboardError}
@@ -52,7 +52,6 @@
   }
   .topbar .brand { font-size: 18px; }
   .site { color: var(--muted); }
-  .user { font-weight: 600; }
   .small { font-size: 12px; }
   .spacer { flex: 1; }
   .banner { margin: 12px 20px 0; }

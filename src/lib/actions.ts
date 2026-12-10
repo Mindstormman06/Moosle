@@ -20,25 +20,39 @@ export class Actions {
   constructor(private readonly store: Store) {}
 
   async boot(): Promise<void> {
-    const result = await this.handled(commands.restoreSession());
-    if (result.status === "error") this.showLogin(result.error.message);
-    else this.enter(result.data);
+    await this.changeAccount(commands.start());
   }
 
   async login(form: LoginForm): Promise<void> {
     this.store.signingIn = true;
     this.store.loginError = null;
-    const result = await this.handled(commands.login(form.siteUrl, form.username.trim(), form.password, form.remember));
+    const result = await this.handled(commands.login(form.siteUrl, form.username, form.password, form.remember));
     this.store.signingIn = false;
-    if (result.status === "error") this.showLogin(result.error.message);
+    if (result.status === "error") this.store.loginError = result.error.message;
     else this.enter(result.data);
   }
 
   async logout(): Promise<void> {
-    const result = await this.handled(commands.logout());
-    this.store.user = null;
-    this.store.dashboard = null;
-    this.showLogin(result.status === "error" ? result.error.message : null);
+    await this.changeAccount(commands.logout());
+  }
+
+  async switchAccount(id: string): Promise<void> {
+    await this.changeAccount(commands.switchAccount(id));
+  }
+
+  async removeAccount(id: string): Promise<void> {
+    await this.changeAccount(commands.removeAccount(id));
+  }
+
+  addAccount(): void {
+    this.store.addingAccount = true;
+    this.store.loginError = null;
+    this.store.view = "login";
+  }
+
+  cancelAddAccount(): void {
+    this.store.addingAccount = false;
+    this.store.view = this.store.session?.signedIn ? "main" : "login";
   }
 
   async refresh(): Promise<void> {
@@ -47,7 +61,7 @@ export class Actions {
     const result = await this.handled(commands.loadDashboard());
     this.store.loading = false;
     if (result.status === "ok") this.store.dashboard = result.data;
-    else if (result.error.kind === "sessionExpired") this.showLogin(result.error.message);
+    else if (result.error.kind === "sessionExpired") await this.changeAccount(commands.start(), result.error.message);
     else this.store.dashboardError = result.error.message;
   }
 
@@ -56,23 +70,34 @@ export class Actions {
     if (result.status === "error") this.store.dashboardError = result.error.message;
   }
 
-  private enter(session: SessionInfo): void {
-    this.store.siteUrl = session.siteUrl;
-    this.store.username = session.username;
-    if (!session.user) {
-      this.showLogin(null);
+  // Runs a command that returns the new account state, and shows `notice` on the login screen if it lands there.
+  private async changeAccount(call: Promise<Outcome<SessionInfo>>, notice: string | null = null): Promise<void> {
+    const result = await this.handled(call);
+    if (result.status === "error") {
+      this.store.loginError = result.error.message;
+      this.store.view = "login";
       return;
     }
-    this.store.user = session.user;
-    this.store.loginError = null;
-    this.store.view = "dashboard";
-    void this.refresh();
+    this.store.loginError = notice;
+    this.enter(result.data);
   }
 
-  private showLogin(error: string | null): void {
-    this.store.loginError = error;
+  private enter(session: SessionInfo): void {
+    const switched = session.active !== this.store.session?.active;
+    this.store.session = session;
+    this.store.addingAccount = false;
     this.store.signingIn = false;
-    this.store.view = "login";
+    if (switched) {
+      this.store.dashboard = null;
+      this.store.dashboardError = null;
+    }
+    if (!session.signedIn) {
+      this.store.view = "login";
+      return;
+    }
+    this.store.loginError = null;
+    this.store.view = "main";
+    void this.refresh();
   }
 
   private async handled<T>(call: Promise<Outcome<T>>): Promise<Outcome<T>> {

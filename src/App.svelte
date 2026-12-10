@@ -10,12 +10,17 @@
   const actions = new Actions(store);
   provideApp({ store, actions });
   void actions.boot();
+
+  // The login form starts from these, so it is rebuilt whenever they change.
+  const loginKey = $derived(`${store.session?.active ?? ""}|${String(store.addingAccount)}`);
 </script>
 
 {#if store.view === "boot"}
   <section class="boot"><div class="spinner" aria-label="Loading"></div></section>
 {:else if store.view === "login"}
-  <LoginView />
+  {#key loginKey}
+    <LoginView />
+  {/key}
 {:else}
   <DashboardView />
 {/if}

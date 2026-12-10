@@ -1,37 +1,19 @@
 use serde::Serialize;
 
-use crate::site::SiteUrl;
-use crate::token::{Credentials, Token};
-use crate::user::User;
+use crate::account::{Account, AccountId};
 
-/// What the app remembers between launches.
+/// The account state the frontend starts from and returns to after every
+/// account change.
 ///
-/// The site and username are always kept so the login form can be pre-filled.
-/// The token is kept only when the user chose to stay signed in.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct SavedSession {
-    pub site: SiteUrl,
-    pub username: String,
-    pub token: Option<Token>,
-}
-
-impl SavedSession {
-    pub fn credentials(&self) -> Option<Credentials> {
-        self.token.clone().map(|token| Credentials {
-            site: self.site.clone(),
-            token,
-        })
-    }
-}
-
-/// The session state the frontend starts from.
-///
-/// `user` is present when the user is signed in. When absent, `site_url` and
-/// `username` pre-fill the login form.
+/// `signed_in` says whether the active account can load data now. When it
+/// cannot, `site_url` and `username` pre-fill the login form: the active
+/// account's, or the default site's when there is none.
 #[derive(Debug, Clone, PartialEq, Serialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct SessionInfo {
+    pub accounts: Vec<Account>,
+    pub active: Option<AccountId>,
+    pub signed_in: bool,
     pub site_url: String,
     pub username: String,
-    pub user: Option<User>,
 }
