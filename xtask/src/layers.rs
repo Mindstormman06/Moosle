@@ -6,6 +6,7 @@ use serde_json::Value;
 // A new crate gets a row here in the same commit that adds it to the workspace.
 const LAYERS: &[(&str, &[&str])] = &[
     ("moosle-core", &[]),
+    ("moosle-moodle", &["moosle-core"]),
     (
         "moosle-app",
         &[
