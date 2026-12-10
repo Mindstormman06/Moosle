@@ -7,6 +7,7 @@ use serde_json::Value;
 const LAYERS: &[(&str, &[&str])] = &[
     ("moosle-core", &[]),
     ("moosle-moodle", &["moosle-core"]),
+    ("moosle-storage", &["moosle-core"]),
     (
         "moosle-app",
         &[

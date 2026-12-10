@@ -3,6 +3,7 @@ resolver = "2"
 members = [
   "crates/moosle-core",
   "crates/moosle-moodle",
+  "crates/moosle-storage",
   "xtask",
 ]
 
