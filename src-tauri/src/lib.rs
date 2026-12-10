@@ -1,4 +1,5 @@
 mod commands;
+mod dev;
 mod events;
 mod scheduler;
 mod sign_in;
@@ -14,6 +15,7 @@ use moosle_moodle::MoodleApi;
 use moosle_service::{AccountService, SettingsService, SyncService};
 use moosle_storage::{LocalAccountStore, LocalSettingsStore};
 use tauri::Manager;
+use tauri_plugin_log::{Target, TargetKind};
 use tauri_specta::{collect_commands, collect_events, ErrorHandlingMode};
 
 use crate::events::{DashboardChanged, SyncStatusChanged};
@@ -27,18 +29,18 @@ type Syncs = SyncService<MoodleApi>;
 
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
-    tauri::Builder::default()
-        // Registered first, so a second launch only brings the running window forward,
-        // and hands a sign-in link it was started with to the deep-link plugin.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+    let mut builder = tauri::Builder::default();
+    // Registered first, so a second launch only brings the running window forward,
+    // and hands a sign-in link it was started with to the deep-link plugin. A
+    // test copy with its own data runs beside the user's, so it skips this.
+    if dev::data_dir().is_none() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             window::show(app);
-        }))
+        }));
+    }
+    builder
         .plugin(tauri_plugin_deep_link::init())
-        .plugin(
-            tauri_plugin_log::Builder::new()
-                .level(log::LevelFilter::Info)
-                .build(),
-        )
+        .plugin(logger())
         .plugin(tauri_plugin_opener::init())
         .plugin(startup::plugin())
         .invoke_handler(bindings.invoke_handler())
@@ -64,9 +66,30 @@ pub fn run() -> Result<(), tauri::Error> {
         .run(tauri::generate_context!())
 }
 
+fn logger() -> tauri::plugin::TauriPlugin<tauri::Wry> {
+    let builder = tauri_plugin_log::Builder::new().level(log::LevelFilter::Info);
+    match dev::data_dir() {
+        Some(dir) => builder
+            .clear_targets()
+            .target(Target::new(TargetKind::Stdout))
+            .target(Target::new(TargetKind::Folder {
+                path: dir.join("logs"),
+                file_name: None,
+            }))
+            .build(),
+        None => builder.build(),
+    }
+}
+
 fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
-    let config_dir = app.path().app_config_dir()?;
-    let cache_path = app.path().app_local_data_dir()?.join("cache.sqlite3");
+    let (config_dir, local_dir) = match dev::data_dir() {
+        Some(dir) => (dir.join("config"), dir.join("local")),
+        None => (
+            app.path().app_config_dir()?,
+            app.path().app_local_data_dir()?,
+        ),
+    };
+    let cache_path = local_dir.join("cache.sqlite3");
     let cache: Arc<dyn Cache> = Arc::new(SqliteCache::open(&cache_path)?);
     let lms = Arc::new(MoodleApi::new()?);
     let accounts: Accounts = Arc::new(AccountService::new(

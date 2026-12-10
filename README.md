@@ -52,7 +52,7 @@ Then, in another terminal, start the app pointed at it. The `MOOSLE_SITE` overri
 $env:MOOSLE_SITE="http://localhost:8765"; npm run tauri dev
 ```
 
-Release installers register the `moosle://` and `moodlemobile://` links. A development build registers them for itself the first time it starts a browser sign-in. To drive a development build from tests without opening the real browser, set `MOOSLE_NO_BROWSER`; the app then only logs the links it would have opened.
+Release installers register the `moosle://` and `moodlemobile://` links. A development build registers them for itself the first time it starts a browser sign-in. To drive a development build from tests without touching your own copy, set `MOOSLE_DATA_DIR` to a folder: the build keeps its accounts, settings, cache and log there and runs beside a Moosle you already have open. Set `WEBVIEW2_USER_DATA_FOLDER` too on Windows, so its web view has its own profile. `MOOSLE_NO_BROWSER` stops it opening the real browser; it only logs the links it would have opened. Credentials kept with "Keep me signed in" still go to the OS credential store, under the test account's name. Release builds ignore all three.
 
 ## Checks
 
