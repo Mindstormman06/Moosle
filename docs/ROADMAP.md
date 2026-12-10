@@ -52,7 +52,7 @@ The groundwork every later milestone builds on.
 ### Milestone 4: Courses and content
 
 - [x] Course browser of sections, activities and files (`core_course_get_contents`)
-- [ ] Files:
+- [x] Files:
   - PDFs render in the app (pdf.js), with download and export
   - DOCX renders in the app
   - PPTX and XLSX convert to PDF through LibreOffice when it's installed, otherwise get an "Open in app" button

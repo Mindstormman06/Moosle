@@ -15,6 +15,7 @@ use std::sync::Arc;
 use moosle_cache::SqliteCache;
 use moosle_core::{Cache, DoneStore, Error, FileStore, SiteUrl};
 use moosle_moodle::MoodleApi;
+use moosle_office::LibreOffice;
 use moosle_service::{
     AccountData, AccountService, AlertService, ContentService, LinkService, MarkService,
     SettingsService, SyncService, TaskService,
@@ -36,7 +37,7 @@ type Links = LinkService<MoodleApi>;
 type Marks = MarkService<MoodleApi>;
 type Tasks = TaskService<MoodleApi>;
 type Alerts = AlertService<MoodleApi>;
-type Contents = ContentService<MoodleApi>;
+type Contents = ContentService<MoodleApi, LibreOffice>;
 
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
@@ -132,6 +133,7 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         accounts.clone(),
         cache.clone(),
         files,
+        Arc::new(LibreOffice::new(&local_dir)),
     ));
     app.manage(LinkService::new(
         lms.clone(),

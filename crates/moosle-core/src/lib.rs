@@ -3,6 +3,7 @@ mod agenda;
 mod alerts;
 mod assignment;
 mod content;
+mod convert;
 mod course;
 mod dashboard;
 mod deadline;
@@ -31,6 +32,7 @@ pub use crate::alerts::{
 };
 pub use crate::assignment::{Assignment, Submission, SubmissionStatus};
 pub use crate::content::{CourseContents, CourseFile, CourseSource, Module, Section};
+pub use crate::convert::DocumentConverter;
 pub use crate::course::Course;
 pub use crate::dashboard::Dashboard;
 pub use crate::deadline::{ActivityCompletion, Deadline, Marking};

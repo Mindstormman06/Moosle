@@ -22,6 +22,7 @@ tauri-build.workspace = true
 moosle-cache.workspace = true
 moosle-core.workspace = true
 moosle-moodle.workspace = true
+moosle-office.workspace = true
 moosle-service.workspace = true
 moosle-storage.workspace = true
 log.workspace = true

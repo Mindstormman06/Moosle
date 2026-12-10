@@ -2,8 +2,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use moosle_core::{
-    AccountId, Cache, Course, CourseContents, CourseFile, CourseSource, Credentials, Error,
-    FileStore, FileView, Lms, Result, Viewer,
+    AccountId, Cache, Course, CourseContents, CourseFile, CourseSource, Credentials,
+    DocumentConverter, Error, FileStore, FileView, Lms, Result, Viewer,
 };
 
 use crate::accounts::AccountService;
@@ -34,26 +34,30 @@ fn course_folder(course: &Course) -> String {
 /// A file is fetched only if it is in the cached copy of its course, so the
 /// token goes nowhere the site didn't list. Opened files are kept in the
 /// [`FileStore`], and a download is a copy of that file in a folder named
-/// after the course.
-pub struct ContentService<L> {
+/// after the course. Slides and spreadsheets are shown as a PDF the
+/// [`DocumentConverter`] makes, kept beside the file, when it is installed.
+pub struct ContentService<L, C> {
     lms: Arc<L>,
     accounts: Arc<AccountService<L>>,
     cache: Arc<dyn Cache>,
     files: Arc<dyn FileStore>,
+    office: Arc<C>,
 }
 
-impl<L: Lms + CourseSource> ContentService<L> {
+impl<L: Lms + CourseSource, C: DocumentConverter> ContentService<L, C> {
     pub fn new(
         lms: Arc<L>,
         accounts: Arc<AccountService<L>>,
         cache: Arc<dyn Cache>,
         files: Arc<dyn FileStore>,
+        office: Arc<C>,
     ) -> Self {
         Self {
             lms,
             accounts,
             cache,
             files,
+            office,
         }
     }
 
@@ -84,11 +88,34 @@ impl<L: Lms + CourseSource> ContentService<L> {
     // The file's copy, and how Moosle shows it.
     pub async fn view(&self, course_id: i64, module_id: i64, url: &str) -> Result<FileView> {
         let (path, file) = self.fetch(course_id, module_id, url).await?;
+        let mut viewer = Viewer::for_file(&file.name, &file.mime);
+        let mut shown = path;
+        if viewer == Viewer::Office && self.office.available() {
+            shown = self.as_pdf(&shown).await?;
+            viewer = Viewer::Pdf;
+        }
         Ok(FileView {
-            path: path.display().to_string(),
-            viewer: Viewer::for_file(&file.name, &file.mime),
+            path: shown.display().to_string(),
+            viewer,
             name: file.name,
         })
+    }
+
+    // A PDF of a kept office file, made once and kept in a folder of its own
+    // beside it, so files in one folder that share a name can't collide.
+    async fn as_pdf(&self, source: &Path) -> Result<PathBuf> {
+        let (Some(dir), Some(name)) = (source.parent(), source.file_name()) else {
+            return Err(Error::InvalidInput(format!(
+                "{} isn't a file.",
+                source.display()
+            )));
+        };
+        let folder = dir.join("pdf").join(name);
+        let made = folder.join(Path::new(name).with_extension("pdf"));
+        if made.is_file() {
+            return Ok(made);
+        }
+        self.office.to_pdf(source, &folder).await
     }
 
     async fn fetch(

@@ -4,6 +4,7 @@ members = [
   "crates/moosle-cache",
   "crates/moosle-core",
   "crates/moosle-moodle",
+  "crates/moosle-office",
   "crates/moosle-storage",
   "crates/moosle-service",
   "src-tauri",
@@ -20,6 +21,7 @@ license = "GPL-3.0-only"
 moosle-cache = { path = "crates/moosle-cache" }
 moosle-core = { path = "crates/moosle-core" }
 moosle-moodle = { path = "crates/moosle-moodle" }
+moosle-office = { path = "crates/moosle-office" }
 moosle-storage = { path = "crates/moosle-storage" }
 moosle-service = { path = "crates/moosle-service" }
 

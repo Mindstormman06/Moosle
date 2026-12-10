@@ -4,11 +4,13 @@ import { courseKey, defaultCourseColor } from "./format";
 export type View = "boot" | "login" | "main";
 export type Page = "dashboard" | "course" | "settings";
 
-// A course file shown in Moosle's viewer; `view` is null while the file is fetched.
+// A course file shown in Moosle's viewer; `view` is null while the file is
+// fetched, and stays null with `error` set if it couldn't be.
 export interface Viewing {
   moduleId: number;
   file: CourseFile;
   view: FileView | null;
+  error: string | null;
 }
 
 // A short message about something the user did, with the file it is about, if any.

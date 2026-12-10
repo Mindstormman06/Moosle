@@ -24,6 +24,7 @@ Moosle uses the **Moodle Mobile web service**, the REST API that the official Mo
   - `core_course_get_contents` when a course is opened, for its sections, activities and files. The last copy of each course is kept in the cache, so a course opens at once and offline while the site is asked again.
 - Course files come from `webservice/pluginfile.php` with the token, and only files the course lists are fetched, so the token is never sent anywhere else. Each file opened is kept under `files/` in the local data folder, one copy for each version the site has had, so it opens again offline. "Download" copies it into the download folder (the system's Downloads folder unless Settings names another), in a folder named after the course, and never overwrites a file already there. Signing out or removing an account deletes its kept files.
 - PDFs, Word documents (`.docx`), pictures and text files open in Moosle's own viewer: PDFs are drawn with pdf.js and Word files are turned into plain HTML with mammoth. The window may read only the kept files folder, through Tauri's asset protocol, and the content policy still lets no script run from a file. Other files open in the system's app.
+- Slides, spreadsheets and older Office files are shown as PDFs when [LibreOffice](https://www.libreoffice.org) is installed. Moosle runs it headless with a profile of its own (`office-profile` in the local data folder), one file at a time, and keeps each PDF beside its file so it converts only once. Without LibreOffice, the viewer offers to open the file in another app.
   - `core_calendar_get_action_events_by_timesort` for everything else on the user's timeline: quizzes, forums, lessons and any other activity with a date. An assignment that shows up there too is listed once, with its submission state.
 
 ## Platforms
@@ -99,6 +100,7 @@ From the bottom layer up:
 | `crates/moosle-core` | The domain model: types, errors, agenda rules, settings, and the traits the adapters implement (`Lms`, `AccountStore`, `SettingsStore`, `Cache`, `SyncEvents`). No I/O. | nothing |
 | `crates/moosle-cache` | Adapter that implements `Cache` with SQLite. | core |
 | `crates/moosle-moodle` | Adapter that implements `Lms` over Moodle's REST API. | core |
+| `crates/moosle-office` | Adapter that implements `DocumentConverter` with LibreOffice, run headless. | core |
 | `crates/moosle-storage` | Adapter that implements `AccountStore` and `SettingsStore` with JSON files and the OS credential store. | core |
 | `crates/moosle-service` | Application layer: `AccountService` (sign-in and switching), `SyncService` (sync and cache), `SettingsService`. | core |
 | `src-tauri` (`moosle-app`) | The Tauri app: thin commands, sync events, the background scheduler, the tray, plugins, and window permissions. | all of the above |

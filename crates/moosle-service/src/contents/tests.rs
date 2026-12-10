@@ -1,4 +1,5 @@
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
 
 use futures::executor::block_on;
@@ -10,13 +11,13 @@ use crate::testing::{services_with, FakeFiles, FakeLms, Recorder};
 impl CourseSource for FakeLms {
     async fn contents(&self, credentials: &Credentials, course_id: i64) -> Result<Vec<Section>> {
         self.check(credentials)?;
-        let file = CourseFile {
-            name: "intro.pdf".into(),
+        let file = |name: &str, mime: &str| CourseFile {
+            name: name.into(),
             path: "/".into(),
             size: 4,
-            mime: "application/pdf".into(),
+            mime: mime.into(),
             modified: 7,
-            url: format!("{}/webservice/pluginfile.php/1/intro.pdf", credentials.site),
+            url: format!("{}/webservice/pluginfile.php/1/{name}", credentials.site),
         };
         Ok(vec![Section {
             id: 1,
@@ -30,7 +31,10 @@ impl CourseSource for FakeLms {
                 description: String::new(),
                 link: None,
                 video: None,
-                files: vec![file],
+                files: vec![
+                    file("intro.pdf", "application/pdf"),
+                    file("week 1.pptx", "application/vnd.ms-powerpoint"),
+                ],
             }],
         }])
     }
@@ -42,17 +46,51 @@ impl CourseSource for FakeLms {
     }
 }
 
-fn signed_in() -> (ContentService<FakeLms>, crate::testing::Services) {
+/// A converter that writes a stand-in PDF and counts what it converted, or
+/// one that isn't installed.
+#[derive(Default)]
+struct FakeOffice {
+    installed: bool,
+    converted: AtomicUsize,
+}
+
+impl DocumentConverter for FakeOffice {
+    fn available(&self) -> bool {
+        self.installed
+    }
+
+    async fn to_pdf(&self, source: &Path, folder: &Path) -> Result<PathBuf> {
+        self.converted.fetch_add(1, Ordering::SeqCst);
+        std::fs::create_dir_all(folder).unwrap();
+        let name = source.file_name().unwrap();
+        let pdf = folder.join(Path::new(name).with_extension("pdf"));
+        std::fs::write(&pdf, format!("%PDF of {}", name.to_string_lossy())).unwrap();
+        Ok(pdf)
+    }
+}
+
+type Contents = ContentService<FakeLms, FakeOffice>;
+
+fn signed_in() -> (Contents, crate::testing::Services) {
+    signed_in_with(false)
+}
+
+fn signed_in_with(office: bool) -> (Contents, crate::testing::Services) {
     let files = Arc::new(FakeFiles::default());
     let services = services_with(files.clone());
     let (accounts, sync, cache, lms, _) = &services;
     block_on(accounts.login("x.test", "s", "pw", true)).unwrap();
     block_on(sync.sync(&Recorder::default()));
-    let contents = ContentService::new(lms.clone(), accounts.clone(), cache.clone(), files);
+    let office = Arc::new(FakeOffice {
+        installed: office,
+        ..FakeOffice::default()
+    });
+    let contents = ContentService::new(lms.clone(), accounts.clone(), cache.clone(), files, office);
     (contents, services)
 }
 
 const FILE: &str = "https://x.test/webservice/pluginfile.php/1/intro.pdf";
+const SLIDES: &str = "https://x.test/webservice/pluginfile.php/1/week 1.pptx";
 
 #[test]
 fn fetches_and_caches_a_course() {
@@ -134,4 +172,29 @@ fn says_how_to_show_a_file() {
     assert_eq!(view.viewer, moosle_core::Viewer::Pdf);
     assert_eq!(view.name, "intro.pdf");
     assert!(std::path::Path::new(&view.path).is_file());
+}
+
+#[test]
+fn shows_slides_as_a_pdf_once_converted() {
+    let (contents, _services) = signed_in_with(true);
+    block_on(contents.refresh(1)).unwrap();
+    let view = block_on(contents.view(1, 10, SLIDES)).unwrap();
+    assert_eq!(view.viewer, moosle_core::Viewer::Pdf);
+    assert_eq!(view.name, "week 1.pptx");
+    assert!(view.path.ends_with("week 1.pdf"));
+    assert_eq!(
+        std::fs::read_to_string(&view.path).unwrap(),
+        "%PDF of week 1.pptx"
+    );
+    block_on(contents.view(1, 10, SLIDES)).unwrap();
+    assert_eq!(contents.office.converted.load(Ordering::SeqCst), 1);
+}
+
+#[test]
+fn leaves_slides_to_other_apps_without_a_converter() {
+    let (contents, _services) = signed_in_with(false);
+    block_on(contents.refresh(1)).unwrap();
+    let view = block_on(contents.view(1, 10, SLIDES)).unwrap();
+    assert_eq!(view.viewer, moosle_core::Viewer::Office);
+    assert!(view.path.ends_with("week 1.pptx"));
 }

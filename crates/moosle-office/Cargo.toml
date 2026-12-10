@@ -1,0 +1,19 @@
+[package]
+name = "moosle-office"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+moosle-core.workspace = true
+log.workspace = true
+tokio = { workspace = true, features = ["process", "sync", "time"] }
+url.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }
+
+[lints]
+workspace = true

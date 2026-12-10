@@ -45,15 +45,17 @@ export class CourseActions {
   // Shows the file in Moosle's viewer, or in the system's app if Moosle can't show it.
   async view(moduleId: number, file: CourseFile): Promise<void> {
     const request = ++this.viewRequest;
-    this.store.viewing = { moduleId, file, view: null };
-    const shown = await this.withFile(file, (courseId) => commands.viewFile(courseId, moduleId, file.url));
+    this.store.viewing = { moduleId, file, view: null, error: null };
+    const shown = await this.withFile(file, (courseId) => commands.viewFile(courseId, moduleId, file.url), false);
     if (request !== this.viewRequest) return;
-    if (shown.status === "error" || shown.data.viewer === "external" || shown.data.viewer === "office") {
+    if (shown.status === "error") {
+      this.store.viewing = { moduleId, file, view: null, error: shown.error.message };
+    } else if (shown.data.viewer === "external") {
       this.store.viewing = null;
-      if (shown.status === "ok") await this.openWithSystem(moduleId, file);
-      return;
+      await this.openWithSystem(moduleId, file);
+    } else {
+      this.store.viewing = { moduleId, file, view: shown.data, error: null };
     }
-    this.store.viewing = { moduleId, file, view: shown.data };
   }
 
   closeViewer(): void {
@@ -92,9 +94,11 @@ export class CourseActions {
   }
 
   // Runs a command on a file of the course shown, marking the file busy meanwhile.
+  // A failure shows as a notice unless `notify` is false, for when the caller shows it itself.
   private async withFile<T>(
     file: CourseFile,
     call: (courseId: number) => Promise<Outcome<T>>,
+    notify = true,
   ): Promise<Outcome<T>> {
     const courseId = this.store.courseId;
     if (courseId == null) return { status: "error", error: { kind: "invalidInput", message: "No course is open." } };
@@ -102,7 +106,7 @@ export class CourseActions {
     this.store.notice = null;
     const result = await handled(call(courseId));
     this.store.busyFile = null;
-    if (result.status === "error") this.fail(result.error);
+    if (result.status === "error" && notify) this.fail(result.error);
     return result;
   }
 

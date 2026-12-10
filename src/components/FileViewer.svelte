@@ -14,6 +14,8 @@
   let text = $state<string | null>(null);
   let failed = $state<string | null>(null);
 
+  const LIBREOFFICE = "https://www.libreoffice.org/download/";
+
   // Text over this size is cut short; the whole file is a download away.
   const MAX_TEXT = 1_000_000;
 
@@ -22,7 +24,7 @@
     data = null;
     text = null;
     failed = null;
-    if (!view || view.viewer === "image") return;
+    if (!view || view.viewer === "image" || view.viewer === "office") return;
     load(view).catch((error: unknown) => { failed = String(error); });
   });
 
@@ -56,10 +58,20 @@
     <button class="ghost small" aria-label="Close" title="Close (Esc)" onclick={() => { actions.courses.closeViewer(); }}>✕</button>
   </div>
   <div class="body">
-    {#if failed}
-      <p class="error">{failed}</p>
+    {#if failed ?? viewing.error}
+      <div class="message">
+        <p class="error">{failed ?? viewing.error}</p>
+        <button onclick={() => actions.courses.openWithSystem(viewing.moduleId, viewing.file)}>Open in app</button>
+      </div>
     {:else if !viewing.view}
-      <div class="empty">Fetching {viewing.file.name}…</div>
+      <div class="empty">Opening {viewing.file.name}…</div>
+    {:else if viewing.view.viewer === "office"}
+      <div class="message">
+        <p>Moosle can show slides and spreadsheets here once
+          <a href={LIBREOFFICE} onclick={(e) => { e.preventDefault(); void actions.open(LIBREOFFICE); }}>LibreOffice</a>
+          is installed. Until then, open this file in another app.</p>
+        <button onclick={() => actions.courses.openWithSystem(viewing.moduleId, viewing.file)}>Open in app</button>
+      </div>
     {:else if viewing.view.viewer === "image"}
       <div class="image"><img src={actions.courses.address(viewing.view)} alt={viewing.file.name} /></div>
     {:else if viewing.view.viewer === "text" && text !== null}
@@ -79,7 +91,8 @@
   .small { padding: 4px 10px; font-size: 13px; }
   .zoom { font-size: 12px; color: var(--muted); min-width: 40px; text-align: center; }
   .body { flex: 1; min-height: 0; }
-  .body > .error, .body > .empty { margin: 24px; }
+  .body > .empty { margin: 24px; }
+  .message { max-width: 460px; margin: 64px auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 12px; line-height: 1.5; }
   .image { height: 100%; overflow: auto; display: grid; place-items: center; padding: 16px; box-sizing: border-box; }
   .image img { max-width: 100%; }
   .text { height: 100%; margin: 0; overflow: auto; padding: 16px 20px; box-sizing: border-box; font-size: 13px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
