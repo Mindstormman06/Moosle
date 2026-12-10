@@ -5,6 +5,7 @@ members = [
   "crates/moosle-moodle",
   "crates/moosle-storage",
   "crates/moosle-service",
+  "src-tauri",
   "xtask",
 ]
 

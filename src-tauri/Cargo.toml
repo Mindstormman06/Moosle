@@ -1,0 +1,37 @@
+[package]
+name = "moosle-app"
+description = "Desktop frontend for Moodle LMS"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "moosle_app"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[[bin]]
+name = "moosle"
+path = "src/main.rs"
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[dependencies]
+moosle-core.workspace = true
+moosle-moodle.workspace = true
+moosle-service.workspace = true
+moosle-storage.workspace = true
+log.workspace = true
+specta.workspace = true
+tauri.workspace = true
+tauri-plugin-log.workspace = true
+tauri-plugin-opener.workspace = true
+tauri-specta.workspace = true
+
+[dev-dependencies]
+specta-typescript.workspace = true
+
+[lints]
+workspace = true
