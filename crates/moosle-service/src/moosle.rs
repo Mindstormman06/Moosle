@@ -1,4 +1,4 @@
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Mutex, MutexGuard};
 
 use futures::stream::{self, StreamExt};
 use moosle_core::{
@@ -7,6 +7,7 @@ use moosle_core::{
 };
 
 use crate::clock::unix_now;
+use crate::lock::lock;
 
 const OVERDUE_WINDOW_DAYS: i64 = 14;
 const SUBMISSION_LOOKUPS_AT_ONCE: usize = 6;
@@ -156,10 +157,7 @@ impl<L: Lms, S: SessionStore> Moosle<L, S> {
     }
 
     fn lock_session(&self) -> MutexGuard<'_, Option<Credentials>> {
-        // Writes to the Option are single assignments, so a poisoned lock still holds a whole value.
-        self.signed_in
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        lock(&self.signed_in)
     }
 }
 

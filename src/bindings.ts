@@ -12,6 +12,8 @@ export const commands = {
 	logout: (options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("logout", undefined, options)),
 	loadDashboard: (options?: InvokeOptions) => typedError<Dashboard, MoosleError>(__TAURI_INVOKE("load_dashboard", undefined, options)),
 	openExternal: (url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_external", { url }, options)),
+	settings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings>("settings", undefined, options),
+	saveSettings: (_new: Settings, options?: InvokeOptions) => typedError<Settings, MoosleError>(__TAURI_INVOKE("save_settings", { new: _new }, options)),
 };
 
 /** Built-in Tauri events */
@@ -97,6 +99,9 @@ export type Dashboard = {
 	fetchedAt: number,
 };
 
+/**  How much room the interface gives each item. */
+export type Density = "comfortable" | "compact";
+
 /**
  *  An error the user can be shown, grouped by what they can do about it.
  * 
@@ -104,7 +109,7 @@ export type Dashboard = {
  *  boundary as `{ kind, message }`, and the frontend branches on `kind`
  *  (for example, `sessionExpired` sends the user back to the login screen).
  */
-export type MoosleError = { kind: "invalidSite"; message: string } | { kind: "invalidLogin"; message: string } | { kind: "sessionExpired"; message: string } | { kind: "network"; message: string } | { kind: "badResponse"; message: string } | { kind: "remote"; message: string } | { kind: "storage"; message: string } | { kind: "platform"; message: string };
+export type MoosleError = { kind: "invalidSite"; message: string } | { kind: "invalidLogin"; message: string } | { kind: "sessionExpired"; message: string } | { kind: "network"; message: string } | { kind: "badResponse"; message: string } | { kind: "remote"; message: string } | { kind: "storage"; message: string } | { kind: "platform"; message: string } | { kind: "invalidInput"; message: string };
 
 /**
  *  The session state the frontend starts from.
@@ -116,6 +121,24 @@ export type SessionInfo = {
 	siteUrl: string,
 	username: string,
 	user?: User | null,
+};
+
+/**
+ *  The user's preferences for how Moosle looks and behaves.
+ * 
+ *  Kept between launches and edited on the settings screen. Values coming from the user are checked by [`Settings::validated`].
+ *  Colours are `#rrggbb` strings; `course_colors` is keyed by
+ *  [`Settings::course_key`], so a course keeps its colour across accounts on
+ *  the same site.
+ */
+export type Settings = {
+	theme: Theme,
+	accent?: string | null,
+	density: Density,
+	courseColors: { [key in string]: string },
+	syncIntervalMinutes: number,
+	launchAtLogin: boolean,
+	closeToTray: boolean,
 };
 
 /**
@@ -131,6 +154,9 @@ export type Submission = {
 
 /**  The state of a submission, as Moodle reports it. */
 export type SubmissionStatus = "new" | "draft" | "submitted" | "reopened" | "unknown";
+
+/**  Whether the interface is light, dark, or follows the operating system. */
+export type Theme = "system" | "light" | "dark";
 
 /**
  *  The signed-in user and the site they are signed in to.

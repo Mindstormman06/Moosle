@@ -4,6 +4,8 @@ const COMMANDS: &[&str] = &[
     "logout",
     "load_dashboard",
     "open_external",
+    "settings",
+    "save_settings",
 ];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

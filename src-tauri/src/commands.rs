@@ -1,4 +1,5 @@
-use moosle_core::{Dashboard, Error, SessionInfo};
+use moosle_core::{Dashboard, Error, SessionInfo, Settings};
+use moosle_service::SettingsService;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
@@ -41,4 +42,17 @@ pub(crate) fn open_external(
         .opener()
         .open_url(link.as_str(), None::<&str>)
         .map_err(|e| Error::Platform(format!("Could not open the link: {e}")))
+}
+
+#[tauri::command]
+pub(crate) fn settings(settings: State<'_, SettingsService>) -> Settings {
+    settings.get()
+}
+
+#[tauri::command]
+pub(crate) fn save_settings(
+    settings: State<'_, SettingsService>,
+    new: Settings,
+) -> Result<Settings, Error> {
+    settings.save(new)
 }

@@ -2,8 +2,8 @@ mod commands;
 
 use moosle_core::{Error, SiteUrl};
 use moosle_moodle::MoodleApi;
-use moosle_service::Moosle;
-use moosle_storage::LocalSessionStore;
+use moosle_service::{Moosle, SettingsService};
+use moosle_storage::{LocalSessionStore, LocalSettingsStore};
 use tauri::Manager;
 use tauri_specta::{collect_commands, ErrorHandlingMode};
 
@@ -29,6 +29,9 @@ pub fn run() -> Result<(), tauri::Error> {
                 default_site()?,
             );
             app.manage(service);
+            app.manage(SettingsService::load(Box::new(LocalSettingsStore::new(
+                &config_dir,
+            )))?);
             Ok(())
         })
         .run(tauri::generate_context!())
@@ -42,6 +45,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             commands::logout,
             commands::load_dashboard,
             commands::open_external,
+            commands::settings,
+            commands::save_settings,
         ])
         .error_handling(ErrorHandlingMode::Result)
         // Every command type only travels from Rust to the frontend, so one shape per type is enough.
