@@ -5,7 +5,7 @@
   import { fileType, formatSize } from "../lib/format";
   import FileRow from "./FileRow.svelte";
 
-  let { module }: { module: Module } = $props();
+  let { courseId, module }: { courseId: number; module: Module } = $props();
   const { store, actions } = useApp();
 
   const names: Record<string, string> = {
@@ -23,7 +23,7 @@
 
   function open(): void {
     if (module.video) void actions.courses.playVideo(module.video, module.name);
-    else if (single) void actions.courses.view(module.id, single);
+    else if (single) void actions.courses.view({ courseId, moduleId: module.id, file: single });
     else if (module.module === "folder") expanded = !expanded;
     else if (module.link) void actions.open(module.link);
     else if (module.url) void actions.openOnSite(module.url);
@@ -56,12 +56,12 @@
     {#if single}
       {@const file = single}
       <button class="link download" disabled={store.busyFile === file.url} title="Download to your download folder"
-        onclick={() => actions.courses.download(module.id, file)}>Download</button>
+        onclick={() => actions.courses.download({ courseId, moduleId: module.id, file })}>Download</button>
     {/if}
     {#if expanded}
       <ul class="files">
         {#each module.files as file (file.url)}
-          <FileRow moduleId={module.id} {file} />
+          <FileRow {courseId} moduleId={module.id} {file} />
         {:else}
           <li class="meta">This folder is empty.</li>
         {/each}

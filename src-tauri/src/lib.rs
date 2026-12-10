@@ -19,7 +19,7 @@ use moosle_moodle::MoodleApi;
 use moosle_office::LibreOffice;
 use moosle_service::{
     AccountData, AccountService, AlertService, ContentService, LinkService, MarkService,
-    SettingsService, SyncService, TaskService,
+    SearchService, SettingsService, SyncService, TaskService,
 };
 use moosle_storage::{LocalAccountStore, LocalDoneStore, LocalFileStore, LocalSettingsStore};
 use tauri::Manager;
@@ -39,6 +39,7 @@ type Marks = MarkService<MoodleApi>;
 type Tasks = TaskService<MoodleApi>;
 type Alerts = AlertService<MoodleApi>;
 type Contents = ContentService<MoodleApi, LibreOffice>;
+type Search = SearchService<MoodleApi>;
 
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
@@ -129,13 +130,7 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         accounts.clone(),
         cache.clone(),
     ));
-    app.manage(ContentService::new(
-        lms.clone(),
-        accounts.clone(),
-        cache.clone(),
-        files,
-        Arc::new(LibreOffice::new(&local_dir)),
-    ));
+    manage_content(app, (&lms, &accounts, &cache), files, &local_dir);
     app.manage(LinkService::new(
         lms.clone(),
         accounts.clone(),
@@ -159,6 +154,27 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     app.manage(SettingsService::load(Box::new(settings))?);
     app.manage(Scheduler::default());
     Ok(())
+}
+
+// The services for what is in each course: its contents, files and search.
+fn manage_content(
+    app: &tauri::App,
+    (lms, accounts, cache): (&Arc<MoodleApi>, &Accounts, &Arc<dyn Cache>),
+    files: Arc<dyn FileStore>,
+    local_dir: &std::path::Path,
+) {
+    app.manage(ContentService::new(
+        lms.clone(),
+        accounts.clone(),
+        cache.clone(),
+        files,
+        Arc::new(LibreOffice::new(local_dir)),
+    ));
+    app.manage(SearchService::new(
+        lms.clone(),
+        accounts.clone(),
+        cache.clone(),
+    ));
 }
 
 fn bindings() -> tauri_specta::Builder<tauri::Wry> {
@@ -188,6 +204,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             content_commands::view_file,
             content_commands::open_file_with_system,
             content_commands::show_in_folder,
+            content_commands::search_files,
+            content_commands::refresh_for_search,
             video::play_video,
         ])
         .events(collect_events![

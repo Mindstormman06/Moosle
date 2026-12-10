@@ -1,9 +1,9 @@
 use std::path::PathBuf;
 
-use moosle_core::{CourseContents, Error, FileView};
+use moosle_core::{CourseContents, Error, FileHit, FileView};
 use tauri::{AppHandle, State};
 
-use crate::{files, Contents};
+use crate::{files, Contents, Search};
 
 #[tauri::command]
 pub(crate) fn cached_course(
@@ -62,4 +62,18 @@ pub(crate) async fn view_file(
     url: String,
 ) -> Result<FileView, Error> {
     contents.view(course_id, module_id, &url).await
+}
+
+#[tauri::command]
+pub(crate) fn search_files(
+    search: State<'_, Search>,
+    query: String,
+) -> Result<Vec<FileHit>, Error> {
+    search.files(&query)
+}
+
+// Fetches the courses a search would miss, and says whether any changed.
+#[tauri::command]
+pub(crate) async fn refresh_for_search(search: State<'_, Search>) -> Result<bool, Error> {
+    Ok(search.refresh_stale().await? > 0)
 }

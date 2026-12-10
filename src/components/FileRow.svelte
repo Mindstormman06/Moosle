@@ -4,19 +4,19 @@
   import { useApp } from "../lib/context";
   import { fileType, formatSize } from "../lib/format";
 
-  let { moduleId, file }: { moduleId: number; file: CourseFile } = $props();
+  let { courseId, moduleId, file }: { courseId: number; moduleId: number; file: CourseFile } = $props();
   const { store, actions } = useApp();
   const busy = $derived(store.busyFile === file.url);
 </script>
 
 <li class="file">
-  <button class="open" disabled={busy} onclick={() => actions.courses.view(moduleId, file)}>
+  <button class="open" disabled={busy} onclick={() => actions.courses.view({ courseId, moduleId, file })}>
     <span class="kind">{fileType(file.name)}</span>
     <span class="name">{file.path.replace(/^\//, "")}{file.name}</span>
     <span class="meta">{busy ? "Fetching…" : formatSize(file.size)}</span>
   </button>
   <button class="link download" disabled={busy} title="Download to your download folder"
-    onclick={() => actions.courses.download(moduleId, file)}>Download</button>
+    onclick={() => actions.courses.download({ courseId, moduleId, file })}>Download</button>
 </li>
 
 <style>

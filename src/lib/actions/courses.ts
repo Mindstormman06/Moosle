@@ -1,8 +1,8 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 
-import { commands, type CourseFile, type FileView, type MoosleError } from "../../bindings";
+import { commands, type FileView, type MoosleError } from "../../bindings";
 import { handled, type Outcome } from "./outcome";
-import type { Store } from "../store.svelte";
+import type { FileRef, Store } from "../store.svelte";
 
 /**
  * What the UI can ask about a course's contents. Shows the cached copy at
@@ -43,18 +43,19 @@ export class CourseActions {
   }
 
   // Shows the file in Moosle's viewer, or in the system's app if Moosle can't show it.
-  async view(moduleId: number, file: CourseFile): Promise<void> {
+  async view(ref: FileRef): Promise<void> {
     const request = ++this.viewRequest;
-    this.store.viewing = { moduleId, file, view: null, error: null };
-    const shown = await this.withFile(file, (courseId) => commands.viewFile(courseId, moduleId, file.url), false);
+    const { courseId, moduleId, file } = ref;
+    this.store.viewing = { courseId, moduleId, file, view: null, error: null };
+    const shown = await this.withFile(ref, () => commands.viewFile(courseId, moduleId, file.url), false);
     if (request !== this.viewRequest) return;
     if (shown.status === "error") {
-      this.store.viewing = { moduleId, file, view: null, error: shown.error.message };
+      this.store.viewing = { courseId, moduleId, file, view: null, error: shown.error.message };
     } else if (shown.data.viewer === "external") {
       this.store.viewing = null;
-      await this.openWithSystem(moduleId, file);
+      await this.openWithSystem(ref);
     } else {
-      this.store.viewing = { moduleId, file, view: shown.data, error: null };
+      this.store.viewing = { courseId, moduleId, file, view: shown.data, error: null };
     }
   }
 
@@ -81,13 +82,13 @@ export class CourseActions {
     return convertFileSrc(view.path);
   }
 
-  async download(moduleId: number, file: CourseFile): Promise<void> {
-    const saved = await this.withFile(file, (courseId) => commands.downloadFile(courseId, moduleId, file.url));
-    if (saved.status === "ok") this.store.notice = { text: `Saved ${file.name}`, path: saved.data, error: false };
+  async download(ref: FileRef): Promise<void> {
+    const saved = await this.withFile(ref, () => commands.downloadFile(ref.courseId, ref.moduleId, ref.file.url));
+    if (saved.status === "ok") this.store.notice = { text: `Saved ${ref.file.name}`, path: saved.data, error: false };
   }
 
-  async openWithSystem(moduleId: number, file: CourseFile): Promise<void> {
-    await this.withFile(file, (courseId) => commands.openFileWithSystem(courseId, moduleId, file.url));
+  async openWithSystem(ref: FileRef): Promise<void> {
+    await this.withFile(ref, () => commands.openFileWithSystem(ref.courseId, ref.moduleId, ref.file.url));
   }
 
   async showInFolder(path: string): Promise<void> {
@@ -99,18 +100,12 @@ export class CourseActions {
     this.store.notice = null;
   }
 
-  // Runs a command on a file of the course shown, marking the file busy meanwhile.
+  // Runs a command on a course file, marking the file busy meanwhile.
   // A failure shows as a notice unless `notify` is false, for when the caller shows it itself.
-  private async withFile<T>(
-    file: CourseFile,
-    call: (courseId: number) => Promise<Outcome<T>>,
-    notify = true,
-  ): Promise<Outcome<T>> {
-    const courseId = this.store.courseId;
-    if (courseId == null) return { status: "error", error: { kind: "invalidInput", message: "No course is open." } };
-    this.store.busyFile = file.url;
+  private async withFile<T>(ref: FileRef, call: () => Promise<Outcome<T>>, notify = true): Promise<Outcome<T>> {
+    this.store.busyFile = ref.file.url;
     this.store.notice = null;
-    const result = await handled(call(courseId));
+    const result = await handled(call());
     this.store.busyFile = null;
     if (result.status === "error" && notify) this.fail(result.error);
     return result;

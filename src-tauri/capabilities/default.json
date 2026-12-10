@@ -27,6 +27,8 @@
     "allow-download-file",
     "allow-view-file",
     "allow-play-video",
+    "allow-search-files",
+    "allow-refresh-for-search",
     "allow-open-file-with-system",
     "allow-show-in-folder",
     "core:event:allow-listen",

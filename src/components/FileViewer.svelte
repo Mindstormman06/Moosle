@@ -53,15 +53,15 @@
       <span class="zoom">{Math.round(zoom * 100)}%</span>
       <button class="ghost small" aria-label="Zoom in" disabled={zoom >= 3} onclick={() => (zoom = Math.min(3, zoom + 0.25))}>+</button>
     {/if}
-    <button class="ghost small" onclick={() => actions.courses.download(viewing.moduleId, viewing.file)}>Download</button>
-    <button class="ghost small" onclick={() => actions.courses.openWithSystem(viewing.moduleId, viewing.file)}>Open in app</button>
+    <button class="ghost small" onclick={() => actions.courses.download(viewing)}>Download</button>
+    <button class="ghost small" onclick={() => actions.courses.openWithSystem(viewing)}>Open in app</button>
     <button class="ghost small" aria-label="Close" title="Close (Esc)" onclick={() => { actions.courses.closeViewer(); }}>✕</button>
   </div>
   <div class="body">
     {#if failed ?? viewing.error}
       <div class="message">
         <p class="error">{failed ?? viewing.error}</p>
-        <button onclick={() => actions.courses.openWithSystem(viewing.moduleId, viewing.file)}>Open in app</button>
+        <button onclick={() => actions.courses.openWithSystem(viewing)}>Open in app</button>
       </div>
     {:else if !viewing.view}
       <div class="empty">Opening {viewing.file.name}…</div>
@@ -70,7 +70,7 @@
         <p>Moosle can show slides and spreadsheets here once
           <a href={LIBREOFFICE} onclick={(e) => { e.preventDefault(); void actions.open(LIBREOFFICE); }}>LibreOffice</a>
           is installed. Until then, open this file in another app.</p>
-        <button onclick={() => actions.courses.openWithSystem(viewing.moduleId, viewing.file)}>Open in app</button>
+        <button onclick={() => actions.courses.openWithSystem(viewing)}>Open in app</button>
       </div>
     {:else if viewing.view.viewer === "image"}
       <div class="image"><img src={actions.courses.address(viewing.view)} alt={viewing.file.name} /></div>

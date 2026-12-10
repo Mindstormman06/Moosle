@@ -31,6 +31,8 @@ export const commands = {
 	viewFile: (courseId: number, moduleId: number, url: string, options?: InvokeOptions) => typedError<FileView, MoosleError>(__TAURI_INVOKE("view_file", { courseId, moduleId, url }, options)),
 	openFileWithSystem: (courseId: number, moduleId: number, url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_file_with_system", { courseId, moduleId, url }, options)),
 	showInFolder: (path: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("show_in_folder", { path }, options)),
+	searchFiles: (query: string, options?: InvokeOptions) => typedError<FileHit[], MoosleError>(__TAURI_INVOKE("search_files", { query }, options)),
+	refreshForSearch: (options?: InvokeOptions) => typedError<boolean, MoosleError>(__TAURI_INVOKE("refresh_for_search", undefined, options)),
 	playVideo: (id: string, title: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("play_video", { id, title }, options)),
 };
 
@@ -272,6 +274,21 @@ export type Features = {
 	grades: boolean,
 	courseContents: boolean,
 	autologin: boolean,
+};
+
+/**
+ *  A course file whose name matches a search, with where it is: its course
+ *  and the activity or resource that holds it.
+ * 
+ *  `course` is the course's short name and `module` the name of the
+ *  resource or folder, so the user can tell same-named files apart.
+ */
+export type FileHit = {
+	courseId: number,
+	course: string,
+	moduleId: number,
+	module: string,
+	file: CourseFile,
 };
 
 /**

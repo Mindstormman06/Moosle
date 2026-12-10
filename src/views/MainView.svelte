@@ -6,6 +6,7 @@
   import { useApp } from "../lib/context";
   import CourseView from "./CourseView.svelte";
   import DashboardView from "./DashboardView.svelte";
+  import SearchView from "./SearchView.svelte";
   import SettingsView from "./SettingsView.svelte";
 
   const { store, actions } = useApp();
@@ -18,6 +19,9 @@
     } else if (mod && event.key === ",") {
       event.preventDefault();
       actions.showPage("settings");
+    } else if (mod && event.key.toLowerCase() === "k" && store.dashboard?.features.courseContents) {
+      event.preventDefault();
+      actions.showPage("search");
     } else if (mod && event.key === "1") {
       event.preventDefault();
       actions.showPage("dashboard");
@@ -34,6 +38,8 @@
       <SettingsView />
     {:else if store.page === "course"}
       <CourseView />
+    {:else if store.page === "search"}
+      <SearchView />
     {:else}
       <DashboardView />
     {/if}

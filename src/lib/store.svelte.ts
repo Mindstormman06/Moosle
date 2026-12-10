@@ -1,14 +1,19 @@
-import type { Account, Course, CourseContents, CourseFile, Dashboard, FileView, SessionInfo, Settings } from "../bindings";
+import type { Account, Course, CourseContents, CourseFile, Dashboard, FileHit, FileView, SessionInfo, Settings } from "../bindings";
 import { courseKey, defaultCourseColor } from "./format";
 
 export type View = "boot" | "login" | "main";
-export type Page = "dashboard" | "course" | "settings";
+export type Page = "dashboard" | "course" | "search" | "settings";
+
+// A course file, with the course and the resource or folder it is in.
+export interface FileRef {
+  courseId: number;
+  moduleId: number;
+  file: CourseFile;
+}
 
 // A course file shown in Moosle's viewer; `view` is null while the file is
 // fetched, and stays null with `error` set if it couldn't be.
-export interface Viewing {
-  moduleId: number;
-  file: CourseFile;
+export interface Viewing extends FileRef {
   view: FileView | null;
   error: string | null;
 }
@@ -48,6 +53,11 @@ export class Store {
   busyFile = $state<string | null>(null);
   notice = $state<Notice | null>(null);
   viewing = $state<Viewing | null>(null);
+  searchQuery = $state("");
+  searchHits = $state<FileHit[]>([]);
+  searchError = $state<string | null>(null);
+  // Courses never opened or not fetched for a while are being fetched for the search.
+  searchUpdating = $state(false);
 
   get accounts(): Account[] {
     return this.session?.accounts ?? [];

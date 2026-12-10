@@ -24,6 +24,27 @@ fn course_folder(course: &Course) -> String {
     }
 }
 
+// Asks the site what is in a course, and caches the answer while the account
+// may keep data.
+pub(crate) async fn fetch_course<L: Lms + CourseSource>(
+    lms: &L,
+    accounts: &AccountService<L>,
+    cache: &dyn Cache,
+    (account, credentials): (&AccountId, &Credentials),
+    course_id: i64,
+) -> Result<CourseContents> {
+    let sections = lms.contents(credentials, course_id).await;
+    let contents = CourseContents {
+        course_id,
+        sections: expire_if_rejected(accounts, account, sections)?,
+        fetched_at: unix_now(),
+    };
+    if accounts.keeps(account)? {
+        cache.save_course_contents(account, &contents)?;
+    }
+    Ok(contents)
+}
+
 /// What is in each of the signed-in user's courses: the copy last fetched,
 /// and a fresh one from the site.
 ///
@@ -68,16 +89,14 @@ impl<L: Lms + CourseSource, C: DocumentConverter> ContentService<L, C> {
 
     pub async fn refresh(&self, course_id: i64) -> Result<CourseContents> {
         let (account, credentials) = self.course(course_id)?;
-        let sections = self.lms.contents(&credentials, course_id).await;
-        let contents = CourseContents {
+        fetch_course(
+            &*self.lms,
+            &self.accounts,
+            &*self.cache,
+            (&account, &credentials),
             course_id,
-            sections: expire_if_rejected(&self.accounts, &account, sections)?,
-            fetched_at: unix_now(),
-        };
-        if self.accounts.keeps(&account)? {
-            self.cache.save_course_contents(&account, &contents)?;
-        }
-        Ok(contents)
+        )
+        .await
     }
 
     // A copy of the file on this computer, fetched first if need be.

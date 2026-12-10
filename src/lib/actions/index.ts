@@ -13,6 +13,7 @@ import {
   type SyncStatus,
 } from "../../bindings";
 import { CourseActions } from "./courses";
+import { SearchActions } from "./search";
 import { courseKey } from "../format";
 import { handled, type Outcome } from "./outcome";
 import type { Page, Store } from "../store.svelte";
@@ -30,9 +31,11 @@ export interface LoginForm {
  */
 export class Actions {
   readonly courses: CourseActions;
+  readonly search: SearchActions;
 
   constructor(private readonly store: Store) {
     this.courses = new CourseActions(store);
+    this.search = new SearchActions(store);
   }
 
   async boot(): Promise<void> {
@@ -46,6 +49,7 @@ export class Actions {
   showPage(page: Page): void {
     this.courses.closeViewer();
     this.store.page = page;
+    if (page === "search") void this.search.refreshStale();
   }
 
   // Shows the change at once, and puts the old settings back if saving fails.
@@ -250,6 +254,7 @@ export class Actions {
       this.store.dashboardError = null;
       this.store.page = "dashboard";
       this.courses.close();
+      this.search.clear();
     }
     if (!session.signedIn) {
       this.store.view = "login";

@@ -41,7 +41,7 @@
           {#if section.summary}<p class="summary">{section.summary}</p>{/if}
           <div class="modules">
             {#each section.modules as module (module.id)}
-              <ModuleRow {module} />
+              <ModuleRow courseId={contents.courseId} {module} />
             {/each}
           </div>
         </section>

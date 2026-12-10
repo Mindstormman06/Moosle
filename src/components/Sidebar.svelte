@@ -7,11 +7,13 @@
   import AccountMenu from "./AccountMenu.svelte";
 
   const { store, actions } = useApp();
-  const pages: { page: Page; label: string; keys: string }[] = [
-    { page: "dashboard", label: "Dashboard", keys: "Ctrl+1" },
-    { page: "settings", label: "Settings", keys: "Ctrl+," },
-  ];
   const courses = $derived(store.dashboard?.features.courseContents ? store.dashboard.courses : []);
+  // Search finds course files, so it's offered only where the site lists them.
+  const pages = $derived<{ page: Page; label: string; keys: string }[]>([
+    { page: "dashboard", label: "Dashboard", keys: "Ctrl+1" },
+    ...(courses.length > 0 ? [{ page: "search" as const, label: "Search files", keys: "Ctrl+K" }] : []),
+    { page: "settings", label: "Settings", keys: "Ctrl+," },
+  ]);
 </script>
 
 <nav>

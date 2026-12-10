@@ -58,7 +58,7 @@ The groundwork every later milestone builds on.
   - PPTX and XLSX convert to PDF through LibreOffice when it's installed, otherwise get an "Open in app" button
 - [x] YouTube links play in a separate app window
 - [x] Download folder is configurable
-- [ ] Search files by name
+- [x] Search files by name
 - [ ] Notes for each course, kept in app storage, with export to Markdown
 
 ### Milestone 5: Submitting
