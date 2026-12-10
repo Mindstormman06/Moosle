@@ -1,6 +1,7 @@
 import { convertFileSrc } from "@tauri-apps/api/core";
 
 import { commands, type FileView, type MoosleError } from "../../bindings";
+import type { NoteActions } from "./notes";
 import { handled, type Outcome } from "./outcome";
 import type { FileRef, Store } from "../store.svelte";
 
@@ -12,11 +13,15 @@ export class CourseActions {
   // Counts requests to show a file, so an answer for one no longer wanted is dropped.
   private viewRequest = 0;
 
-  constructor(private readonly store: Store) {}
+  constructor(
+    private readonly store: Store,
+    private readonly notes: NoteActions,
+  ) {}
 
   async open(courseId: number): Promise<void> {
     this.closeViewer();
     this.store.page = "course";
+    void this.notes.show(courseId);
     if (this.store.courseId === courseId && this.store.contents) return;
     this.store.courseId = courseId;
     this.store.contents = null;
@@ -116,6 +121,7 @@ export class CourseActions {
   }
 
   close(): void {
+    this.notes.reset();
     this.store.viewing = null;
     this.store.courseId = null;
     this.store.contents = null;

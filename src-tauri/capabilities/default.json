@@ -29,11 +29,15 @@
     "allow-play-video",
     "allow-search-files",
     "allow-refresh-for-search",
+    "allow-course-note",
+    "allow-save-course-note",
+    "allow-export-course-notes",
     "allow-open-file-with-system",
     "allow-show-in-folder",
     "core:event:allow-listen",
     "core:event:allow-unlisten",
     "log:allow-log",
-    "dialog:allow-open"
+    "dialog:allow-open",
+    "dialog:allow-save"
   ]
 }

@@ -59,7 +59,7 @@ The groundwork every later milestone builds on.
 - [x] YouTube links play in a separate app window
 - [x] Download folder is configurable
 - [x] Search files by name
-- [ ] Notes for each course, kept in app storage, with export to Markdown
+- [x] Notes for each course, kept in app storage, with export to Markdown
 
 ### Milestone 5: Submitting
 

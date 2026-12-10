@@ -22,6 +22,9 @@
     } else if (mod && event.key.toLowerCase() === "k" && store.dashboard?.features.courseContents) {
       event.preventDefault();
       actions.showPage("search");
+    } else if (mod && event.shiftKey && event.key.toLowerCase() === "n" && store.page === "course") {
+      event.preventDefault();
+      actions.notes.toggle();
     } else if (mod && event.key === "1") {
       event.preventDefault();
       actions.showPage("dashboard");

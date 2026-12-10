@@ -4,6 +4,15 @@ import { courseKey, defaultCourseColor } from "./format";
 export type View = "boot" | "login" | "main";
 export type Page = "dashboard" | "course" | "search" | "settings";
 
+// The notes for the course shown: `saved` is false while an edit waits to be
+// saved, and `error` says why the last save failed.
+export interface CourseNote {
+  courseId: number;
+  text: string;
+  saved: boolean;
+  error: string | null;
+}
+
 // A course file, with the course and the resource or folder it is in.
 export interface FileRef {
   courseId: number;
@@ -53,6 +62,9 @@ export class Store {
   busyFile = $state<string | null>(null);
   notice = $state<Notice | null>(null);
   viewing = $state<Viewing | null>(null);
+  // The notes panel is open beside each course shown.
+  notesOpen = $state(false);
+  note = $state<CourseNote | null>(null);
   searchQuery = $state("");
   searchHits = $state<FileHit[]>([]);
   searchError = $state<string | null>(null);

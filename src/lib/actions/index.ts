@@ -13,6 +13,7 @@ import {
   type SyncStatus,
 } from "../../bindings";
 import { CourseActions } from "./courses";
+import { NoteActions } from "./notes";
 import { SearchActions } from "./search";
 import { courseKey } from "../format";
 import { handled, type Outcome } from "./outcome";
@@ -32,9 +33,11 @@ export interface LoginForm {
 export class Actions {
   readonly courses: CourseActions;
   readonly search: SearchActions;
+  readonly notes: NoteActions;
 
   constructor(private readonly store: Store) {
-    this.courses = new CourseActions(store);
+    this.notes = new NoteActions(store);
+    this.courses = new CourseActions(store, this.notes);
     this.search = new SearchActions(store);
   }
 
@@ -124,19 +127,24 @@ export class Actions {
     await commands.cancelBrowserLogin();
   }
 
+  // Each account change saves the notes being typed first, while they still belong to this account.
   async logout(): Promise<void> {
+    await this.notes.flush();
     await this.changeAccount(commands.logout());
   }
 
   async switchAccount(id: string): Promise<void> {
+    await this.notes.flush();
     await this.changeAccount(commands.switchAccount(id));
   }
 
   async removeAccount(id: string): Promise<void> {
+    await this.notes.flush();
     await this.changeAccount(commands.removeAccount(id));
   }
 
   addAccount(): void {
+    void this.notes.flush();
     this.store.addingAccount = true;
     this.store.loginError = null;
     this.store.loginNotice = null;

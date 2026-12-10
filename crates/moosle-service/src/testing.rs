@@ -12,6 +12,7 @@ use crate::clock::unix_now;
 use crate::{AccountData, AccountService, SyncService};
 
 mod files;
+mod notes;
 
 pub(crate) use crate::testing::files::FakeFiles;
 
@@ -120,6 +121,7 @@ pub(crate) struct FakeStore {
     accounts: Arc<Mutex<Accounts>>,
     tokens: Arc<Mutex<HashMap<AccountId, Token>>>,
     done: Arc<Mutex<HashMap<AccountId, BTreeSet<String>>>>,
+    notes: Arc<Mutex<HashMap<(AccountId, i64), String>>>,
 }
 
 impl DoneStore for FakeStore {
@@ -459,6 +461,7 @@ pub(crate) fn data(cache: Arc<FakeCache>, store: &FakeStore, files: Arc<FakeFile
         cache,
         done: Arc::new(store.clone()),
         files,
+        notes: Arc::new(store.clone()),
     }
 }
 

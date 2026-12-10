@@ -3,6 +3,7 @@ mod content_commands;
 mod dev;
 mod events;
 mod files;
+mod note_commands;
 mod notify;
 mod scheduler;
 mod sign_in;
@@ -19,9 +20,11 @@ use moosle_moodle::MoodleApi;
 use moosle_office::LibreOffice;
 use moosle_service::{
     AccountData, AccountService, AlertService, ContentService, LinkService, MarkService,
-    SearchService, SettingsService, SyncService, TaskService,
+    NoteService, SearchService, SettingsService, SyncService, TaskService,
 };
-use moosle_storage::{LocalAccountStore, LocalDoneStore, LocalFileStore, LocalSettingsStore};
+use moosle_storage::{
+    LocalAccountStore, LocalDoneStore, LocalFileStore, LocalNoteStore, LocalSettingsStore,
+};
 use tauri::Manager;
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_specta::{collect_commands, collect_events, ErrorHandlingMode};
@@ -40,6 +43,7 @@ type Tasks = TaskService<MoodleApi>;
 type Alerts = AlertService<MoodleApi>;
 type Contents = ContentService<MoodleApi, LibreOffice>;
 type Search = SearchService<MoodleApi>;
+type Notes = NoteService<MoodleApi>;
 
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
@@ -117,12 +121,13 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let data = AccountData {
         cache: cache.clone(),
         done: done.clone(),
-        files: files.clone(),
+        files,
+        notes: Arc::new(LocalNoteStore::new(&config_dir)),
     };
     let accounts: Accounts = Arc::new(AccountService::new(
         lms.clone(),
         Box::new(LocalAccountStore::new(&config_dir)),
-        data,
+        data.clone(),
         default_site()?,
     ));
     app.manage(AlertService::new(
@@ -130,7 +135,7 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         accounts.clone(),
         cache.clone(),
     ));
-    manage_content(app, (&lms, &accounts, &cache), files, &local_dir);
+    manage_content(app, (&lms, &accounts, &cache), &data, &local_dir);
     app.manage(LinkService::new(
         lms.clone(),
         accounts.clone(),
@@ -156,24 +161,29 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-// The services for what is in each course: its contents, files and search.
+// The services for what is in each course: its contents, files, search and notes.
 fn manage_content(
     app: &tauri::App,
     (lms, accounts, cache): (&Arc<MoodleApi>, &Accounts, &Arc<dyn Cache>),
-    files: Arc<dyn FileStore>,
+    data: &AccountData,
     local_dir: &std::path::Path,
 ) {
     app.manage(ContentService::new(
         lms.clone(),
         accounts.clone(),
         cache.clone(),
-        files,
+        data.files.clone(),
         Arc::new(LibreOffice::new(local_dir)),
     ));
     app.manage(SearchService::new(
         lms.clone(),
         accounts.clone(),
         cache.clone(),
+    ));
+    app.manage(NoteService::new(
+        accounts.clone(),
+        cache.clone(),
+        data.notes.clone(),
     ));
 }
 
@@ -206,6 +216,9 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             content_commands::show_in_folder,
             content_commands::search_files,
             content_commands::refresh_for_search,
+            note_commands::course_note,
+            note_commands::save_course_note,
+            note_commands::export_course_notes,
             video::play_video,
         ])
         .events(collect_events![

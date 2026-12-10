@@ -24,6 +24,9 @@ const COMMANDS: &[&str] = &[
     "play_video",
     "search_files",
     "refresh_for_search",
+    "course_note",
+    "save_course_note",
+    "export_course_notes",
     "open_file_with_system",
     "show_in_folder",
 ];

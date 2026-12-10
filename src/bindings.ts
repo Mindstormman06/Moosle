@@ -33,6 +33,9 @@ export const commands = {
 	showInFolder: (path: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("show_in_folder", { path }, options)),
 	searchFiles: (query: string, options?: InvokeOptions) => typedError<FileHit[], MoosleError>(__TAURI_INVOKE("search_files", { query }, options)),
 	refreshForSearch: (options?: InvokeOptions) => typedError<boolean, MoosleError>(__TAURI_INVOKE("refresh_for_search", undefined, options)),
+	courseNote: (courseId: number, options?: InvokeOptions) => typedError<string, MoosleError>(__TAURI_INVOKE("course_note", { courseId }, options)),
+	saveCourseNote: (courseId: number, text: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("save_course_note", { courseId, text }, options)),
+	exportCourseNotes: (courseId: number, path: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("export_course_notes", { courseId, path }, options)),
 	playVideo: (id: string, title: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("play_video", { id, title }, options)),
 };
 

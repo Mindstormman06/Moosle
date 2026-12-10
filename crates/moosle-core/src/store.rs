@@ -70,6 +70,20 @@ pub trait DoneStore: Send + Sync {
     fn forget(&self, account: &AccountId) -> Result<()>;
 }
 
+/// The notes the user writes for each course, for each account. Like done
+/// marks, they exist nowhere else, so they outlive signing out and go only
+/// when the account is removed.
+///
+/// A course with no notes reads as empty text, and saving empty text deletes
+/// its notes.
+pub trait NoteStore: Send + Sync {
+    fn note(&self, account: &AccountId, course_id: i64) -> Result<String>;
+
+    fn set_note(&self, account: &AccountId, course_id: i64, text: &str) -> Result<()>;
+
+    fn forget(&self, account: &AccountId) -> Result<()>;
+}
+
 /// The course files Moosle keeps on this computer for each account: a copy
 /// of each file opened, so it opens again at once and offline.
 ///
