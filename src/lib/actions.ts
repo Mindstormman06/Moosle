@@ -7,6 +7,7 @@ import {
   type MoosleError,
   type SessionInfo,
   type Settings,
+  type SiteCheck,
   type SyncStatus,
 } from "../bindings";
 import { courseKey } from "./format";
@@ -60,6 +61,21 @@ export class Actions {
     await this.updateSettings({ courseColors: Object.fromEntries([...others, [key, color]]) });
   }
 
+  // The site's own address and how it signs in, or null with the reason in the store.
+  async checkSite(address: string): Promise<SiteCheck | null> {
+    this.store.signingIn = true;
+    this.store.loginError = null;
+    const result = await this.handled(commands.checkSite(address));
+    this.store.signingIn = false;
+    if (result.status === "ok") return result.data;
+    this.store.loginError = result.error.message;
+    return null;
+  }
+
+  clearLoginError(): void {
+    this.store.loginError = null;
+  }
+
   async login(form: LoginForm): Promise<void> {
     this.store.signingIn = true;
     this.store.loginError = null;
@@ -84,6 +100,7 @@ export class Actions {
   addAccount(): void {
     this.store.addingAccount = true;
     this.store.loginError = null;
+    this.store.loginNotice = null;
     this.store.view = "login";
   }
 
@@ -102,7 +119,7 @@ export class Actions {
     if (result.status === "error") this.store.dashboardError = result.error.message;
   }
 
-  // Runs a command that returns the new account state, and shows `notice` on the login screen if it lands there.
+  // Runs a command that returns the new account state, and shows `notice` on the sign-in screen if it lands there.
   private async changeAccount(call: Promise<Outcome<SessionInfo>>, notice: string | null = null): Promise<void> {
     const result = await this.handled(call);
     if (result.status === "error") {
@@ -110,7 +127,8 @@ export class Actions {
       this.store.view = "login";
       return;
     }
-    this.store.loginError = notice;
+    this.store.loginError = null;
+    this.store.loginNotice = notice;
     this.enter(result.data);
   }
 
@@ -148,6 +166,7 @@ export class Actions {
       return;
     }
     this.store.loginError = null;
+    this.store.loginNotice = null;
     this.store.view = "main";
     void this.showCached().then(() => this.refresh());
   }

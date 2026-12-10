@@ -11,6 +11,8 @@ moosle-core.workspace = true
 reqwest.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+log.workspace = true
+url.workspace = true
 
 [lints]
 workspace = true

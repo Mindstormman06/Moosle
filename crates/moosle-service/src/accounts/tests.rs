@@ -86,3 +86,11 @@ fn removing_an_account_moves_to_the_next() {
     assert!(info.signed_in);
     assert!(!store.has_token("t"));
 }
+
+#[test]
+fn checking_a_site_reads_what_the_user_typed() {
+    let (service, _, _) = accounts();
+    let site = block_on(service.check_site(" school.edu/moodle/ ")).unwrap();
+    assert_eq!(site.site_url, "https://school.edu/moodle");
+    assert!(block_on(service.check_site("   ")).is_err());
+}

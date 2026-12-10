@@ -5,6 +5,7 @@
   "windows": ["main"],
   "permissions": [
     "allow-start",
+    "allow-check-site",
     "allow-login",
     "allow-logout",
     "allow-switch-account",

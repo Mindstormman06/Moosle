@@ -2,7 +2,7 @@ use std::sync::{Arc, Mutex};
 
 use moosle_core::{
     Account, AccountId, AccountStore, Accounts, Cache, Credentials, Error, Lms, Result,
-    SessionInfo, SiteUrl,
+    SessionInfo, SiteCheck, SiteUrl,
 };
 
 use crate::lock::lock;
@@ -48,6 +48,10 @@ impl<L: Lms> AccountService<L> {
 
     pub fn start(&self) -> Result<SessionInfo> {
         self.enter_active(self.store.load()?)
+    }
+
+    pub async fn check_site(&self, address: &str) -> Result<SiteCheck> {
+        self.lms.check_site(&SiteUrl::parse(address)?).await
     }
 
     pub async fn login(

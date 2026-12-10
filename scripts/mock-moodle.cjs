@@ -1,6 +1,10 @@
 // Minimal fake Moodle for offline UI development. Accepts any username with
 // password "test". Run:  npm run mock   then start the app with
 //   $env:MOOSLE_SITE="http://localhost:8765"; npm run tauri dev
+//
+// The first part of the path picks how the site behaves, so one server acts
+// as several sites: http://localhost:8765 signs in with a password,
+// /noapp doesn't allow apps, and /down is down for maintenance.
 const http = require('node:http');
 
 const PORT = Number(process.env.PORT || 8765);
@@ -47,13 +51,36 @@ const functions = {
   },
 };
 
+const MODES = ['noapp', 'down'];
+
+function publicConfig(root, mode) {
+  return {
+    wwwroot: root, httpswwwroot: root, sitename: mode ? `Mock Moodle (${mode})` : 'Mock Moodle',
+    enablewebservices: 1, enablemobilewebservice: mode === 'noapp' ? 0 : 1,
+    maintenanceenabled: mode === 'down' ? 1 : 0,
+    maintenancemessage: '<p>Back <b>soon</b> &amp; better.</p>',
+    typeoflogin: 1, forgottenpasswordurl: '', identityproviders: [],
+  };
+}
+
 http.createServer((req, res) => {
   let body = '';
   req.on('data', (c) => (body += c));
   req.on('end', () => {
     const p = new URLSearchParams(body);
     const send = (obj) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(obj)); };
-    const url = req.url.split('?')[0];
+    const [first, ...rest] = req.url.split('?')[0].split('/').filter(Boolean);
+    const mode = MODES.includes(first) ? first : null;
+    const url = '/' + (mode ? rest : [first, ...rest]).filter(Boolean).join('/');
+    const root = `http://${req.headers.host}${mode ? '/' + mode : ''}`;
+
+    if (url === '/lib/ajax/service-nologin.php') {
+      const [call] = JSON.parse(body || '[]');
+      if (call?.methodname !== 'tool_mobile_get_public_config') {
+        return send([{ error: true, exception: { message: `Unknown function ${call?.methodname}`, errorcode: 'invalidrecord' } }]);
+      }
+      return send([{ error: false, data: publicConfig(root, mode) }]);
+    }
 
     if (url === '/login/token.php') {
       return p.get('password') === 'test'

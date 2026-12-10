@@ -14,6 +14,7 @@ export class Store {
   session = $state<SessionInfo | null>(null);
   addingAccount = $state(false);
   loginError = $state<string | null>(null);
+  loginNotice = $state<string | null>(null);
   signingIn = $state(false);
   dashboard = $state<Dashboard | null>(null);
   dashboardError = $state<string | null>(null);

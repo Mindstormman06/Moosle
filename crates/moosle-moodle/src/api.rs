@@ -1,8 +1,8 @@
 use std::time::Duration;
 
-use moosle_core::{Credentials, Error, Result};
+use moosle_core::{Credentials, Error, Result, SiteUrl};
 use serde::de::DeserializeOwned;
-use serde_json::Value;
+use serde_json::{json, Value};
 
 use crate::fault::Fault;
 
@@ -63,27 +63,56 @@ impl MoodleApi {
         })
     }
 
+    pub(crate) async fn public_call<T: DeserializeOwned>(
+        &self,
+        site: &SiteUrl,
+        function: &str,
+    ) -> Result<T> {
+        let url = site.endpoint(&format!("lib/ajax/service-nologin.php?info={function}"));
+        let body = json!([{ "index": 0, "methodname": function, "args": {} }]);
+        let value = self.send(&url, self.http.post(&url).json(&body)).await?;
+        let reply = match value {
+            Value::Array(mut replies) if !replies.is_empty() => replies.swap_remove(0),
+            _ => return Err(not_moodle(&url)),
+        };
+        if reply["error"].as_bool() == Some(true) {
+            let message = reply["exception"]["message"]
+                .as_str()
+                .unwrap_or("Moodle returned an error.");
+            return Err(Error::Remote(message.to_string()));
+        }
+        serde_json::from_value(reply["data"].clone()).map_err(|e| {
+            Error::BadResponse(format!("Moodle sent unexpected data for {function}: {e}"))
+        })
+    }
+
     async fn post(&self, url: &str, form: &[(&str, &str)]) -> Result<Value> {
-        let response = self
-            .http
-            .post(url)
-            .form(form)
-            .send()
-            .await
-            .map_err(|e| network_error(url, &e))?;
+        self.send(url, self.http.post(url).form(form)).await
+    }
+
+    async fn send(&self, url: &str, request: reqwest::RequestBuilder) -> Result<Value> {
+        let response = request.send().await.map_err(|e| network_error(url, &e))?;
         let status = response.status();
         let body = response.text().await.map_err(|e| network_error(url, &e))?;
         let value: Value = serde_json::from_str(&body).map_err(|_| {
-            Error::BadResponse(format!(
-                "Unexpected response from server (HTTP {}). Is this a Moodle site?",
-                status.as_u16()
-            ))
+            log::debug!("{url} answered HTTP {} with no JSON", status.as_u16());
+            not_moodle(url)
         })?;
         match Fault::from_response(&value) {
             Some(fault) => Err(fault.into_error()),
             None => Ok(value),
         }
     }
+}
+
+fn not_moodle(url: &str) -> Error {
+    let host = url::Url::parse(url)
+        .ok()
+        .and_then(|u| u.host_str().map(String::from))
+        .unwrap_or_else(|| url.to_string());
+    Error::BadResponse(format!(
+        "{host} didn't answer like a Moodle site. Check the address."
+    ))
 }
 
 fn network_error(url: &str, error: &reqwest::Error) -> Error {

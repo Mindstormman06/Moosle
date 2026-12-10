@@ -1,4 +1,4 @@
-use moosle_core::{AccountId, Dashboard, Error, ExternalLink, SessionInfo, Settings};
+use moosle_core::{AccountId, Dashboard, Error, ExternalLink, SessionInfo, Settings, SiteCheck};
 use moosle_service::SettingsService;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
@@ -12,6 +12,14 @@ pub(crate) fn start(
     accounts: State<'_, Accounts>,
 ) -> Result<SessionInfo, Error> {
     session_changed(&handle, accounts.start())
+}
+
+#[tauri::command]
+pub(crate) async fn check_site(
+    accounts: State<'_, Accounts>,
+    address: String,
+) -> Result<SiteCheck, Error> {
+    accounts.check_site(&address).await
 }
 
 #[tauri::command]

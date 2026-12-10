@@ -3,7 +3,7 @@ use std::sync::{Arc, Mutex};
 
 use moosle_core::{
     AccountId, AccountStore, Accounts, Assignment, Cache, Course, Credentials, Dashboard, Error,
-    Lms, Result, SiteUrl, Submission, SubmissionStatus, Token, User,
+    Lms, LoginMethod, Result, SiteCheck, SiteUrl, Submission, SubmissionStatus, Token, User,
 };
 
 use crate::clock::unix_now;
@@ -67,6 +67,16 @@ impl FakeLms {
 }
 
 impl Lms for FakeLms {
+    async fn check_site(&self, site: &SiteUrl) -> Result<SiteCheck> {
+        Ok(SiteCheck {
+            site_url: site.to_string(),
+            name: "Site".into(),
+            login: LoginMethod::Password,
+            providers: Vec::new(),
+            forgotten_password_url: None,
+        })
+    }
+
     async fn login(&self, _site: &SiteUrl, _username: &str, password: &str) -> Result<Token> {
         match password {
             "pw" => Ok(Token::new("good")),

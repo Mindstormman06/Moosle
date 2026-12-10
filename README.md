@@ -6,6 +6,7 @@ A desktop app for any Moodle site, built with [Tauri 2](https://v2.tauri.app/): 
 
 Moosle uses the **Moodle Mobile web service**, the REST API that the official Moodle app uses, so it doesn't scrape any pages. It works on any Moodle site where an admin has turned on "Enable web services for mobile devices". portal.itas.ca has it on.
 
+- Before signing in: `POST /lib/ajax/service-nologin.php` calls `tool_mobile_get_public_config`, which any visitor may call. It gives the site's real address and name, whether it lets apps in, whether it is down for maintenance, and how its users sign in.
 - Login: `POST /login/token.php` (service `moodle_mobile_app`) returns a token. The password is never stored.
 - The token is saved in the OS credential store when "Keep me signed in" is ticked. The list of accounts (site, username and names, never the token) is `accounts.json`, and the settings are `settings.json`, both in the app's config folder.
 - What was last synced for each account is kept in `cache.sqlite3` in the app's local data folder, so the app opens instantly and works offline. Signing out or removing an account deletes its cached data.
@@ -41,6 +42,8 @@ To work on the UI offline against a fake Moodle (any username, password `test`),
 ```powershell
 npm run mock
 ```
+
+The first part of the path picks how the fake site behaves: `http://localhost:8765/noapp` doesn't allow apps, and `/down` is down for maintenance.
 
 Then, in another terminal, start the app pointed at it. The `MOOSLE_SITE` override exists only in debug builds.
 

@@ -82,6 +82,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
     tauri_specta::Builder::<tauri::Wry>::new()
         .commands(collect_commands![
             commands::start,
+            commands::check_site,
             commands::login,
             commands::logout,
             commands::switch_account,

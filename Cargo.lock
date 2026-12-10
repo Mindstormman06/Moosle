@@ -2426,10 +2426,12 @@ dependencies = [
 name = "moosle-moodle"
 version = "0.1.0"
 dependencies = [
+ "log",
  "moosle-core",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
+ "url",
 ]
 
 [[package]]

@@ -31,6 +31,8 @@ pub enum Error {
     Platform(String),
     #[error("{0}")]
     InvalidInput(String),
+    #[error("{0}")]
+    Unavailable(String),
 }
 
 pub type Result<T> = std::result::Result<T, Error>;

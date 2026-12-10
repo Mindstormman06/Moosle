@@ -1,5 +1,6 @@
 const COMMANDS: &[&str] = &[
     "start",
+    "check_site",
     "login",
     "logout",
     "switch_account",

@@ -8,6 +8,7 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 /** Commands */
 export const commands = {
 	start: (options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("start", undefined, options)),
+	checkSite: (address: string, options?: InvokeOptions) => typedError<SiteCheck, MoosleError>(__TAURI_INVOKE("check_site", { address }, options)),
 	login: (siteUrl: string, username: string, password: string, remember: boolean, options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("login", { siteUrl, username, password, remember }, options)),
 	logout: (options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("logout", undefined, options)),
 	switchAccount: (id: AccountId, options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("switch_account", { id }, options)),
@@ -142,13 +143,32 @@ export type DashboardChanged = {
 export type Density = "comfortable" | "compact";
 
 /**
+ *  Another service a site lets its users sign in with, such as Microsoft or
+ *  Google, offered alongside the password.
+ * 
+ *  `id` is opaque: it is passed back to the [`crate::Lms`] to start that sign-in.
+ */
+export type IdentityProvider = {
+	id: string,
+	name: string,
+};
+
+/**
+ *  How a site wants its users to sign in.
+ * 
+ *  `Password` is a username and password typed into Moosle. `Browser` is the
+ *  site's own sign-in page, which is how single sign-on works.
+ */
+export type LoginMethod = "password" | "browser";
+
+/**
  *  An error the user can be shown, grouped by what they can do about it.
  * 
  *  Each variant carries a message written for the user. It crosses the IPC
  *  boundary as `{ kind, message }`, and the frontend branches on `kind`
  *  (for example, `sessionExpired` sends the user back to the login screen).
  */
-export type MoosleError = { kind: "invalidSite"; message: string } | { kind: "invalidLogin"; message: string } | { kind: "sessionExpired"; message: string } | { kind: "network"; message: string } | { kind: "badResponse"; message: string } | { kind: "remote"; message: string } | { kind: "storage"; message: string } | { kind: "platform"; message: string } | { kind: "invalidInput"; message: string };
+export type MoosleError = { kind: "invalidSite"; message: string } | { kind: "invalidLogin"; message: string } | { kind: "sessionExpired"; message: string } | { kind: "network"; message: string } | { kind: "badResponse"; message: string } | { kind: "remote"; message: string } | { kind: "storage"; message: string } | { kind: "platform"; message: string } | { kind: "invalidInput"; message: string } | { kind: "unavailable"; message: string };
 
 /**
  *  The account state the frontend starts from and returns to after every
@@ -182,6 +202,21 @@ export type Settings = {
 	syncIntervalMinutes: number,
 	launchAtLogin: boolean,
 	closeToTray: boolean,
+};
+
+/**
+ *  What a site says about itself before anyone signs in: its real address,
+ *  its name, and how its users sign in.
+ * 
+ *  `site_url` is the site's own address, which can differ from what the user
+ *  typed, and every sign-in uses it.
+ */
+export type SiteCheck = {
+	siteUrl: string,
+	name: string,
+	login: LoginMethod,
+	providers: IdentityProvider[],
+	forgottenPasswordUrl?: string | null,
 };
 
 /**

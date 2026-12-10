@@ -1,11 +1,20 @@
 use moosle_core::{
-    Assignment, Course, Credentials, Error, Lms, Result, SiteUrl, Submission, Token, User,
+    Assignment, Course, Credentials, Error, Lms, Result, SiteCheck, SiteUrl, Submission, Token,
+    User,
 };
 
 use crate::api::MoodleApi;
+use crate::public_config::PublicConfig;
 use crate::wire::{AssignmentList, CourseList, SiteInfo, SubmissionReply, TokenReply};
 
 impl Lms for MoodleApi {
+    async fn check_site(&self, site: &SiteUrl) -> Result<SiteCheck> {
+        let config: PublicConfig = self
+            .public_call(site, "tool_mobile_get_public_config")
+            .await?;
+        config.into_check()
+    }
+
     async fn login(&self, site: &SiteUrl, username: &str, password: &str) -> Result<Token> {
         let value = self
             .request_token(&site.endpoint("login/token.php"), username, password)
