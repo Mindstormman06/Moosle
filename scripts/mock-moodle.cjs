@@ -47,13 +47,17 @@ const activities = [
   { id: 903, module: 'lesson', kind: 'Lesson', cmid: 603, course: 14, name: 'Lesson: IAM basics', due: now + 6 * day + 3600, action: 'Start lesson' },
 ];
 
+// Completion tracking: the quiz is marked complete by hand; nothing else is tracked.
+const completion = { 601: { tracking: 1, state: 0 } };
+
 function timelineEvents(from) {
   const courseOf = (id) => { const c = courses.find((x) => x.id === id); return { id: c.id, fullname: c.fullname, shortname: c.shortname }; };
   const fromAssignments = assignments.filter((a) => a.status !== 'submitted').map((a) => ({
     id: 800 + a.id, name: `${a.name} is due`, activityname: a.name, activitystr: 'Assignment', modulename: 'assign', instance: a.id,
     timesort: a.duedate, course: courseOf(a.course), action: { name: 'Add submission', actionable: true }, url: `http://localhost:${PORT}/mod/assign/view.php?id=${a.cmid}`,
   }));
-  const others = activities.map((a) => ({
+  // Like Moodle, the timeline leaves out activities already complete.
+  const others = activities.filter((a) => !completion[a.cmid]?.state).map((a) => ({
     id: a.id, name: `${a.name} closes`, activityname: a.name, activitystr: a.kind, modulename: a.module, instance: a.id,
     timesort: a.due, course: courseOf(a.course), action: { name: a.action, actionable: true }, url: `http://localhost:${PORT}/mod/${a.module}/view.php?id=${a.cmid}`,
   }));
@@ -88,6 +92,17 @@ const functions = {
     const start = after ? events.findIndex((e) => e.id === after) + 1 : 0;
     const page = events.slice(start, start + Number(p.get('limitnum') || 20));
     return { events: page, firstid: page[0]?.id ?? 0, lastid: page.at(-1)?.id ?? 0 };
+  },
+  core_completion_get_activities_completion_status: (p) => ({
+    statuses: activities.filter((a) => a.course === Number(p.get('courseid')))
+      .map((a) => ({ cmid: a.cmid, modname: a.module, instance: a.id, state: completion[a.cmid]?.state ?? 0, timecompleted: 0, tracking: completion[a.cmid]?.tracking ?? 0 })),
+    warnings: [],
+  }),
+  core_completion_update_activity_completion_status_manually: (p) => {
+    const c = completion[Number(p.get('cmid'))];
+    if (!c || c.tracking !== 1) return { exception: 'moodle_exception', errorcode: 'cannotmanualctrack', message: 'Activity does not have manual tracking' };
+    c.state = p.get('completed') === '1' ? 1 : 0;
+    return { status: true, warnings: [] };
   },
   mod_assign_get_submission_status: (p) => {
     const a = assignments.find((x) => String(x.id) === p.get('assignid'));

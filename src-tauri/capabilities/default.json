@@ -16,6 +16,7 @@
     "allow-sync-now",
     "allow-open-external",
     "allow-open-on-site",
+    "allow-mark-done",
     "allow-settings",
     "allow-save-settings",
     "core:event:allow-listen",

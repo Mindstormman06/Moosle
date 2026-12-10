@@ -11,6 +11,7 @@ const COMMANDS: &[&str] = &[
     "sync_now",
     "open_external",
     "open_on_site",
+    "mark_done",
     "settings",
     "save_settings",
 ];

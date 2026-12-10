@@ -1,10 +1,10 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::{Arc, Mutex};
 
 use moosle_core::{
-    AccountId, AccountStore, Accounts, Assignment, BrowserLogin, Cache, Course, Credentials,
-    Dashboard, Deadline, Error, Features, Lms, LoginMethod, Result, SiteCheck, SiteUrl, Submission,
-    SubmissionStatus, SyncEvents, SyncStatus, Token, User,
+    AccountId, AccountStore, Accounts, ActivityCompletion, Assignment, BrowserLogin, Cache, Course,
+    Credentials, Dashboard, Deadline, DoneStore, Error, Features, Lms, LoginMethod, Marking,
+    Result, SiteCheck, SiteUrl, Submission, SubmissionStatus, SyncEvents, SyncStatus, Token, User,
 };
 
 use crate::clock::unix_now;
@@ -39,13 +39,15 @@ impl Cache for FakeCache {
 /// `while_fetching` runs once, part-way through loading the courses, to stand
 /// for something the user does while a sync is under way. The site offers
 /// every feature until a test changes `features`, and is down for
-/// maintenance while `down` is set.
+/// maintenance while `down` is set. Activities have no completion tracking
+/// unless a test puts them in `completion`.
 pub(crate) struct FakeLms {
     pub expired: Mutex<bool>,
     pub while_fetching: Mutex<Option<Box<dyn FnOnce() + Send>>>,
     pub features: Mutex<Features>,
     pub images: Mutex<u32>,
     pub down: Mutex<bool>,
+    pub completion: Mutex<HashMap<i64, ActivityCompletion>>,
 }
 
 impl Default for FakeLms {
@@ -56,6 +58,7 @@ impl Default for FakeLms {
             features: Mutex::new(Features::all()),
             images: Mutex::new(0),
             down: Mutex::new(false),
+            completion: Mutex::new(HashMap::new()),
         }
     }
 }
@@ -65,6 +68,35 @@ impl Default for FakeLms {
 pub(crate) struct FakeStore {
     accounts: Arc<Mutex<Accounts>>,
     tokens: Arc<Mutex<HashMap<AccountId, Token>>>,
+    done: Arc<Mutex<HashMap<AccountId, BTreeSet<String>>>>,
+}
+
+impl DoneStore for FakeStore {
+    fn done(&self, account: &AccountId) -> Result<BTreeSet<String>> {
+        Ok(self
+            .done
+            .lock()
+            .unwrap()
+            .get(account)
+            .cloned()
+            .unwrap_or_default())
+    }
+
+    fn set_done(&self, account: &AccountId, key: &str, done: bool) -> Result<()> {
+        let mut all = self.done.lock().unwrap();
+        let keys = all.entry(account.clone()).or_default();
+        if done {
+            keys.insert(key.to_string());
+        } else {
+            keys.remove(key);
+        }
+        Ok(())
+    }
+
+    fn forget(&self, account: &AccountId) -> Result<()> {
+        self.done.lock().unwrap().remove(account);
+        Ok(())
+    }
 }
 
 impl FakeStore {
@@ -184,6 +216,7 @@ impl Lms for FakeLms {
             url: String::new(),
             action: Some("Attempt quiz now".into()),
             submission: None,
+            marking: Marking::Local,
             done: false,
             overdue: false,
         };
@@ -199,6 +232,32 @@ impl Lms for FakeLms {
     async fn autologin(&self, credentials: &Credentials, url: &str) -> Result<String> {
         self.check(credentials)?;
         Ok(format!("{url}#signed-in"))
+    }
+
+    async fn completion(
+        &self,
+        credentials: &Credentials,
+        _course_id: i64,
+        _user_id: i64,
+    ) -> Result<Vec<ActivityCompletion>> {
+        self.check(credentials)?;
+        Ok(self.completion.lock().unwrap().values().copied().collect())
+    }
+
+    async fn set_completion(
+        &self,
+        credentials: &Credentials,
+        cmid: i64,
+        complete: bool,
+    ) -> Result<()> {
+        self.check(credentials)?;
+        match self.completion.lock().unwrap().get_mut(&cmid) {
+            Some(c) if c.manual => {
+                c.complete = complete;
+                Ok(())
+            }
+            _ => Err(Error::Remote("Not manual".into())),
+        }
     }
 
     async fn submission(
@@ -269,13 +328,15 @@ pub(crate) fn services() -> Services {
     let store = FakeStore::default();
     let cache = Arc::new(FakeCache::default());
     let site = SiteUrl::parse("portal.itas.ca").unwrap();
+    let done: Arc<dyn DoneStore> = Arc::new(store.clone());
     let accounts = Arc::new(AccountService::new(
         lms.clone(),
         Box::new(store.clone()),
         cache.clone(),
+        done.clone(),
         site,
     ));
-    let sync = SyncService::new(lms.clone(), accounts.clone(), cache.clone());
+    let sync = SyncService::new(lms.clone(), accounts.clone(), cache.clone(), done);
     (accounts, sync, cache, lms, store)
 }
 

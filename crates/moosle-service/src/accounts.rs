@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex};
 
 use moosle_core::{
-    Account, AccountId, AccountStore, Accounts, BrowserLogin, Cache, Credentials, Error, Lms,
-    Result, SessionInfo, SiteCheck, SiteUrl, Token,
+    Account, AccountId, AccountStore, Accounts, BrowserLogin, Cache, Credentials, DoneStore, Error,
+    Lms, Result, SessionInfo, SiteCheck, SiteUrl, Token,
 };
 
 use crate::lock::lock;
@@ -27,12 +27,14 @@ struct Pending {
 /// trusts a stored token without calling the LMS, so it works offline; when
 /// the LMS later rejects it, [`AccountService::expire`] drops the credentials
 /// and forgets the token, and the user is asked to sign in again. Signing out
-/// or removing an account also deletes its cached data. One sign-in on a
+/// or removing an account also deletes its cached data; removing it also
+/// deletes what was marked done in Moosle. One sign-in on a
 /// site's web page may be under way at a time; starting another replaces it.
 pub struct AccountService<L> {
     lms: Arc<L>,
     store: Box<dyn AccountStore>,
     cache: Arc<dyn Cache>,
+    done: Arc<dyn DoneStore>,
     default_site: SiteUrl,
     signed_in: Mutex<Option<SignedIn>>,
     pending: Mutex<Option<Pending>>,
@@ -43,12 +45,14 @@ impl<L: Lms> AccountService<L> {
         lms: Arc<L>,
         store: Box<dyn AccountStore>,
         cache: Arc<dyn Cache>,
+        done: Arc<dyn DoneStore>,
         default_site: SiteUrl,
     ) -> Self {
         Self {
             lms,
             store,
             cache,
+            done,
             default_site,
             signed_in: Mutex::new(None),
             pending: Mutex::new(None),
@@ -167,6 +171,7 @@ impl<L: Lms> AccountService<L> {
         accounts.remove(id);
         self.store.save(&accounts)?;
         self.cache.forget(id)?;
+        self.done.forget(id)?;
         self.enter_active(accounts)
     }
 

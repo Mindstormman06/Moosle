@@ -1,6 +1,6 @@
 use moosle_core::{
-    Assignment, BrowserLogin, Course, Credentials, Deadline, Error, Lms, Result, SiteCheck,
-    SiteUrl, Submission, Token, User,
+    ActivityCompletion, Assignment, BrowserLogin, Course, Credentials, Deadline, Error, Lms,
+    Result, SiteCheck, SiteUrl, Submission, Token, User,
 };
 
 use crate::api::MoodleApi;
@@ -8,7 +8,8 @@ use crate::browser;
 use crate::public_config::PublicConfig;
 use crate::timeline::TimelinePage;
 use crate::wire::{
-    AssignmentList, AutologinKey, CourseList, SiteInfo, SubmissionReply, TokenReply,
+    AssignmentList, AutologinKey, CompletionList, CourseList, SiteInfo, StatusReply,
+    SubmissionReply, TokenReply,
 };
 
 impl Lms for MoodleApi {
@@ -154,6 +155,53 @@ impl Lms for MoodleApi {
             .append_pair("key", &reply.key)
             .append_pair("urltogo", url);
         Ok(link.into())
+    }
+
+    async fn completion(
+        &self,
+        credentials: &Credentials,
+        course_id: i64,
+        user_id: i64,
+    ) -> Result<Vec<ActivityCompletion>> {
+        let list: CompletionList = self
+            .call(
+                credentials,
+                "core_completion_get_activities_completion_status",
+                &[
+                    param("courseid", &course_id.to_string()),
+                    param("userid", &user_id.to_string()),
+                ],
+            )
+            .await?;
+        Ok(list
+            .statuses
+            .into_iter()
+            .filter_map(|s| s.into_completion())
+            .collect())
+    }
+
+    async fn set_completion(
+        &self,
+        credentials: &Credentials,
+        cmid: i64,
+        complete: bool,
+    ) -> Result<()> {
+        let reply: StatusReply = self
+            .call(
+                credentials,
+                "core_completion_update_activity_completion_status_manually",
+                &[
+                    param("cmid", &cmid.to_string()),
+                    param("completed", if complete { "1" } else { "0" }),
+                ],
+            )
+            .await?;
+        if !reply.status {
+            return Err(Error::Remote(
+                "The site didn't change the activity's completion.".into(),
+            ));
+        }
+        Ok(())
     }
 
     async fn submission(

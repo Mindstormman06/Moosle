@@ -2,7 +2,7 @@ use std::future::Future;
 
 use crate::assignment::{Assignment, Submission};
 use crate::course::Course;
-use crate::deadline::Deadline;
+use crate::deadline::{ActivityCompletion, Deadline};
 use crate::error::Result;
 use crate::site::SiteUrl;
 use crate::site_check::{BrowserLogin, SiteCheck};
@@ -68,6 +68,22 @@ pub trait Lms: Send + Sync {
         credentials: &Credentials,
         url: &str,
     ) -> impl Future<Output = Result<String>> + Send;
+
+    // Completion tracking for the user's activities in one course.
+    fn completion(
+        &self,
+        credentials: &Credentials,
+        course_id: i64,
+        user_id: i64,
+    ) -> impl Future<Output = Result<Vec<ActivityCompletion>>> + Send;
+
+    // Marks an activity with manual completion complete, or not.
+    fn set_completion(
+        &self,
+        credentials: &Credentials,
+        cmid: i64,
+        complete: bool,
+    ) -> impl Future<Output = Result<()>> + Send;
 
     fn submission(
         &self,

@@ -1,4 +1,4 @@
-<!-- @component One deadline: its course colour, name, kind, due date, and a badge for where it stands. Opens in the browser on click. -->
+<!-- @component One deadline: a box to mark it done, its course colour, name, kind, due date, and a badge for where it stands. Opens in the browser on click. -->
 <script lang="ts">
   import type { Deadline, SubmissionStatus } from "../bindings";
   import { useApp } from "../lib/context";
@@ -21,31 +21,60 @@
     if (deadline.submission) return BADGES[deadline.submission.status];
     return deadline.done ? ["submitted", "Done"] : ["todo", "To do"];
   });
+  const submitted = $derived(deadline.submission?.status === "submitted" || deadline.submission?.graded === true);
+  const checkTitle = $derived(
+    submitted
+      ? "Submitted"
+      : deadline.done
+        ? "Mark not done"
+        : deadline.marking === "site"
+          ? "Mark done on the site"
+          : "Mark done",
+  );
   const about = $derived([deadline.kind, decode(deadline.courseName)].filter(Boolean).join(" · "));
 </script>
 
-<button class="deadline" title={deadline.action ?? "Open in browser"} onclick={() => actions.openOnSite(deadline.url)}>
+<div class="deadline" class:done={deadline.done}>
   <span class="stripe" style:background={deadline.courseId == null ? "var(--border)" : store.courseColor(deadline.courseId)}></span>
-  <span class="main">
-    <span class="name">{decode(deadline.name)}</span>
-    <span class="course-name">{about}</span>
-  </span>
-  <span class="when">
-    <span class="due">{formatDue(deadline.due)}</span>
-    <span class="muted">{relative(deadline.due, now)}</span>
-    <span class="badge {badge[0]}">{badge[1]}</span>
-  </span>
-</button>
+  <button class="check" role="checkbox" aria-checked={deadline.done} aria-label={checkTitle} title={checkTitle}
+    disabled={submitted} onclick={() => actions.markDone(deadline.key, !deadline.done)}>
+    {#if deadline.done}✓{/if}
+  </button>
+  <button class="open" title={deadline.action ?? "Open in browser"} onclick={() => actions.openOnSite(deadline.url)}>
+    <span class="main">
+      <span class="name">{decode(deadline.name)}</span>
+      <span class="course-name">{about}</span>
+    </span>
+    <span class="when">
+      <span class="due">{formatDue(deadline.due)}</span>
+      <span class="muted">{relative(deadline.due, now)}</span>
+      <span class="badge {badge[0]}">{badge[1]}</span>
+    </span>
+  </button>
+</div>
 
 <style>
   .deadline {
-    width: 100%; text-align: left; color: inherit;
-    display: grid; grid-template-columns: 4px 1fr auto; gap: 12px; align-items: center;
+    display: grid; grid-template-columns: 4px auto 1fr; gap: 12px; align-items: center;
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: var(--row-pad) 14px var(--row-pad) 0; margin-bottom: var(--stack-gap); overflow: hidden;
+    margin-bottom: var(--stack-gap); overflow: hidden;
   }
   .deadline:hover { border-color: var(--accent); }
-  .stripe { align-self: stretch; margin: calc(-1 * var(--row-pad)) 0; }
+  .deadline.done .name { text-decoration: line-through; color: var(--muted); }
+  .stripe { align-self: stretch; }
+  .check {
+    width: 20px; height: 20px; padding: 0; border-radius: 50%;
+    border: 2px solid var(--border); background: transparent; color: var(--ok);
+    font-size: 12px; font-weight: 700; line-height: 1; display: grid; place-items: center;
+  }
+  .check:hover:not(:disabled) { border-color: var(--ok); }
+  .deadline.done .check { border-color: var(--ok); }
+  .check:disabled { cursor: default; opacity: 0.7; }
+  .open {
+    text-align: left; color: inherit; background: none; border: 0; border-radius: 0;
+    display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center;
+    padding: var(--row-pad) 14px var(--row-pad) 0;
+  }
   .main, .when { display: flex; flex-direction: column; }
   .name { font-weight: 600; }
   .course-name { color: var(--muted); font-size: 12px; margin-top: 2px; }

@@ -1,4 +1,4 @@
-use moosle_core::{Deadline, Error, Result};
+use moosle_core::{Deadline, Error, Marking, Result};
 use serde::Deserialize;
 
 /// One page of `core_calendar_get_action_events_by_timesort`.
@@ -77,6 +77,7 @@ impl TimelineEvent {
             url: self.url,
             action: self.action.map(|a| a.name).filter(|n| !n.is_empty()),
             submission: None,
+            marking: Marking::Local,
             done: false,
             overdue: false,
         })

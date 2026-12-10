@@ -40,7 +40,8 @@ fn a_remembered_account_starts_signed_in_without_the_network() {
     *lms.expired.lock().unwrap() = true;
     let site = SiteUrl::parse("portal.itas.ca").unwrap();
     let cache = Arc::new(FakeCache::default());
-    let restarted = AccountService::new(lms, Box::new(store), cache, site);
+    let done = Arc::new(store.clone());
+    let restarted = AccountService::new(lms, Box::new(store), cache, done, site);
     assert!(restarted.start().unwrap().signed_in);
 }
 

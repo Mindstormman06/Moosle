@@ -1,4 +1,4 @@
-use moosle_core::{Assignment, Course, Submission, SubmissionStatus, User};
+use moosle_core::{ActivityCompletion, Assignment, Course, Submission, SubmissionStatus, User};
 
 use crate::features::features;
 use serde::Deserialize;
@@ -240,4 +240,39 @@ mod tests {
 pub(crate) struct AutologinKey {
     pub key: String,
     pub autologinurl: String,
+}
+
+/// The reply of `core_completion_get_activities_completion_status`.
+#[derive(Deserialize)]
+pub(crate) struct CompletionList {
+    #[serde(default)]
+    pub statuses: Vec<CompletionStatus>,
+}
+
+/// One activity's completion. `tracking` is 0 for none, 1 for manual and 2
+/// for automatic; `state` is 0 while incomplete.
+#[derive(Deserialize)]
+pub(crate) struct CompletionStatus {
+    cmid: i64,
+    #[serde(default)]
+    state: i64,
+    #[serde(default)]
+    tracking: i64,
+}
+
+impl CompletionStatus {
+    pub(crate) fn into_completion(self) -> Option<ActivityCompletion> {
+        (self.tracking != 0).then_some(ActivityCompletion {
+            cmid: self.cmid,
+            manual: self.tracking == 1,
+            complete: self.state != 0,
+        })
+    }
+}
+
+/// The reply of `core_completion_update_activity_completion_status_manually`.
+#[derive(Deserialize)]
+pub(crate) struct StatusReply {
+    #[serde(default)]
+    pub status: bool,
 }

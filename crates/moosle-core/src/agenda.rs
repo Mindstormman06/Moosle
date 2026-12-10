@@ -66,6 +66,7 @@ mod tests {
             url: String::new(),
             action: None,
             submission: None,
+            marking: crate::deadline::Marking::Local,
             done,
             overdue: false,
         }

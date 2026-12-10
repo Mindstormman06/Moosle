@@ -19,6 +19,7 @@ export const commands = {
 	syncNow: (options?: InvokeOptions) => __TAURI_INVOKE<void>("sync_now", undefined, options),
 	openExternal: (url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_external", { url }, options)),
 	openOnSite: (url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_on_site", { url }, options)),
+	markDone: (key: string, done: boolean, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("mark_done", { key, done }, options)),
 	settings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings>("settings", undefined, options),
 	saveSettings: (_new: Settings, options?: InvokeOptions) => typedError<Settings, MoosleError>(__TAURI_INVOKE("save_settings", { new: _new }, options)),
 };
@@ -149,8 +150,9 @@ export type DashboardChanged = {
  *  assignment is `assign:<id>` and anything else `event:<calendar event id>`.
  *  `kind` is the activity type as the site names it ("Assignment", "Quiz"),
  *  and `action` what the site asks the user to do next, when it says.
- *  `submission` is known only for assignments. `done` and `overdue` are
- *  decided by the service and [`crate::Agenda`]; adapters leave them `false`.
+ *  `submission` is known only for assignments. `marking` says where marking
+ *  it done is kept. `done` and `overdue` are decided by the service and
+ *  [`crate::Agenda`]; adapters leave them `false`.
  */
 export type Deadline = {
 	key: string,
@@ -164,6 +166,7 @@ export type Deadline = {
 	url: string,
 	action?: string | null,
 	submission?: Submission | null,
+	marking: Marking,
 	done: boolean,
 	overdue: boolean,
 };
@@ -220,6 +223,12 @@ export type Logo = {
 	url: string,
 	data: string,
 };
+
+/**
+ *  Where marking a deadline done is kept: on the site, for an activity whose
+ *  course lets students mark it complete themselves, or else in Moosle.
+ */
+export type Marking = "site" | "local";
 
 /**
  *  An error the user can be shown, grouped by what they can do about it.

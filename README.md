@@ -17,6 +17,7 @@ Moosle uses the **Moodle Mobile web service**, the REST API that the official Mo
   - `mod_assign_get_assignments` for assignments and their due dates
   - `mod_assign_get_submission_status` for each upcoming assignment's submission state
   - `tool_mobile_get_autologin_key` when a deadline or course is opened, for a one-time link that signs the browser in first. It needs the private token Moodle gives with the token over HTTPS, which Moosle keeps beside the token; accounts signed in before Moosle kept it get it the next time they sign in. Moodle allows one key every six minutes and only asks apps, so Moosle names itself "MoodleMobile"-compatible for that call; in between, links open as they are, and the browser is still signed in from the last key.
+  - `core_completion_get_activities_completion_status` for where each activity on the list stands with completion tracking, and `core_completion_update_activity_completion_status_manually` to tick off one whose course lets students mark it complete. Anything else ticked off is remembered by Moosle alone, in `done.json` in the config folder, which keeps those marks until the account is removed.
   - `core_calendar_get_action_events_by_timesort` for everything else on the user's timeline: quizzes, forums, lessons and any other activity with a date. An assignment that shows up there too is listed once, with its submission state.
 
 ## Platforms

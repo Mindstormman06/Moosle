@@ -3,11 +3,11 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use moosle_core::{
-    AccountId, Cache, Credentials, Dashboard, Error, Lms, Result, SyncEvents, SyncStatus,
+    AccountId, Cache, Credentials, Dashboard, DoneStore, Error, Lms, Result, SyncEvents, SyncStatus,
 };
 
 use crate::accounts::AccountService;
-use crate::fetch::fetch;
+use crate::fetch::{fetch, Known};
 
 /// Keeps the signed-in account's data fresh: loads it from the LMS, saves it
 /// to the [`Cache`], and reports through [`SyncEvents`].
@@ -25,6 +25,7 @@ pub struct SyncService<L> {
     lms: Arc<L>,
     accounts: Arc<AccountService<L>>,
     cache: Arc<dyn Cache>,
+    done: Arc<dyn DoneStore>,
     running: AtomicBool,
     unavailable: AtomicU32,
 }
@@ -42,11 +43,17 @@ impl Drop for Running<'_> {
 }
 
 impl<L: Lms> SyncService<L> {
-    pub fn new(lms: Arc<L>, accounts: Arc<AccountService<L>>, cache: Arc<dyn Cache>) -> Self {
+    pub fn new(
+        lms: Arc<L>,
+        accounts: Arc<AccountService<L>>,
+        cache: Arc<dyn Cache>,
+        done: Arc<dyn DoneStore>,
+    ) -> Self {
         Self {
             lms,
             accounts,
             cache,
+            done,
             running: AtomicBool::new(false),
             unavailable: AtomicU32::new(0),
         }
@@ -110,7 +117,11 @@ impl<L: Lms> SyncService<L> {
                 None
             }
         };
-        let dashboard = match fetch(&*self.lms, credentials, logo).await {
+        let known = Known {
+            logo,
+            done: self.done.done(account)?,
+        };
+        let dashboard = match fetch(&*self.lms, credentials, known).await {
             Err(e) if e.is_session_expired() => {
                 self.accounts.expire(account)?;
                 return Err(e);

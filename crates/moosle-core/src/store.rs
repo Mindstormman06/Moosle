@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use crate::account::{AccountId, Accounts};
 use crate::dashboard::Dashboard;
 use crate::error::Result;
@@ -37,6 +39,17 @@ pub trait Cache: Send + Sync {
     fn dashboard(&self, account: &AccountId) -> Result<Option<Dashboard>>;
 
     fn save_dashboard(&self, account: &AccountId, dashboard: &Dashboard) -> Result<()>;
+
+    fn forget(&self, account: &AccountId) -> Result<()>;
+}
+
+/// The deadlines the user marked done in Moosle itself, by key, for each
+/// account. These exist nowhere else, so they outlive signing out and go only
+/// when the account is removed.
+pub trait DoneStore: Send + Sync {
+    fn done(&self, account: &AccountId) -> Result<BTreeSet<String>>;
+
+    fn set_done(&self, account: &AccountId, key: &str, done: bool) -> Result<()>;
 
     fn forget(&self, account: &AccountId) -> Result<()>;
 }

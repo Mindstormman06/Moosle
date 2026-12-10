@@ -9,8 +9,9 @@ use crate::assignment::{Assignment, Submission};
 /// assignment is `assign:<id>` and anything else `event:<calendar event id>`.
 /// `kind` is the activity type as the site names it ("Assignment", "Quiz"),
 /// and `action` what the site asks the user to do next, when it says.
-/// `submission` is known only for assignments. `done` and `overdue` are
-/// decided by the service and [`crate::Agenda`]; adapters leave them `false`.
+/// `submission` is known only for assignments. `marking` says where marking
+/// it done is kept. `done` and `overdue` are decided by the service and
+/// [`crate::Agenda`]; adapters leave them `false`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Deadline {
@@ -25,11 +26,36 @@ pub struct Deadline {
     pub url: String,
     pub action: Option<String>,
     pub submission: Option<Submission>,
+    pub marking: Marking,
     pub done: bool,
     pub overdue: bool,
 }
 
+/// Where marking a deadline done is kept: on the site, for an activity whose
+/// course lets students mark it complete themselves, or else in Moosle.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Marking {
+    Site,
+    #[default]
+    Local,
+}
+
+/// Where one activity stands with the site's completion tracking. `manual`
+/// means the student marks it complete; otherwise the site decides.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ActivityCompletion {
+    pub cmid: i64,
+    pub manual: bool,
+    pub complete: bool,
+}
+
 impl Deadline {
+    // Done because of what the site knows, whatever the user marked.
+    pub fn submitted(&self) -> bool {
+        self.submission.is_some_and(|s| s.is_done())
+    }
+
     pub fn assignment_key(id: i64) -> String {
         format!("assign:{id}")
     }
@@ -54,6 +80,7 @@ impl From<Assignment> for Deadline {
             action: None,
             done: a.submission.is_done(),
             submission: Some(a.submission),
+            marking: Marking::Local,
             overdue: false,
         }
     }

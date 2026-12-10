@@ -19,7 +19,10 @@ pub(crate) fn features(functions: &[Named], settings: &[Setting]) -> Features {
         ]),
         timeline: has(&["core_calendar_get_action_events_by_timesort"]),
         manual_completion: enabled("enablecompletion")
-            && has(&["core_completion_update_activity_completion_status_manually"]),
+            && has(&[
+                "core_completion_get_activities_completion_status",
+                "core_completion_update_activity_completion_status_manually",
+            ]),
         calendar_events: has(&["core_calendar_create_calendar_events"]),
         notifications: has(&["message_popup_get_popup_notifications"]),
         grades: has(&["gradereport_overview_get_course_grades"]),
@@ -46,6 +49,7 @@ mod tests {
         let offered = named(&[
             "mod_assign_get_assignments",
             "mod_assign_save_submission",
+            "core_completion_get_activities_completion_status",
             "core_completion_update_activity_completion_status_manually",
         ]);
         let found = features(&offered, &[]);

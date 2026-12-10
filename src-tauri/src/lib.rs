@@ -10,10 +10,10 @@ mod window;
 use std::sync::Arc;
 
 use moosle_cache::SqliteCache;
-use moosle_core::{Cache, Error, SiteUrl};
+use moosle_core::{Cache, DoneStore, Error, SiteUrl};
 use moosle_moodle::MoodleApi;
-use moosle_service::{AccountService, LinkService, SettingsService, SyncService};
-use moosle_storage::{LocalAccountStore, LocalSettingsStore};
+use moosle_service::{AccountService, LinkService, MarkService, SettingsService, SyncService};
+use moosle_storage::{LocalAccountStore, LocalDoneStore, LocalSettingsStore};
 use tauri::Manager;
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_specta::{collect_commands, collect_events, ErrorHandlingMode};
@@ -27,6 +27,7 @@ const DEFAULT_SITE: &str = "https://portal.itas.ca";
 type Accounts = Arc<AccountService<MoodleApi>>;
 type Syncs = SyncService<MoodleApi>;
 type Links = LinkService<MoodleApi>;
+type Marks = MarkService<MoodleApi>;
 
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
@@ -93,10 +94,12 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let cache_path = local_dir.join("cache.sqlite3");
     let cache: Arc<dyn Cache> = Arc::new(SqliteCache::open(&cache_path)?);
     let lms = Arc::new(MoodleApi::new()?);
+    let done: Arc<dyn DoneStore> = Arc::new(LocalDoneStore::new(&config_dir));
     let accounts: Accounts = Arc::new(AccountService::new(
         lms.clone(),
         Box::new(LocalAccountStore::new(&config_dir)),
         cache.clone(),
+        done.clone(),
         default_site()?,
     ));
     app.manage(LinkService::new(
@@ -104,7 +107,13 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         accounts.clone(),
         cache.clone(),
     ));
-    app.manage(SyncService::new(lms, accounts.clone(), cache));
+    app.manage(MarkService::new(
+        lms.clone(),
+        accounts.clone(),
+        cache.clone(),
+        done.clone(),
+    ));
+    app.manage(SyncService::new(lms, accounts.clone(), cache, done));
     app.manage(accounts);
     let settings = LocalSettingsStore::new(&config_dir);
     app.manage(SettingsService::load(Box::new(settings))?);
@@ -127,6 +136,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             commands::sync_now,
             commands::open_external,
             commands::open_on_site,
+            commands::mark_done,
             commands::settings,
             commands::save_settings,
         ])

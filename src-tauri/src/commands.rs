@@ -3,8 +3,9 @@ use moosle_service::SettingsService;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
+use crate::events::WindowEvents;
 use crate::scheduler::{self, Scheduler};
-use crate::{dev, sign_in, startup, tray, Accounts, Links, Syncs};
+use crate::{dev, sign_in, startup, tray, Accounts, Links, Marks, Syncs};
 
 #[tauri::command]
 pub(crate) fn start(
@@ -123,6 +124,16 @@ pub(crate) async fn open_on_site(
 ) -> Result<(), Error> {
     let link = links.browser_link(&url).await?;
     open_external(handle, link)
+}
+
+#[tauri::command]
+pub(crate) async fn mark_done(
+    handle: AppHandle,
+    marks: State<'_, Marks>,
+    key: String,
+    done: bool,
+) -> Result<(), Error> {
+    marks.mark(&key, done, &WindowEvents(handle)).await
 }
 
 #[tauri::command]
