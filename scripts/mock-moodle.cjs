@@ -62,7 +62,7 @@ const completion = { 601: { tracking: 1, state: 0 } };
 function timelineEvents(from) {
   const courseOf = (id) => { const c = courses.find((x) => x.id === id); return { id: c.id, fullname: c.fullname, shortname: c.shortname }; };
   const fromAssignments = assignments.filter((a) => a.status !== 'submitted').map((a) => ({
-    id: 800 + a.id, name: `${a.name} is due`, activityname: a.name, activitystr: 'Assignment', modulename: 'assign', instance: a.id,
+    id: 800 + a.id, name: `${a.name} is due`, activityname: a.name, activitystr: 'Assignment is due', modulename: 'assign', instance: a.cmid,
     timesort: a.duedate, course: courseOf(a.course), action: { name: 'Add submission', actionable: true }, url: `http://localhost:${PORT}/mod/assign/view.php?id=${a.cmid}`,
   }));
   // Like Moodle, the timeline leaves out activities already complete.

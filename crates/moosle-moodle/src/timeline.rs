@@ -19,8 +19,6 @@ pub(crate) struct TimelineEvent {
     #[serde(default)]
     modulename: String,
     #[serde(default)]
-    instance: i64,
-    #[serde(default)]
     timesort: i64,
     course: Option<EventCourse>,
     action: Option<EventAction>,
@@ -45,12 +43,7 @@ struct EventAction {
 
 impl TimelineEvent {
     pub(crate) fn into_deadline(self) -> Result<Deadline> {
-        // An assignment's event and the assignment itself are the same deadline.
-        let key = if self.modulename == "assign" && self.instance != 0 {
-            Deadline::assignment_key(self.instance)
-        } else {
-            Deadline::event_key(self.id)
-        };
+        let key = Deadline::event_key(self.id);
         let cmid = url::Url::parse(&self.url).ok().and_then(|u| {
             u.query_pairs()
                 .find(|(k, _)| k == "id")
@@ -115,11 +108,11 @@ mod tests {
     }
 
     #[test]
-    fn an_assignment_event_shares_the_assignment_key() {
-        let assign = event(
-            json!({"id": 9, "name": "Lab is due", "modulename": "assign", "instance": 4, "timesort": 1}),
-        );
-        assert_eq!(assign.key, Deadline::assignment_key(4));
+    fn an_event_without_an_activity_name_uses_its_own() {
+        let assign =
+            event(json!({"id": 9, "name": "Lab is due", "modulename": "assign", "timesort": 1}));
+        assert_eq!(assign.key, "event:9");
         assert_eq!(assign.name, "Lab is due");
+        assert_eq!(assign.cmid, None);
     }
 }

@@ -256,13 +256,17 @@ impl Lms for FakeLms {
         ])
     }
 
-    // A quiz, and assignment 1 again, as a timeline lists an unsubmitted assignment.
+    // A quiz, and assignment 1 again, as a timeline lists an unsubmitted
+    // assignment: under the event's own id, on the assignment's page.
     async fn timeline(&self, credentials: &Credentials, _from: i64) -> Result<Vec<Deadline>> {
         self.check(credentials)?;
         let quiz = self.timeline_quiz();
         let again = Deadline {
-            key: Deadline::assignment_key(1),
+            key: Deadline::event_key(51),
             name: "a1 is due".into(),
+            kind: "Assignment is due".into(),
+            module: "assign".into(),
+            cmid: Some(1),
             submission: None,
             ..quiz.clone()
         };

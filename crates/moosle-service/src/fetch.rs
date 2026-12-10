@@ -49,11 +49,13 @@ pub(crate) async fn fetch(
         deadlines.extend(assignments.into_iter().map(Deadline::from));
     }
     // The timeline adds every other kind of activity. Its own entry for an
-    // assignment knows less than the assignment call, so that one is kept.
+    // assignment knows less than the assignment call, so that one is kept;
+    // the two are matched by the activity's page, since sites differ in which
+    // id the event carries.
     if features.timeline {
-        let mut known: HashSet<String> = deadlines.iter().map(|d| d.key.clone()).collect();
+        let mut pages: HashSet<i64> = deadlines.iter().filter_map(|d| d.cmid).collect();
         for event in lms.timeline(credentials, agenda.start()).await? {
-            if known.insert(event.key.clone()) {
+            if event.cmid.is_none_or(|cmid| pages.insert(cmid)) {
                 deadlines.push(event);
             }
         }

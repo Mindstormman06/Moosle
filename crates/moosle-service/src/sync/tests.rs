@@ -163,7 +163,7 @@ fn without_assignment_calls_the_timeline_still_lists_assignments() {
         .into_iter()
         .map(|d| d.key)
         .collect();
-    assert_eq!(keys, ["assign:1", "event:50"]);
+    assert_eq!(keys, ["event:50", "event:51"]);
 }
 
 #[test]
