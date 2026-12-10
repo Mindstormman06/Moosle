@@ -1,6 +1,6 @@
 // Minimal fake Moodle for offline UI development. Accepts any username with
 // password "test". Run:  npm run mock   then start the app with
-//   $env:MOOSLE_SITE="http://localhost:8765"; npm start
+//   $env:MOOSLE_SITE="http://localhost:8765"; npm run tauri dev
 const http = require('node:http');
 
 const PORT = Number(process.env.PORT || 8765);
