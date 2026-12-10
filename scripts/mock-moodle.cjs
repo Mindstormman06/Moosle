@@ -6,7 +6,7 @@
 // as several sites: http://localhost:8765 signs in with a password,
 // /providers also offers a single sign-on button, /sso signs in only in the
 // browser (and, like most real sites, sends the link back on the official
-// app's moodlemobile:// scheme), /noapp doesn't allow apps, and /down is down
+// app's moodlemobile:// scheme), /basic offers no assignments, /noapp doesn't allow apps, and /down is down
 // for maintenance. The browser sign-in signs in as "sso".
 const crypto = require('node:crypto');
 const http = require('node:http');
@@ -35,9 +35,14 @@ const assignments = [
 ];
 
 const functions = {
-  core_webservice_get_site_info: (p) => ({
+  core_webservice_get_site_info: (p, mode) => ({
     sitename: 'Mock Moodle', username: p.get('wstoken').slice(TOKEN_PREFIX.length), fullname: 'Test Student', userid: 2,
     userpictureurl: '', release: '4.5 (mock)',
+    // What the mock answers, plus two it doesn't, so the settings page shows both kinds.
+    functions: [...Object.keys(functions), 'core_course_get_contents', 'tool_mobile_get_autologin_key']
+      .filter((name) => mode !== 'basic' || !name.startsWith('mod_assign_'))
+      .map((name) => ({ name, version: '2024100700' })),
+    advancedfeatures: [{ name: 'enablecompletion', value: 1 }],
   }),
   core_course_get_enrolled_courses_by_timeline_classification: () => ({
     courses: courses.map((c) => ({ ...c, coursecategory: 'ITAS', progress: 40, viewurl: `http://localhost:${PORT}/course/view.php?id=${c.id}` })),
@@ -56,7 +61,7 @@ const functions = {
   },
 };
 
-const MODES = ['providers', 'sso', 'noapp', 'down'];
+const MODES = ['providers', 'sso', 'basic', 'noapp', 'down'];
 
 function publicConfig(root, mode) {
   return {
@@ -105,7 +110,7 @@ http.createServer((req, res) => {
       if (!p.get('wstoken')?.startsWith(TOKEN_PREFIX)) return send({ exception: 'moodle_exception', errorcode: 'invalidtoken', message: 'Invalid token - token not found' });
       const fn = functions[p.get('wsfunction')];
       if (!fn) return send({ exception: 'moodle_exception', errorcode: 'invalidrecord', message: `Unknown function ${p.get('wsfunction')}` });
-      return send(fn(p));
+      return send(fn(p, mode));
     }
     res.statusCode = 404;
     res.end('Not found');

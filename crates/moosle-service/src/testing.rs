@@ -3,8 +3,8 @@ use std::sync::{Arc, Mutex};
 
 use moosle_core::{
     AccountId, AccountStore, Accounts, Assignment, BrowserLogin, Cache, Course, Credentials,
-    Dashboard, Error, Lms, LoginMethod, Result, SiteCheck, SiteUrl, Submission, SubmissionStatus,
-    Token, User,
+    Dashboard, Error, Features, Lms, LoginMethod, Result, SiteCheck, SiteUrl, Submission,
+    SubmissionStatus, Token, User,
 };
 
 use crate::clock::unix_now;
@@ -37,11 +37,22 @@ impl Cache for FakeCache {
 ///
 /// The password "pw" signs in; the status lookup for assignment 2 always fails.
 /// `while_fetching` runs once, part-way through loading the courses, to stand
-/// for something the user does while a sync is under way.
-#[derive(Default)]
+/// for something the user does while a sync is under way. The site offers
+/// every feature until a test changes `features`.
 pub(crate) struct FakeLms {
     pub expired: Mutex<bool>,
     pub while_fetching: Mutex<Option<Box<dyn FnOnce() + Send>>>,
+    pub features: Mutex<Features>,
+}
+
+impl Default for FakeLms {
+    fn default() -> Self {
+        Self {
+            expired: Mutex::new(false),
+            while_fetching: Mutex::new(None),
+            features: Mutex::new(Features::all()),
+        }
+    }
 }
 
 /// An in-memory account store whose clones share the same data.
@@ -113,6 +124,7 @@ impl Lms for FakeLms {
             picture: String::new(),
             sitename: "Site".into(),
             release: "5".into(),
+            features: *self.features.lock().unwrap(),
         })
     }
 

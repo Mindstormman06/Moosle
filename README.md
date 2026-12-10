@@ -12,7 +12,7 @@ Moosle uses the **Moodle Mobile web service**, the REST API that the official Mo
 - The token is saved in the OS credential store when "Keep me signed in" is ticked. The list of accounts (site, username and names, never the token) is `accounts.json`, and the settings are `settings.json`, both in the app's config folder.
 - What was last synced for each account is kept in `cache.sqlite3` in the app's local data folder, so the app opens instantly and works offline. Signing out or removing an account deletes its cached data.
 - Data comes from `POST /webservice/rest/server.php`:
-  - `core_webservice_get_site_info` for the user and site
+  - `core_webservice_get_site_info` for the user, the site's version, and the functions it offers. Each Moosle feature needs certain functions, and a sync leaves out whatever the site doesn't offer. Settings shows the result under "This site".
   - `core_course_get_enrolled_courses_by_timeline_classification` for in-progress courses
   - `mod_assign_get_assignments` for assignments and their due dates
   - `mod_assign_get_submission_status` for each upcoming assignment's submission state
@@ -44,7 +44,7 @@ To work on the UI offline against a fake Moodle (any username, password `test`),
 npm run mock
 ```
 
-The first part of the path picks how the fake site behaves: `http://localhost:8765/providers` offers a single sign-on button, `/sso` signs in only in the browser, `/noapp` doesn't allow apps, and `/down` is down for maintenance.
+The first part of the path picks how the fake site behaves: `http://localhost:8765/providers` offers a single sign-on button, `/sso` signs in only in the browser, `/basic` offers no assignments, `/noapp` doesn't allow apps, and `/down` is down for maintenance.
 
 Then, in another terminal, start the app pointed at it. The `MOOSLE_SITE` override exists only in debug builds.
 

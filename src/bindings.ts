@@ -142,11 +142,14 @@ export type Course = {
  * 
  *  `assignments` is already filtered and sorted by [`crate::Agenda`].
  *  `fetched_at` is the Unix time in seconds when the data was loaded.
+ *  `release` and `features` describe the site as it was at that time.
  */
 export type Dashboard = {
 	courses: Course[],
 	assignments: Assignment[],
 	fetchedAt: number,
+	release: string,
+	features: Features,
 };
 
 /**  An account's freshly synced dashboard, sent to the window. */
@@ -157,6 +160,26 @@ export type DashboardChanged = {
 
 /**  How much room the interface gives each item. */
 export type Density = "comfortable" | "compact";
+
+/**
+ *  What a site lets Moosle do, as of the last time Moosle asked.
+ * 
+ *  Sites differ in version and in what their administrators turned on, so
+ *  every feature beyond the course list is checked before it is used, and a
+ *  screen for a missing feature is hidden rather than left to fail.
+ */
+export type Features = {
+	assignments: boolean,
+	submissionStatus: boolean,
+	submitting: boolean,
+	timeline: boolean,
+	manualCompletion: boolean,
+	calendarEvents: boolean,
+	notifications: boolean,
+	grades: boolean,
+	courseContents: boolean,
+	autologin: boolean,
+};
 
 /**
  *  Another service a site lets its users sign in with, such as Microsoft or

@@ -121,6 +121,7 @@ mod tests {
             picture: String::new(),
             sitename: "Site".into(),
             release: String::new(),
+            features: Default::default(),
         };
         Account::new(&site, name, &user, true)
     }

@@ -1,4 +1,6 @@
 use moosle_core::{Assignment, Course, Submission, SubmissionStatus, User};
+
+use crate::features::features;
 use serde::Deserialize;
 
 /// The token endpoint's successful reply.
@@ -21,6 +23,24 @@ pub(crate) struct SiteInfo {
     sitename: String,
     #[serde(default)]
     release: String,
+    #[serde(default)]
+    functions: Vec<Named>,
+    #[serde(default)]
+    advancedfeatures: Vec<Setting>,
+}
+
+/// A web service function a site offers, in [`SiteInfo`].
+#[derive(Deserialize)]
+pub(crate) struct Named {
+    pub name: String,
+}
+
+/// A site-wide switch, in [`SiteInfo`]'s `advancedfeatures`.
+#[derive(Deserialize)]
+pub(crate) struct Setting {
+    pub name: String,
+    #[serde(default)]
+    pub value: i64,
 }
 
 impl From<SiteInfo> for User {
@@ -31,6 +51,7 @@ impl From<SiteInfo> for User {
             username: r.username,
             picture: r.userpictureurl,
             sitename: r.sitename,
+            features: features(&r.functions, &r.advancedfeatures),
             release: r.release,
         }
     }

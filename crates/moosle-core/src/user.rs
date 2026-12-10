@@ -1,5 +1,7 @@
 use serde::Serialize;
 
+use crate::features::Features;
+
 /// The signed-in user and the site they are signed in to.
 ///
 /// Text fields are as Moodle returns them, which may include HTML entities.
@@ -12,4 +14,5 @@ pub struct User {
     pub picture: String,
     pub sitename: String,
     pub release: String,
+    pub features: Features,
 }

@@ -2,6 +2,7 @@
 <script lang="ts">
   import type { Density, Theme } from "../bindings";
   import Choice from "../components/Choice.svelte";
+  import SiteFeatures from "../components/SiteFeatures.svelte";
   import Toggle from "../components/Toggle.svelte";
   import { useApp } from "../lib/context";
   import { decode } from "../lib/text";
@@ -138,6 +139,8 @@
       <button class="ghost" onclick={() => { actions.addAccount(); }}>Add account…</button>
     </div>
   </section>
+
+  <SiteFeatures />
 </div>
 
 <style>

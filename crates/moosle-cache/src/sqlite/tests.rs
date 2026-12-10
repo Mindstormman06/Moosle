@@ -1,4 +1,4 @@
-use moosle_core::{AccountId, Cache, Dashboard, SiteUrl};
+use moosle_core::{AccountId, Cache, Dashboard, Features, SiteUrl};
 use rusqlite::params;
 
 use crate::SqliteCache;
@@ -12,6 +12,8 @@ fn dashboard(fetched_at: i64) -> Dashboard {
         courses: Vec::new(),
         assignments: Vec::new(),
         fetched_at,
+        release: "4.5".into(),
+        features: Features::all(),
     }
 }
 

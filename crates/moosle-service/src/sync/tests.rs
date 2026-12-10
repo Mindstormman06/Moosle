@@ -89,3 +89,32 @@ fn signing_out_during_a_sync_keeps_nothing() {
     assert_eq!(*events.0.lock().unwrap(), ["syncing", "idle"]);
     assert!(cache.dashboard(&info.accounts[0].id).unwrap().is_none());
 }
+
+#[test]
+fn leaves_out_what_the_site_does_not_offer() {
+    let (accounts, sync, _, lms, _) = services();
+    block_on(accounts.login("x.test", "s", "pw", true)).unwrap();
+    lms.features.lock().unwrap().assignments = false;
+    let events = Recorder::default();
+    block_on(sync.sync(&events));
+    assert_eq!(
+        *events.0.lock().unwrap(),
+        ["syncing", "dashboard with 0", "idle"]
+    );
+    let cached = sync.cached().unwrap().unwrap();
+    assert_eq!(cached.courses.len(), 1);
+    assert!(!cached.features.assignments);
+}
+
+#[test]
+fn without_status_lookups_assignments_stay_unknown() {
+    let (accounts, sync, _, lms, _) = services();
+    block_on(accounts.login("x.test", "s", "pw", true)).unwrap();
+    lms.features.lock().unwrap().submission_status = false;
+    block_on(sync.sync(&Recorder::default()));
+    let cached = sync.cached().unwrap().unwrap();
+    assert!(cached
+        .assignments
+        .iter()
+        .all(|a| a.submission.status == SubmissionStatus::Unknown));
+}

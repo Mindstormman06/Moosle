@@ -6,20 +6,30 @@ use crate::clock::unix_now;
 const OVERDUE_WINDOW_DAYS: i64 = 14;
 const SUBMISSION_LOOKUPS_AT_ONCE: usize = 6;
 
+// Asks the site what it offers first, and leaves out what it doesn't.
 pub(crate) async fn fetch(lms: &impl Lms, credentials: &Credentials) -> Result<Dashboard> {
     let agenda = Agenda::new(unix_now(), OVERDUE_WINDOW_DAYS);
+    let site = lms.user(credentials).await?;
+    let features = site.features;
     let courses = lms.courses(credentials).await?;
-    let candidates: Vec<Assignment> = lms
-        .assignments(credentials, &courses)
-        .await?
-        .into_iter()
-        .filter(|a| agenda.may_include(a))
-        .collect();
-    let assignments = agenda.finish(with_submissions(lms, credentials, candidates).await?);
+    let mut candidates: Vec<Assignment> = Vec::new();
+    if features.assignments {
+        candidates = lms
+            .assignments(credentials, &courses)
+            .await?
+            .into_iter()
+            .filter(|a| agenda.may_include(a))
+            .collect();
+    }
+    if features.submission_status {
+        candidates = with_submissions(lms, credentials, candidates).await?;
+    }
     Ok(Dashboard {
         courses,
-        assignments,
+        assignments: agenda.finish(candidates),
         fetched_at: agenda.now(),
+        release: site.release,
+        features,
     })
 }
 
