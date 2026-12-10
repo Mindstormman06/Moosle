@@ -57,7 +57,7 @@ The groundwork every later milestone builds on.
   - DOCX renders in the app
   - PPTX and XLSX convert to PDF through LibreOffice when it's installed, otherwise get an "Open in app" button
 - [ ] YouTube links play in a separate app window
-- [ ] Download folder is configurable
+- [x] Download folder is configurable
 - [ ] Search files by name
 - [ ] Notes for each course, kept in app storage, with export to Markdown
 

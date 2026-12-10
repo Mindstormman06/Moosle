@@ -1,4 +1,4 @@
-<!-- @component The settings page: appearance, syncing, alerts, startup and the tray, and the accounts Moosle remembers. Every change is saved as it is made. -->
+<!-- @component The settings page: appearance, syncing, alerts, files, startup and the tray, and the accounts Moosle remembers. Every change is saved as it is made. -->
 <script lang="ts">
   import type { Density, Theme } from "../bindings";
   import Choice from "../components/Choice.svelte";
@@ -99,6 +99,21 @@
     </section>
 
     <AlertSettings alerts={settings.alerts} />
+
+    <section>
+      <h2>Files</h2>
+      <div class="row">
+        <div>
+          <div class="label">Download folder</div>
+          <div class="hint" id="download-folder">{settings.downloadFolder ?? "Your Downloads folder"}. Each course's files go in a folder of their own.</div>
+        </div>
+        <div class="controls">
+          <button class="ghost" onclick={() => actions.chooseDownloadFolder()}>Change…</button>
+          <button class="ghost" disabled={settings.downloadFolder == null}
+            onclick={() => actions.updateSettings({ downloadFolder: null })}>Reset</button>
+        </div>
+      </div>
+    </section>
 
     <section>
       <h2>Startup and tray</h2>

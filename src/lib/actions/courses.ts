@@ -1,5 +1,5 @@
-import { commands } from "../../bindings";
-import { handled } from "./outcome";
+import { commands, type CourseFile, type MoosleError } from "../../bindings";
+import { handled, type Outcome } from "./outcome";
 import type { Store } from "../store.svelte";
 
 /**
@@ -34,6 +34,43 @@ export class CourseActions {
     } else {
       this.store.contentsError = result.error.message;
     }
+  }
+
+  async download(moduleId: number, file: CourseFile): Promise<void> {
+    const saved = await this.withFile(file, (courseId) => commands.downloadFile(courseId, moduleId, file.url));
+    if (saved.status === "ok") this.store.notice = { text: `Saved ${file.name}`, path: saved.data, error: false };
+  }
+
+  async openWithSystem(moduleId: number, file: CourseFile): Promise<void> {
+    await this.withFile(file, (courseId) => commands.openFileWithSystem(courseId, moduleId, file.url));
+  }
+
+  async showInFolder(path: string): Promise<void> {
+    const shown = await handled(commands.showInFolder(path));
+    if (shown.status === "error") this.fail(shown.error);
+  }
+
+  dismissNotice(): void {
+    this.store.notice = null;
+  }
+
+  // Runs a command on a file of the course shown, marking the file busy meanwhile.
+  private async withFile<T>(
+    file: CourseFile,
+    call: (courseId: number) => Promise<Outcome<T>>,
+  ): Promise<Outcome<T>> {
+    const courseId = this.store.courseId;
+    if (courseId == null) return { status: "error", error: { kind: "invalidInput", message: "No course is open." } };
+    this.store.busyFile = file.url;
+    this.store.notice = null;
+    const result = await handled(call(courseId));
+    this.store.busyFile = null;
+    if (result.status === "error") this.fail(result.error);
+    return result;
+  }
+
+  private fail(error: MoosleError): void {
+    this.store.notice = { text: error.message, path: null, error: true };
   }
 
   close(): void {

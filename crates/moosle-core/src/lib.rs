@@ -43,7 +43,7 @@ pub use crate::session::SessionInfo;
 pub use crate::settings::{Density, Settings, Theme};
 pub use crate::site::SiteUrl;
 pub use crate::site_check::{BrowserLogin, IdentityProvider, LoginMethod, Logo, SiteCheck};
-pub use crate::store::{AccountStore, Cache, DoneStore, SettingsStore};
+pub use crate::store::{AccountStore, Cache, DoneStore, FileStore, SettingsStore};
 pub use crate::sync::{SyncEvents, SyncStatus};
 pub use crate::text::plain_text;
 pub use crate::token::{Credentials, Token};

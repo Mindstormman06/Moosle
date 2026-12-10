@@ -9,7 +9,11 @@ use moosle_core::{
 };
 
 use crate::clock::unix_now;
-use crate::{AccountService, SyncService};
+use crate::{AccountData, AccountService, SyncService};
+
+mod files;
+
+pub(crate) use crate::testing::files::FakeFiles;
 
 /// An in-memory cache.
 #[derive(Default)]
@@ -449,20 +453,32 @@ pub(crate) type Services = (
     FakeStore,
 );
 
+// The data each account keeps, over the given fakes.
+pub(crate) fn data(cache: Arc<FakeCache>, store: &FakeStore, files: Arc<FakeFiles>) -> AccountData {
+    AccountData {
+        cache,
+        done: Arc::new(store.clone()),
+        files,
+    }
+}
+
 pub(crate) fn services() -> Services {
+    services_with(Arc::new(FakeFiles::default()))
+}
+
+pub(crate) fn services_with(files: Arc<FakeFiles>) -> Services {
     let lms = Arc::new(FakeLms::default());
     let store = FakeStore::default();
     let cache = Arc::new(FakeCache::default());
     let site = SiteUrl::parse("portal.itas.ca").unwrap();
-    let done: Arc<dyn DoneStore> = Arc::new(store.clone());
+    let data = data(cache.clone(), &store, files);
     let accounts = Arc::new(AccountService::new(
         lms.clone(),
         Box::new(store.clone()),
-        cache.clone(),
-        done.clone(),
+        data.clone(),
         site,
     ));
-    let sync = SyncService::new(lms.clone(), accounts.clone(), cache.clone(), done);
+    let sync = SyncService::new(lms.clone(), accounts.clone(), cache.clone(), data.done);
     (accounts, sync, cache, lms, store)
 }
 

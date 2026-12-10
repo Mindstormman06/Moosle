@@ -13,7 +13,8 @@ const SYNC_MINUTES: std::ops::RangeInclusive<u32> = 5..=240;
 /// which notifications to show. Values coming from the user are checked by [`Settings::validated`].
 /// Colours are `#rrggbb` strings. `course_colors` is keyed by
 /// `<site url>#<course id>`, so a course keeps its colour across accounts on
-/// the same site.
+/// the same site. Course files are downloaded to `download_folder`, an
+/// absolute path, or to the system's downloads folder while it is `None`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -25,6 +26,7 @@ pub struct Settings {
     pub launch_at_login: bool,
     pub close_to_tray: bool,
     pub alerts: AlertSettings,
+    pub download_folder: Option<String>,
 }
 
 /// Whether the interface is light, dark, or follows the operating system.
@@ -57,6 +59,7 @@ impl Default for Settings {
             launch_at_login: true,
             close_to_tray: true,
             alerts: AlertSettings::default(),
+            download_folder: None,
         }
     }
 }
@@ -75,6 +78,13 @@ impl Settings {
             .iter()
             .chain(self.course_colors.values())
             .try_for_each(|c| check_color(c))?;
+        if let Some(folder) = &self.download_folder {
+            if !std::path::Path::new(folder).is_absolute() {
+                return Err(Error::InvalidInput(format!(
+                    "\"{folder}\" is not a whole folder path."
+                )));
+            }
+        }
         Ok(self)
     }
 }
@@ -117,5 +127,14 @@ mod tests {
             .course_colors
             .insert("https://a#4".into(), "red".into());
         assert!(course.validated().is_err());
+        let folder = |f: &str| {
+            Settings {
+                download_folder: Some(f.into()),
+                ..Settings::default()
+            }
+            .validated()
+        };
+        assert!(folder("Downloads").is_err());
+        assert!(folder(&std::env::temp_dir().display().to_string()).is_ok());
     }
 }

@@ -4,6 +4,13 @@ import { courseKey, defaultCourseColor } from "./format";
 export type View = "boot" | "login" | "main";
 export type Page = "dashboard" | "course" | "settings";
 
+// A short message about something the user did, with the file it is about, if any.
+export interface Notice {
+  text: string;
+  path: string | null;
+  error: boolean;
+}
+
 /**
  * The single source of UI state. Components read its fields, which are
  * reactive; only the actions module writes to them.
@@ -28,6 +35,9 @@ export class Store {
   contents = $state<CourseContents | null>(null);
   contentsError = $state<string | null>(null);
   loadingContents = $state(false);
+  // The address of a course file being fetched, and the latest word on what happened to one.
+  busyFile = $state<string | null>(null);
+  notice = $state<Notice | null>(null);
 
   get accounts(): Account[] {
     return this.session?.accounts ?? [];

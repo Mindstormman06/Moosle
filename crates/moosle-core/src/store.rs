@@ -1,8 +1,9 @@
 use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
 
 use crate::account::{AccountId, Accounts};
 use crate::alerts::AlertState;
-use crate::content::CourseContents;
+use crate::content::{CourseContents, CourseFile};
 use crate::dashboard::Dashboard;
 use crate::error::Result;
 use crate::settings::Settings;
@@ -65,6 +66,32 @@ pub trait DoneStore: Send + Sync {
     fn done(&self, account: &AccountId) -> Result<BTreeSet<String>>;
 
     fn set_done(&self, account: &AccountId, key: &str, done: bool) -> Result<()>;
+
+    fn forget(&self, account: &AccountId) -> Result<()>;
+}
+
+/// The course files Moosle keeps on this computer for each account: a copy
+/// of each file opened, so it opens again at once and offline.
+///
+/// A copy is kept for each version of a file, by when the site last changed
+/// it, so a file the site replaced is fetched again. Names and folders from
+/// the site are made safe to use as file names on every platform.
+pub trait FileStore: Send + Sync {
+    // Where the copy of `file` from course module `module` belongs, and
+    // whether it is there yet. The folder it goes in exists.
+    fn place(&self, account: &AccountId, module: i64, file: &CourseFile)
+        -> Result<(PathBuf, bool)>;
+
+    // Copies `source` into the folder `subfolder` of `folder` as `name`,
+    // numbering the name if a file already has it, and returns where the
+    // copy went.
+    fn save_copy(
+        &self,
+        source: &Path,
+        folder: &Path,
+        subfolder: &str,
+        name: &str,
+    ) -> Result<PathBuf>;
 
     fn forget(&self, account: &AccountId) -> Result<()>;
 }

@@ -3,9 +3,10 @@
   import type { Module } from "../bindings";
   import { useApp } from "../lib/context";
   import { fileType, formatSize } from "../lib/format";
+  import FileRow from "./FileRow.svelte";
 
   let { module }: { module: Module } = $props();
-  const { actions } = useApp();
+  const { store, actions } = useApp();
 
   const names: Record<string, string> = {
     assign: "Assignment", quiz: "Quiz", forum: "Forum", page: "Page", book: "Book", lesson: "Lesson",
@@ -21,7 +22,8 @@
   let expanded = $state(false);
 
   function open(): void {
-    if (module.module === "folder") expanded = !expanded;
+    if (single) void actions.courses.openWithSystem(module.id, single);
+    else if (module.module === "folder") expanded = !expanded;
     else if (module.link) void actions.open(module.link);
     else if (module.url) void actions.openOnSite(module.url);
   }
@@ -39,19 +41,26 @@
       <span class="text">
         <span class="name">{module.name}</span>
         {#if single}
-          <span class="meta">{formatSize(single.size)}</span>
+          <span class="meta">{store.busyFile === single.url ? "Fetching…" : formatSize(single.size)}</span>
         {:else if module.module === "folder"}
           <span class="meta">{module.files.length} {module.files.length === 1 ? "file" : "files"}</span>
         {:else if module.description}
           <span class="meta description">{module.description}</span>
         {/if}
       </span>
+      {#if single}
+        <span class="spacer"></span>
+      {/if}
     </button>
+    {#if single}
+      {@const file = single}
+      <button class="link download" disabled={store.busyFile === file.url} title="Download to your download folder"
+        onclick={() => actions.courses.download(module.id, file)}>Download</button>
+    {/if}
     {#if expanded}
       <ul class="files">
         {#each module.files as file (file.url)}
-          <li><span class="kind">{fileType(file.name)}</span>{file.path.replace(/^\//, "")}{file.name}
-            <span class="meta">{formatSize(file.size)}</span></li>
+          <FileRow moduleId={module.id} {file} />
         {:else}
           <li class="meta">This folder is empty.</li>
         {/each}
@@ -62,7 +71,9 @@
 
 <style>
   .label-text { margin: 4px 2px; color: var(--muted); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .module { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .module { position: relative; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .download { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-size: 12px; }
+  .spacer { width: 80px; flex-shrink: 0; }
   .module:hover { border-color: var(--accent); }
   .open {
     width: 100%; display: flex; gap: 12px; align-items: center; text-align: left;
@@ -77,7 +88,6 @@
   .name { font-weight: 600; line-height: 1.3; }
   .meta { color: var(--muted); font-size: 12px; }
   .description { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .files { list-style: none; margin: 0; padding: 0 12px var(--row-pad) 100px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
-  .files li { display: flex; gap: 8px; align-items: center; }
-  .files .kind { width: 48px; }
+  .files { list-style: none; margin: 0; padding: 0 12px var(--row-pad) 96px; display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+
 </style>

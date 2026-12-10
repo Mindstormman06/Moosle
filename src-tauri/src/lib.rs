@@ -2,6 +2,7 @@ mod commands;
 mod content_commands;
 mod dev;
 mod events;
+mod files;
 mod notify;
 mod scheduler;
 mod sign_in;
@@ -12,13 +13,13 @@ mod window;
 use std::sync::Arc;
 
 use moosle_cache::SqliteCache;
-use moosle_core::{Cache, DoneStore, Error, SiteUrl};
+use moosle_core::{Cache, DoneStore, Error, FileStore, SiteUrl};
 use moosle_moodle::MoodleApi;
 use moosle_service::{
-    AccountService, AlertService, ContentService, LinkService, MarkService, SettingsService,
-    SyncService, TaskService,
+    AccountData, AccountService, AlertService, ContentService, LinkService, MarkService,
+    SettingsService, SyncService, TaskService,
 };
-use moosle_storage::{LocalAccountStore, LocalDoneStore, LocalSettingsStore};
+use moosle_storage::{LocalAccountStore, LocalDoneStore, LocalFileStore, LocalSettingsStore};
 use tauri::Manager;
 use tauri_plugin_log::{Target, TargetKind};
 use tauri_specta::{collect_commands, collect_events, ErrorHandlingMode};
@@ -50,6 +51,7 @@ pub fn run() -> Result<(), tauri::Error> {
     }
     builder
         .plugin(tauri_plugin_deep_link::init())
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(logger())
         .plugin(tauri_plugin_opener::init())
@@ -104,11 +106,16 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let cache: Arc<dyn Cache> = Arc::new(SqliteCache::open(&cache_path)?);
     let lms = Arc::new(MoodleApi::new()?);
     let done: Arc<dyn DoneStore> = Arc::new(LocalDoneStore::new(&config_dir));
+    let files: Arc<dyn FileStore> = Arc::new(LocalFileStore::new(&local_dir));
+    let data = AccountData {
+        cache: cache.clone(),
+        done: done.clone(),
+        files: files.clone(),
+    };
     let accounts: Accounts = Arc::new(AccountService::new(
         lms.clone(),
         Box::new(LocalAccountStore::new(&config_dir)),
-        cache.clone(),
-        done.clone(),
+        data,
         default_site()?,
     ));
     app.manage(AlertService::new(
@@ -120,6 +127,7 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         lms.clone(),
         accounts.clone(),
         cache.clone(),
+        files,
     ));
     app.manage(LinkService::new(
         lms.clone(),
@@ -169,6 +177,9 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             commands::save_settings,
             content_commands::cached_course,
             content_commands::refresh_course,
+            content_commands::download_file,
+            content_commands::open_file_with_system,
+            content_commands::show_in_folder,
         ])
         .events(collect_events![
             DashboardChanged,

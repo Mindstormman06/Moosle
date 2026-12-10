@@ -1,10 +1,11 @@
 use std::path::Path;
+use std::sync::Arc;
 
 use futures::executor::block_on;
 use moosle_core::{CourseFile, CourseSource, Credentials, Module, Result, Section};
 
 use super::*;
-use crate::testing::{services, FakeLms, Recorder};
+use crate::testing::{services_with, FakeFiles, FakeLms, Recorder};
 
 impl CourseSource for FakeLms {
     async fn contents(&self, credentials: &Credentials, course_id: i64) -> Result<Vec<Section>> {
@@ -42,13 +43,16 @@ impl CourseSource for FakeLms {
 }
 
 fn signed_in() -> (ContentService<FakeLms>, crate::testing::Services) {
-    let services = services();
+    let files = Arc::new(FakeFiles::default());
+    let services = services_with(files.clone());
     let (accounts, sync, cache, lms, _) = &services;
     block_on(accounts.login("x.test", "s", "pw", true)).unwrap();
     block_on(sync.sync(&Recorder::default()));
-    let contents = ContentService::new(lms.clone(), accounts.clone(), cache.clone());
+    let contents = ContentService::new(lms.clone(), accounts.clone(), cache.clone(), files);
     (contents, services)
 }
+
+const FILE: &str = "https://x.test/webservice/pluginfile.php/1/intro.pdf";
 
 #[test]
 fn fetches_and_caches_a_course() {
@@ -78,4 +82,46 @@ fn a_rejected_sign_in_signs_out() {
         .unwrap_err()
         .is_session_expired());
     assert!(accounts.signed_in().is_none());
+}
+
+#[test]
+fn opens_a_listed_file_and_keeps_the_copy() {
+    let (contents, services) = signed_in();
+    block_on(contents.refresh(1)).unwrap();
+    let path = block_on(contents.open(1, 10, FILE)).unwrap();
+    assert_eq!(
+        std::fs::read_to_string(&path).unwrap(),
+        format!("from {FILE}")
+    );
+    // The kept copy opens even when the site no longer would.
+    *services.3.expired.lock().unwrap() = true;
+    assert_eq!(block_on(contents.open(1, 10, FILE)).unwrap(), path);
+}
+
+#[test]
+fn fetches_only_files_the_course_lists() {
+    let (contents, _services) = signed_in();
+    assert!(block_on(contents.open(1, 10, FILE)).is_err());
+    block_on(contents.refresh(1)).unwrap();
+    assert!(block_on(contents.open(1, 11, FILE)).is_err());
+    assert!(block_on(contents.open(1, 10, "https://elsewhere.test/intro.pdf")).is_err());
+}
+
+#[test]
+fn downloads_into_a_folder_named_after_the_course() {
+    let (contents, _services) = signed_in();
+    block_on(contents.refresh(1)).unwrap();
+    let folder = FakeFiles::default();
+    let saved = block_on(contents.download(1, 10, FILE, &folder.root)).unwrap();
+    assert_eq!(saved, folder.root.join("C").join("intro.pdf"));
+    assert!(saved.exists());
+}
+
+#[test]
+fn signing_out_deletes_the_kept_files() {
+    let (contents, services) = signed_in();
+    block_on(contents.refresh(1)).unwrap();
+    let path = block_on(contents.open(1, 10, FILE)).unwrap();
+    services.0.logout().unwrap();
+    assert!(!path.exists());
 }

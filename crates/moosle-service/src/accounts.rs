@@ -1,10 +1,11 @@
 use std::sync::{Arc, Mutex};
 
 use moosle_core::{
-    Account, AccountId, AccountStore, Accounts, BrowserLogin, Cache, Credentials, DoneStore, Error,
-    Lms, Result, SessionInfo, SiteCheck, SiteUrl, Token,
+    Account, AccountId, AccountStore, Accounts, BrowserLogin, Credentials, Error, Lms, Result,
+    SessionInfo, SiteCheck, SiteUrl, Token,
 };
 
+use crate::data::AccountData;
 use crate::lock::lock;
 
 /// The account that is signed in now, and the credentials its calls use.
@@ -27,14 +28,13 @@ struct Pending {
 /// trusts a stored token without calling the LMS, so it works offline; when
 /// the LMS later rejects it, [`AccountService::expire`] drops the credentials
 /// and forgets the token, and the user is asked to sign in again. Signing out
-/// or removing an account also deletes its cached data; removing it also
-/// deletes what was marked done in Moosle. One sign-in on a
+/// or removing an account also deletes its [`AccountData`] as that type
+/// describes. One sign-in on a
 /// site's web page may be under way at a time; starting another replaces it.
 pub struct AccountService<L> {
     lms: Arc<L>,
     store: Box<dyn AccountStore>,
-    cache: Arc<dyn Cache>,
-    done: Arc<dyn DoneStore>,
+    data: AccountData,
     default_site: SiteUrl,
     signed_in: Mutex<Option<SignedIn>>,
     pending: Mutex<Option<Pending>>,
@@ -44,15 +44,13 @@ impl<L: Lms> AccountService<L> {
     pub fn new(
         lms: Arc<L>,
         store: Box<dyn AccountStore>,
-        cache: Arc<dyn Cache>,
-        done: Arc<dyn DoneStore>,
+        data: AccountData,
         default_site: SiteUrl,
     ) -> Self {
         Self {
             lms,
             store,
-            cache,
-            done,
+            data,
             default_site,
             signed_in: Mutex::new(None),
             pending: Mutex::new(None),
@@ -159,7 +157,7 @@ impl<L: Lms> AccountService<L> {
         let mut accounts = self.store.load()?;
         if let Some(id) = accounts.active().map(|a| a.id.clone()) {
             self.forget(&mut accounts, &id)?;
-            self.cache.forget(&id)?;
+            self.data.sign_out(&id)?;
         }
         *lock(&self.signed_in) = None;
         Ok(self.info(&accounts))
@@ -170,8 +168,7 @@ impl<L: Lms> AccountService<L> {
         self.store.set_token(id, None)?;
         accounts.remove(id);
         self.store.save(&accounts)?;
-        self.cache.forget(id)?;
-        self.done.forget(id)?;
+        self.data.remove(id)?;
         self.enter_active(accounts)
     }
 

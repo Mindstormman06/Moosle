@@ -15,7 +15,8 @@ pub(crate) fn data_dir() -> Option<PathBuf> {
     None
 }
 
-// MOOSLE_NO_BROWSER logs the links Moosle would open instead of opening them.
+// MOOSLE_NO_BROWSER logs the links and files Moosle would open in other apps
+// instead of opening them.
 #[cfg(debug_assertions)]
 pub(crate) fn browser_disabled() -> bool {
     std::env::var_os("MOOSLE_NO_BROWSER").is_some()

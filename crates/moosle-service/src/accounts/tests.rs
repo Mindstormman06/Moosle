@@ -3,7 +3,7 @@ use std::sync::Arc;
 use futures::executor::block_on;
 use moosle_core::{Error, SiteUrl};
 
-use crate::testing::{accounts, FakeCache};
+use crate::testing::{accounts, data, FakeCache, FakeFiles};
 use crate::AccountService;
 
 #[test]
@@ -39,9 +39,12 @@ fn a_remembered_account_starts_signed_in_without_the_network() {
     // Every LMS call now fails, so starting must not make one.
     *lms.expired.lock().unwrap() = true;
     let site = SiteUrl::parse("portal.itas.ca").unwrap();
-    let cache = Arc::new(FakeCache::default());
-    let done = Arc::new(store.clone());
-    let restarted = AccountService::new(lms, Box::new(store), cache, done, site);
+    let data = data(
+        Arc::new(FakeCache::default()),
+        &store,
+        Arc::new(FakeFiles::default()),
+    );
+    let restarted = AccountService::new(lms, Box::new(store), data, site);
     assert!(restarted.start().unwrap().signed_in);
 }
 

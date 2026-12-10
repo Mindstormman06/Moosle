@@ -1,5 +1,6 @@
 <!-- @component The signed-in window: the sidebar, the current page, and the app-wide keyboard shortcuts. -->
 <script lang="ts">
+  import Notice from "../components/Notice.svelte";
   import Sidebar from "../components/Sidebar.svelte";
   import { useApp } from "../lib/context";
   import CourseView from "./CourseView.svelte";
@@ -37,6 +38,7 @@
     {/if}
   </main>
 </div>
+<Notice />
 
 <style>
   .shell { height: 100vh; display: grid; grid-template-columns: 200px minmax(0, 1fr); }

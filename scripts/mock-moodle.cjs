@@ -15,6 +15,8 @@
 const crypto = require('node:crypto');
 const http = require('node:http');
 
+const { mockFiles } = require('./mock-files.cjs');
+
 const PORT = Number(process.env.PORT || 8765);
 // A token names its user, so several mock accounts can be signed in at once.
 const TOKEN_PREFIX = 'mock-token-';
@@ -49,9 +51,9 @@ const activities = [
 
 // What each course holds, as core_course_get_contents lists it. Files are
 // served from /webservice/pluginfile.php to callers with a token.
-const file = (root, item, name, mimetype, size, filepath = '/') => ({
-  type: 'file', filename: name, filepath, filesize: size, mimetype, timemodified: now - 3 * day,
-  fileurl: `${root}/webservice/pluginfile.php/77/mod_resource/content/${item}${filepath}${name}?forcedownload=1`,
+const file = (root, item, name, mimetype, filepath = '/') => ({
+  type: 'file', filename: name, filepath, filesize: mockFiles[name].length, mimetype, timemodified: now - 3 * day,
+  fileurl: `${root}/webservice/pluginfile.php/77/mod_resource/content/${item}${filepath}${encodeURIComponent(name)}?forcedownload=1`,
 });
 const resource = (root, id, name, f) => ({ id, name, modname: 'resource', url: `${root}/mod/resource/view.php?id=${id}`, contents: [f] });
 const activity = (root, id, name, modname) => ({ id, name, modname, url: `${root}/mod/${modname}/view.php?id=${id}` });
@@ -63,11 +65,11 @@ function courseContents(root, courseId) {
   return [
     { id: 110, name: 'General', summary: '<p>Welcome to <strong>Web Development &amp; Design</strong>.</p>', section: 0, modules: [
       { id: 700, name: 'Read the outline before week 1', modname: 'label', url: `${root}/mod/label/view.php?id=700`, noviewlink: true, description: '<p>Read the outline before <em>week 1</em>.</p>' },
-      resource(root, 701, 'Course outline', file(root, 1, 'ITAS186 outline.pdf', 'application/pdf', 0)),
+      resource(root, 701, 'Course outline', file(root, 1, 'ITAS186 outline.pdf', 'application/pdf')),
       activity(root, 702, 'Announcements', 'forum'),
     ] },
     { id: 111, name: 'Week 1 - Layout', summary: '', section: 1, modules: [
-      resource(root, 703, 'Lab handout', file(root, 2, 'Lab 6 handout.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 0)),
+      resource(root, 703, 'Lab handout', file(root, 2, 'Lab 6 handout.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')),
       link(root, 704, 'CSS Grid in 10 minutes', 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'),
       link(root, 705, 'MDN: CSS Grid', 'https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_grid_layout'),
       { ...activity(root, 501, 'Lab 6: CSS Grid layouts', 'assign') },
@@ -75,10 +77,10 @@ function courseContents(root, courseId) {
     ] },
     { id: 112, name: 'Week 2 - Projects', summary: '', section: 2, modules: [
       { id: 707, name: 'Starter files', modname: 'folder', url: `${root}/mod/folder/view.php?id=707`, contents: [
-        file(root, 3, 'index.html', 'text/html', 0), file(root, 3, 'style.css', 'text/css', 0), file(root, 3, 'logo.png', 'image/png', 0, '/images/'),
+        file(root, 3, 'index.html', 'text/html'), file(root, 3, 'style.css', 'text/css'), file(root, 3, 'logo.png', 'image/png', '/images/'),
       ] },
-      resource(root, 708, 'Grading rubric', file(root, 4, 'Rubric.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 0)),
-      resource(root, 709, 'Week 2 slides', file(root, 5, 'Week 2 slides.pptx', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 0)),
+      resource(root, 708, 'Grading rubric', file(root, 4, 'Rubric.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')),
+      resource(root, 709, 'Week 2 slides', file(root, 5, 'Week 2 slides.odp', 'application/vnd.oasis.opendocument.presentation')),
     ] },
     { id: 113, name: 'Week 3', summary: '', section: 3, modules: [], uservisible: false },
   ];
@@ -265,6 +267,17 @@ http.createServer((req, res) => {
       return p.get('password') === 'test'
         ? send({ token: TOKEN_PREFIX + p.get('username'), privatetoken: PRIVATE_PREFIX + p.get('username') })
         : send({ error: 'Invalid login, please try again', errorcode: 'invalidlogin' });
+    }
+    // Course files, as Moodle serves them to apps: only with a valid token.
+    if (url.startsWith('/webservice/pluginfile.php/')) {
+      const token = new URLSearchParams(req.url.split('?')[1] || '').get('token');
+      if (!token?.startsWith(TOKEN_PREFIX)) {
+        res.setHeader('Content-Type', 'application/json');
+        return res.end(JSON.stringify({ error: 'Invalid token - token not found', errorcode: 'invalidtoken' }));
+      }
+      const data = mockFiles[decodeURIComponent(url.split('/').pop())];
+      if (!data) { res.statusCode = 404; return res.end('Not found'); }
+      return res.end(data);
     }
     if (url === '/webservice/rest/server.php') {
       if (!p.get('wstoken')?.startsWith(TOKEN_PREFIX)) return send({ exception: 'moodle_exception', errorcode: 'invalidtoken', message: 'Invalid token - token not found' });

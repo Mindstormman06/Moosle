@@ -19,6 +19,9 @@ const COMMANDS: &[&str] = &[
     "save_settings",
     "cached_course",
     "refresh_course",
+    "download_file",
+    "open_file_with_system",
+    "show_in_folder",
 ];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

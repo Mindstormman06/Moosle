@@ -27,6 +27,9 @@ export const commands = {
 	saveSettings: (_new: Settings, options?: InvokeOptions) => typedError<Settings, MoosleError>(__TAURI_INVOKE("save_settings", { new: _new }, options)),
 	cachedCourse: (courseId: number, options?: InvokeOptions) => typedError<CourseContents | null, MoosleError>(__TAURI_INVOKE("cached_course", { courseId }, options)),
 	refreshCourse: (courseId: number, options?: InvokeOptions) => typedError<CourseContents, MoosleError>(__TAURI_INVOKE("refresh_course", { courseId }, options)),
+	downloadFile: (courseId: number, moduleId: number, url: string, options?: InvokeOptions) => typedError<string, MoosleError>(__TAURI_INVOKE("download_file", { courseId, moduleId, url }, options)),
+	openFileWithSystem: (courseId: number, moduleId: number, url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_file_with_system", { courseId, moduleId, url }, options)),
+	showInFolder: (path: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("show_in_folder", { path }, options)),
 };
 
 /** Events */
@@ -370,7 +373,8 @@ export type SessionInfo = {
  *  which notifications to show. Values coming from the user are checked by [`Settings::validated`].
  *  Colours are `#rrggbb` strings. `course_colors` is keyed by
  *  `<site url>#<course id>`, so a course keeps its colour across accounts on
- *  the same site.
+ *  the same site. Course files are downloaded to `download_folder`, an
+ *  absolute path, or to the system's downloads folder while it is `None`.
  */
 export type Settings = {
 	theme: Theme,
@@ -381,6 +385,7 @@ export type Settings = {
 	launchAtLogin: boolean,
 	closeToTray: boolean,
 	alerts: AlertSettings,
+	downloadFolder?: string | null,
 };
 
 /**

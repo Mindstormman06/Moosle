@@ -1,3 +1,4 @@
+import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { error as logError } from "@tauri-apps/plugin-log";
 
 import {
@@ -59,6 +60,12 @@ export class Actions {
       this.store.settings = before;
       this.store.settingsError = result.error.message;
     }
+  }
+
+  // Asks for a folder with the system's picker; cancelling changes nothing.
+  async chooseDownloadFolder(): Promise<void> {
+    const folder = await openDialog({ directory: true, title: "Download course files to" });
+    if (typeof folder === "string") await this.updateSettings({ downloadFolder: folder });
   }
 
   async setCourseColor(courseId: number, color: string): Promise<void> {
