@@ -34,8 +34,10 @@ specta = { version = "=2.0.0-rc.29", features = ["derive"] }
 specta-typescript = "=0.0.16"
 tauri = "2.13"
 tauri-build = "2"
+tauri-plugin-autostart = "2"
 tauri-plugin-log = "2"
 tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
 tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 thiserror = "2"
 tokio = { version = "1", features = ["macros", "sync", "time"] }

@@ -1,7 +1,8 @@
-<!-- @component The settings page: appearance, syncing, and the accounts Moosle remembers. Every change is saved as it is made. -->
+<!-- @component The settings page: appearance, syncing, startup and the tray, and the accounts Moosle remembers. Every change is saved as it is made. -->
 <script lang="ts">
   import type { Density, Theme } from "../bindings";
   import Choice from "../components/Choice.svelte";
+  import Toggle from "../components/Toggle.svelte";
   import { useApp } from "../lib/context";
   import { decode } from "../lib/text";
 
@@ -31,6 +32,14 @@
 
   function setDensity(density: Density) {
     void actions.updateSettings({ density });
+  }
+
+  function setLaunchAtLogin(launchAtLogin: boolean) {
+    void actions.updateSettings({ launchAtLogin });
+  }
+
+  function setCloseToTray(closeToTray: boolean) {
+    void actions.updateSettings({ closeToTray });
   }
 
   function changeAccent(event: Event & { currentTarget: HTMLInputElement }) {
@@ -84,6 +93,20 @@
             <option value={n}>{minutes(n)}</option>
           {/each}
         </select>
+      </div>
+    </section>
+
+    <section>
+      <h2>Startup and tray</h2>
+      <div class="row">
+        <Toggle id="setting-launch" label="Start Moosle when you sign in" checked={settings.launchAtLogin}
+          hint="It starts in the tray, so reminders and syncing keep working."
+          onchange={setLaunchAtLogin} />
+      </div>
+      <div class="row">
+        <Toggle id="setting-tray" label="Keep running in the tray when the window is closed" checked={settings.closeToTray}
+          hint="Quit from the tray icon's menu. When off, closing the window quits Moosle."
+          onchange={setCloseToTray} />
       </div>
     </section>
   {/if}

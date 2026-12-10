@@ -14,3 +14,12 @@ pub struct Dashboard {
     pub assignments: Vec<Assignment>,
     pub fetched_at: i64,
 }
+
+impl Dashboard {
+    pub fn to_do(&self) -> usize {
+        self.assignments
+            .iter()
+            .filter(|a| !a.submission.is_done())
+            .count()
+    }
+}

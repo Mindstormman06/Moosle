@@ -1,6 +1,9 @@
 mod commands;
 mod events;
 mod scheduler;
+mod startup;
+mod tray;
+mod window;
 
 use std::sync::Arc;
 
@@ -23,17 +26,34 @@ type Syncs = SyncService<MoodleApi>;
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
     tauri::Builder::default()
+        // Registered first, so a second launch only brings the running window forward.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            window::show(app);
+        }))
         .plugin(
             tauri_plugin_log::Builder::new()
                 .level(log::LevelFilter::Info)
                 .build(),
         )
         .plugin(tauri_plugin_opener::init())
+        .plugin(startup::plugin())
         .invoke_handler(bindings.invoke_handler())
+        .on_window_event(window::on_event)
         .setup(move |app| {
             bindings.mount_events(app)?;
             manage_services(app)?;
-            Scheduler::start(app.handle().clone());
+            let handle = app.handle();
+            tray::create(handle)?;
+            tray::refresh(handle);
+            Scheduler::start(handle.clone());
+            let settings = app.state::<SettingsService>().get();
+            // The setting is applied again whenever it is saved, so a failure here only waits for that.
+            if let Err(e) = startup::launch_at_login(handle, settings.launch_at_login) {
+                log::warn!("{e}");
+            }
+            if !startup::started_hidden() {
+                window::show(handle);
+            }
             Ok(())
         })
         .run(tauri::generate_context!())

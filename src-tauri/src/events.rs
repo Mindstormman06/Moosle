@@ -3,6 +3,8 @@ use serde::Serialize;
 use tauri::AppHandle;
 use tauri_specta::Event;
 
+use crate::tray;
+
 /// An account's freshly synced dashboard, sent to the window.
 #[derive(Clone, Serialize, specta::Type, Event)]
 #[serde(rename_all = "camelCase")]
@@ -24,6 +26,7 @@ impl SyncEvents for WindowEvents {
     }
 
     fn dashboard(&self, account: &AccountId, dashboard: &Dashboard) {
+        tray::show_to_do(&self.0, dashboard.to_do());
         self.send(DashboardChanged {
             account: account.clone(),
             dashboard: dashboard.clone(),
