@@ -51,5 +51,5 @@ pub use crate::sync::{SyncEvents, SyncStatus};
 pub use crate::text::plain_text;
 pub use crate::token::{Credentials, Token};
 pub use crate::user::User;
-pub use crate::video::youtube_id;
+pub use crate::video::{video_window_allows, youtube_id, youtube_watch_url};
 pub use crate::viewer::{FileView, Viewer};

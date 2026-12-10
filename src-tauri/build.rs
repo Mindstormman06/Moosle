@@ -21,6 +21,7 @@ const COMMANDS: &[&str] = &[
     "refresh_course",
     "download_file",
     "view_file",
+    "play_video",
     "open_file_with_system",
     "show_in_folder",
 ];

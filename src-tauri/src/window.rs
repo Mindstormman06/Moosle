@@ -20,6 +20,10 @@ pub(crate) fn on_event(window: &Window, event: &WindowEvent) {
     let WindowEvent::CloseRequested { api, .. } = event else {
         return;
     };
+    // Only the main window goes to the tray; a video window just closes.
+    if window.label() != MAIN {
+        return;
+    }
     if window.state::<SettingsService>().get().close_to_tray {
         api.prevent_close();
         if let Err(e) = window.hide() {

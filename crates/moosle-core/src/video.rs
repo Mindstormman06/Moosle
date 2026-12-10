@@ -23,9 +23,67 @@ pub fn youtube_id(link: &str) -> Option<String> {
     valid.then_some(id)
 }
 
+// The YouTube page that plays the video `id`, if `id` is a video id.
+pub fn youtube_watch_url(id: &str) -> Option<String> {
+    let link = format!("https://www.youtube.com/watch?v={id}");
+    (youtube_id(&link).as_deref() == Some(id)).then_some(link)
+}
+
+// Whether a window playing a video may go to `link`: YouTube itself, and
+// Google's pages for signing in and for cookie consent. Anything else opens in
+// the browser instead.
+pub fn video_window_allows(link: &str) -> bool {
+    let Ok(url) = url::Url::parse(link) else {
+        return false;
+    };
+    if url.scheme() == "about" {
+        return url.path() == "blank";
+    }
+    let within = |host: &str, domain: &str| host == domain || host.ends_with(&format!(".{domain}"));
+    url.scheme() == "https"
+        && url.host_str().is_some_and(|host| {
+            ["youtube.com", "youtube-nocookie.com", "google.com"]
+                .iter()
+                .any(|domain| within(host, domain))
+        })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plays_only_real_video_ids() {
+        assert_eq!(
+            youtube_watch_url("dQw4w9WgXcQ").as_deref(),
+            Some("https://www.youtube.com/watch?v=dQw4w9WgXcQ")
+        );
+        for id in ["", "short", "dQw4w9WgXcQ&list=x", "../../evil1"] {
+            assert_eq!(youtube_watch_url(id), None, "{id}");
+        }
+    }
+
+    #[test]
+    fn a_video_window_stays_on_youtube() {
+        for link in [
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://consent.youtube.com/m?continue=x",
+            "https://accounts.google.com/ServiceLogin",
+            "about:blank",
+        ] {
+            assert!(video_window_allows(link), "{link}");
+        }
+        for link in [
+            "http://www.youtube.com/watch?v=dQw4w9WgXcQ",
+            "https://example.com/",
+            "https://youtube.com.example.com/",
+            "https://notyoutube.com/",
+            "file:///C:/Windows",
+            "about:srcdoc",
+        ] {
+            assert!(!video_window_allows(link), "{link}");
+        }
+    }
 
     #[test]
     fn finds_the_video_in_every_form_of_link() {

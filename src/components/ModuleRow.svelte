@@ -22,7 +22,8 @@
   let expanded = $state(false);
 
   function open(): void {
-    if (single) void actions.courses.view(module.id, single);
+    if (module.video) void actions.courses.playVideo(module.video, module.name);
+    else if (single) void actions.courses.view(module.id, single);
     else if (module.module === "folder") expanded = !expanded;
     else if (module.link) void actions.open(module.link);
     else if (module.url) void actions.openOnSite(module.url);

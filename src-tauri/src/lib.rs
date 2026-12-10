@@ -8,6 +8,7 @@ mod scheduler;
 mod sign_in;
 mod startup;
 mod tray;
+mod video;
 mod window;
 
 use std::sync::Arc;
@@ -187,6 +188,7 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             content_commands::view_file,
             content_commands::open_file_with_system,
             content_commands::show_in_folder,
+            video::play_video,
         ])
         .events(collect_events![
             DashboardChanged,

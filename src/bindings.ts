@@ -31,6 +31,7 @@ export const commands = {
 	viewFile: (courseId: number, moduleId: number, url: string, options?: InvokeOptions) => typedError<FileView, MoosleError>(__TAURI_INVOKE("view_file", { courseId, moduleId, url }, options)),
 	openFileWithSystem: (courseId: number, moduleId: number, url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_file_with_system", { courseId, moduleId, url }, options)),
 	showInFolder: (path: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("show_in_folder", { path }, options)),
+	playVideo: (id: string, title: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("play_video", { id, title }, options)),
 };
 
 /** Events */

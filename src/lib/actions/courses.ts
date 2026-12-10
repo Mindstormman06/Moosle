@@ -58,6 +58,12 @@ export class CourseActions {
     }
   }
 
+  // Plays a YouTube video in a window of its own.
+  async playVideo(id: string, title: string): Promise<void> {
+    const played = await handled(commands.playVideo(id, title));
+    if (played.status === "error") this.fail(played.error);
+  }
+
   closeViewer(): void {
     this.viewRequest += 1;
     this.store.viewing = null;

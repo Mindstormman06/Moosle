@@ -26,6 +26,7 @@
     "allow-refresh-course",
     "allow-download-file",
     "allow-view-file",
+    "allow-play-video",
     "allow-open-file-with-system",
     "allow-show-in-folder",
     "core:event:allow-listen",
