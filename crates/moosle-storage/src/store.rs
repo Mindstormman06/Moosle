@@ -2,7 +2,8 @@ use std::path::Path;
 
 use moosle_core::{Result, SavedSession, SessionStore};
 
-use crate::profile::{Profile, ProfileFile};
+use crate::json_file::JsonFile;
+use crate::profile::Profile;
 use crate::vault;
 
 /// Keeps the session on this computer: site and username in a JSON file, and
@@ -12,13 +13,13 @@ use crate::vault;
 /// backed up without leaking a sign-in. The credential is keyed by username and
 /// site, and is deleted whenever a session is saved without a token.
 pub struct LocalSessionStore {
-    file: ProfileFile,
+    file: JsonFile<Profile>,
 }
 
 impl LocalSessionStore {
     pub fn new(config_dir: &Path) -> Self {
         Self {
-            file: ProfileFile::new(config_dir),
+            file: JsonFile::new(config_dir, "session.json", "session"),
         }
     }
 }

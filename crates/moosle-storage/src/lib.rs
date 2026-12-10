@@ -1,3 +1,4 @@
+mod json_file;
 mod profile;
 mod store;
 mod vault;
