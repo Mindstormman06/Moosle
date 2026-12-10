@@ -21,13 +21,13 @@ Its three goals:
 
 The groundwork every later milestone builds on.
 
-- [ ] Svelte 5 frontend with navigation between screens
-- [ ] Theme tokens: follow the system light/dark setting, user-chosen accent and course colours, compact and comfortable density
-- [ ] Accounts as a first-class idea: several sites and accounts, with a switcher
-- [ ] `moosle-cache` crate: a SQLite store for each account, so launch is instant and the app works offline
-- [ ] A sync engine in the service layer, running on a configurable interval, that emits events to the UI
-- [ ] Tray icon with a badge, close-to-tray, single instance, and launch at login (on by default)
-- [ ] Settings, stored locally
+- [x] Svelte 5 frontend with navigation between screens
+- [x] Theme tokens: follow the system light/dark setting, user-chosen accent and course colours, compact and comfortable density
+- [x] Accounts as a first-class idea: several sites and accounts, with a switcher
+- [x] `moosle-cache` crate: a SQLite store of each account's synced data, so launch is instant and the app works offline
+- [x] A sync engine in the service layer, running on a configurable interval, that emits events to the UI
+- [x] Tray icon with a badge, close-to-tray, single instance, and launch at login (on by default)
+- [x] Settings, stored locally
 
 ### Milestone 2: Sign in to any site
 

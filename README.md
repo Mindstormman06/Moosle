@@ -1,13 +1,14 @@
 # Moosle
 
-A desktop frontend for Moodle LMS, built with [Tauri 2](https://v2.tauri.app/): a Rust backend and a TypeScript UI. It's a proof of concept, tested against https://portal.itas.ca.
+A desktop app for any Moodle site, built with [Tauri 2](https://v2.tauri.app/): a Rust backend and a Svelte UI. It lives in the system tray, keeps several accounts signed in, and works offline from what it last synced. It's tested against https://portal.itas.ca. [docs/ROADMAP.md](docs/ROADMAP.md) has what's planned for 1.0.
 
 ## How it talks to Moodle
 
 Moosle uses the **Moodle Mobile web service**, the REST API that the official Moodle app uses, so it doesn't scrape any pages. It works on any Moodle site where an admin has turned on "Enable web services for mobile devices". portal.itas.ca has it on.
 
 - Login: `POST /login/token.php` (service `moodle_mobile_app`) returns a token. The password is never stored.
-- The token is saved in the OS credential store when "Keep me signed in" is ticked. The site and username are saved in a JSON file in the app's config folder.
+- The token is saved in the OS credential store when "Keep me signed in" is ticked. The list of accounts (site, username and names, never the token) is `accounts.json`, and the settings are `settings.json`, both in the app's config folder.
+- What was last synced for each account is kept in `cache.sqlite3` in the app's local data folder, so the app opens instantly and works offline. Signing out or removing an account deletes its cached data.
 - Data comes from `POST /webservice/rest/server.php`:
   - `core_webservice_get_site_info` for the user and site
   - `core_course_get_enrolled_courses_by_timeline_classification` for in-progress courses
@@ -16,7 +17,9 @@ Moosle uses the **Moodle Mobile web service**, the REST API that the official Mo
 
 ## Platforms
 
-Moosle is supported on Windows, macOS and Linux desktop, which matches `bundle.targets: "all"` in `tauri.conf.json`. Staying signed in uses Windows Credential Manager, the macOS Keychain, or the Secret Service on Linux.
+Moosle is supported on Windows, macOS and Linux desktop, which matches `bundle.targets: "all"` in `tauri.conf.json`. Staying signed in uses Windows Credential Manager, the macOS Keychain, or the Secret Service on Linux. On Linux the tray icon needs `libayatana-appindicator`, which the Tauri prerequisites install.
+
+Release builds start at login, hidden in the tray, unless that's turned off in Settings. Development builds never register themselves to start at login.
 
 ## Run
 
@@ -61,7 +64,7 @@ This runs, in order:
 - `cargo test`, which includes the bindings check
 - the crate layer check
 - ESLint
-- `tsc`
+- `svelte-check`
 - the frontend build
 
 After changing a type or command that crosses to the frontend, regenerate the TypeScript bindings:
@@ -78,20 +81,22 @@ From the bottom layer up:
 
 | Crate | What it is | Depends on |
 | --- | --- | --- |
-| `crates/moosle-core` | The domain model: types, errors, agenda rules, and the `Lms` and `SessionStore` traits. No I/O. | nothing |
+| `crates/moosle-core` | The domain model: types, errors, agenda rules, settings, and the traits the adapters implement (`Lms`, `AccountStore`, `SettingsStore`, `Cache`, `SyncEvents`). No I/O. | nothing |
+| `crates/moosle-cache` | Adapter that implements `Cache` with SQLite. | core |
 | `crates/moosle-moodle` | Adapter that implements `Lms` over Moodle's REST API. | core |
-| `crates/moosle-storage` | Adapter that implements `SessionStore` with a JSON file and the OS credential store. | core |
-| `crates/moosle-service` | Application layer (`Moosle<L, S>`): login, restore, logout, dashboard. | core |
-| `src-tauri` (`moosle-app`) | The Tauri app: thin commands, plugins, and window permissions. | all of the above |
+| `crates/moosle-storage` | Adapter that implements `AccountStore` and `SettingsStore` with JSON files and the OS credential store. | core |
+| `crates/moosle-service` | Application layer: `AccountService` (sign-in and switching), `SyncService` (sync and cache), `SettingsService`. | core |
+| `src-tauri` (`moosle-app`) | The Tauri app: thin commands, sync events, the background scheduler, the tray, plugins, and window permissions. | all of the above |
 
 `xtask` is the check runner, outside the layers.
 
 The frontend (`src/`):
 
-- `bindings.ts`: command and type bindings generated from Rust. Do not edit it.
-- `actions.ts`: the only module that calls the bindings or Tauri. It enforces this with ESLint.
-- `store.ts`: UI state.
-- `views/`: classes and render functions that read from the store and call actions.
+- `bindings.ts`: command, event and type bindings generated from Rust. Do not edit it.
+- `lib/actions.ts`: the only module that calls the bindings or Tauri. ESLint enforces this.
+- `lib/store.svelte.ts`: UI state, as Svelte reactive fields.
+- `app.css`: the theme and density tokens, and shared element styles.
+- `views/` and `components/`: Svelte components that read the store and call actions, each with its own styles.
 
 `scripts/mock-moodle.cjs` is a fake Moodle server for offline development.
 
