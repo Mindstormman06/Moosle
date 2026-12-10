@@ -14,7 +14,7 @@ export class Store {
   signingIn = $state(false);
   dashboard = $state<Dashboard | null>(null);
   dashboardError = $state<string | null>(null);
-  loading = $state(false);
+  syncing = $state(false);
 
   get accounts(): Account[] {
     return this.session?.accounts ?? [];

@@ -10,6 +10,7 @@ mod session;
 mod settings;
 mod site;
 mod store;
+mod sync;
 mod token;
 mod user;
 
@@ -25,5 +26,6 @@ pub use crate::session::SessionInfo;
 pub use crate::settings::{Density, Settings, Theme};
 pub use crate::site::SiteUrl;
 pub use crate::store::{AccountStore, Cache, SettingsStore};
+pub use crate::sync::{SyncEvents, SyncStatus};
 pub use crate::token::{Credentials, Token};
 pub use crate::user::User;

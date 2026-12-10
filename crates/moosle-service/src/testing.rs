@@ -2,12 +2,35 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use moosle_core::{
-    AccountId, AccountStore, Accounts, Assignment, Course, Credentials, Error, Lms, Result,
-    SiteUrl, Submission, SubmissionStatus, Token, User,
+    AccountId, AccountStore, Accounts, Assignment, Cache, Course, Credentials, Dashboard, Error,
+    Lms, Result, SiteUrl, Submission, SubmissionStatus, Token, User,
 };
 
 use crate::clock::unix_now;
-use crate::AccountService;
+use crate::{AccountService, SyncService};
+
+/// An in-memory cache.
+#[derive(Default)]
+pub(crate) struct FakeCache(Mutex<HashMap<AccountId, Dashboard>>);
+
+impl Cache for FakeCache {
+    fn dashboard(&self, account: &AccountId) -> Result<Option<Dashboard>> {
+        Ok(self.0.lock().unwrap().get(account).cloned())
+    }
+
+    fn save_dashboard(&self, account: &AccountId, dashboard: &Dashboard) -> Result<()> {
+        self.0
+            .lock()
+            .unwrap()
+            .insert(account.clone(), dashboard.clone());
+        Ok(())
+    }
+
+    fn forget(&self, account: &AccountId) -> Result<()> {
+        self.0.lock().unwrap().remove(account);
+        Ok(())
+    }
+}
 
 /// An in-memory LMS with one user, one course and two assignments.
 ///
@@ -140,10 +163,31 @@ fn assignment(id: i64, due: i64) -> Assignment {
     }
 }
 
-pub(crate) fn accounts() -> (Arc<AccountService<FakeLms>>, Arc<FakeLms>, FakeStore) {
+/// The services as the app wires them, over in-memory fakes.
+pub(crate) type Services = (
+    Arc<AccountService<FakeLms>>,
+    SyncService<FakeLms>,
+    Arc<FakeCache>,
+    Arc<FakeLms>,
+    FakeStore,
+);
+
+pub(crate) fn services() -> Services {
     let lms = Arc::new(FakeLms::default());
     let store = FakeStore::default();
+    let cache = Arc::new(FakeCache::default());
     let site = SiteUrl::parse("portal.itas.ca").unwrap();
-    let service = AccountService::new(lms.clone(), Box::new(store.clone()), site);
-    (Arc::new(service), lms, store)
+    let accounts = Arc::new(AccountService::new(
+        lms.clone(),
+        Box::new(store.clone()),
+        cache.clone(),
+        site,
+    ));
+    let sync = SyncService::new(lms.clone(), accounts.clone(), cache.clone());
+    (accounts, sync, cache, lms, store)
+}
+
+pub(crate) fn accounts() -> (Arc<AccountService<FakeLms>>, Arc<FakeLms>, FakeStore) {
+    let (accounts, _, _, lms, store) = services();
+    (accounts, lms, store)
 }

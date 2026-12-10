@@ -18,8 +18,8 @@
     {#if store.dashboard}
       <span class="muted small">Updated {formatTime(store.dashboard.fetchedAt)}</span>
     {/if}
-    <button id="btn-refresh" class="ghost" disabled={store.loading} onclick={() => actions.refresh()}>
-      {store.loading ? "Loading…" : "Refresh"}
+    <button id="btn-refresh" class="ghost" disabled={store.syncing} onclick={() => actions.refresh()}>
+      {store.syncing ? "Syncing…" : "Refresh"}
     </button>
     <AccountMenu />
   </header>

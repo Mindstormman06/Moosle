@@ -3,7 +3,8 @@ use moosle_service::SettingsService;
 use tauri::{AppHandle, State};
 use tauri_plugin_opener::OpenerExt;
 
-use crate::{Accounts, Dashboards};
+use crate::scheduler::{self, Scheduler};
+use crate::{Accounts, Syncs};
 
 #[tauri::command]
 pub(crate) fn start(accounts: State<'_, Accounts>) -> Result<SessionInfo, Error> {
@@ -45,8 +46,13 @@ pub(crate) fn remove_account(
 }
 
 #[tauri::command]
-pub(crate) async fn load_dashboard(dashboards: State<'_, Dashboards>) -> Result<Dashboard, Error> {
-    dashboards.load().await
+pub(crate) fn cached_dashboard(syncs: State<'_, Syncs>) -> Result<Option<Dashboard>, Error> {
+    syncs.cached()
+}
+
+#[tauri::command]
+pub(crate) async fn sync_now(handle: AppHandle) {
+    scheduler::sync(&handle).await;
 }
 
 #[tauri::command]
@@ -66,7 +72,10 @@ pub(crate) fn settings(settings: State<'_, SettingsService>) -> Settings {
 #[tauri::command]
 pub(crate) fn save_settings(
     settings: State<'_, SettingsService>,
+    scheduler: State<'_, Scheduler>,
     new: Settings,
 ) -> Result<Settings, Error> {
-    settings.save(new)
+    let saved = settings.save(new)?;
+    scheduler.reschedule();
+    Ok(saved)
 }

@@ -1,6 +1,6 @@
 import { error as logError } from "@tauri-apps/plugin-log";
 
-import { commands, type MoosleError, type SessionInfo } from "../bindings";
+import { commands, events, type DashboardChanged, type MoosleError, type SessionInfo, type SyncStatus } from "../bindings";
 import type { Store } from "./store.svelte";
 
 export interface LoginForm {
@@ -20,6 +20,8 @@ export class Actions {
   constructor(private readonly store: Store) {}
 
   async boot(): Promise<void> {
+    await events.dashboardChanged.listen((e) => { this.onDashboard(e.payload); });
+    await events.syncStatusChanged.listen((e) => { this.onSyncStatus(e.payload); });
     await this.changeAccount(commands.start());
   }
 
@@ -55,14 +57,9 @@ export class Actions {
     this.store.view = this.store.session?.signedIn ? "main" : "login";
   }
 
+  // The result arrives as sync events, which also come from background syncs.
   async refresh(): Promise<void> {
-    this.store.loading = true;
-    this.store.dashboardError = null;
-    const result = await this.handled(commands.loadDashboard());
-    this.store.loading = false;
-    if (result.status === "ok") this.store.dashboard = result.data;
-    else if (result.error.kind === "sessionExpired") await this.changeAccount(commands.start(), result.error.message);
-    else this.store.dashboardError = result.error.message;
+    await commands.syncNow();
   }
 
   async open(url: string): Promise<void> {
@@ -82,6 +79,25 @@ export class Actions {
     this.enter(result.data);
   }
 
+  private onDashboard(change: DashboardChanged): void {
+    if (change.account === this.store.session?.active) this.store.dashboard = change.dashboard;
+  }
+
+  private onSyncStatus(status: SyncStatus): void {
+    if (status.account !== this.store.session?.active) return;
+    this.store.syncing = status.syncing;
+    if (status.syncing) return;
+    this.store.dashboardError = status.error?.message ?? null;
+    if (status.error) void logError(`sync ${status.error.kind}: ${status.error.message}`);
+    if (status.error?.kind === "sessionExpired") void this.changeAccount(commands.start(), status.error.message);
+  }
+
+  private async showCached(): Promise<void> {
+    const result = await this.handled(commands.cachedDashboard());
+    if (result.status === "ok") this.store.dashboard = result.data;
+    else this.store.dashboardError = result.error.message;
+  }
+
   private enter(session: SessionInfo): void {
     const switched = session.active !== this.store.session?.active;
     this.store.session = session;
@@ -97,7 +113,7 @@ export class Actions {
     }
     this.store.loginError = null;
     this.store.view = "main";
-    void this.refresh();
+    void this.showCached().then(() => this.refresh());
   }
 
   private async handled<T>(call: Promise<Outcome<T>>): Promise<Outcome<T>> {

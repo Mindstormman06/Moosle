@@ -19,16 +19,19 @@ path = "src/main.rs"
 tauri-build.workspace = true
 
 [dependencies]
+moosle-cache.workspace = true
 moosle-core.workspace = true
 moosle-moodle.workspace = true
 moosle-service.workspace = true
 moosle-storage.workspace = true
 log.workspace = true
+serde.workspace = true
 specta.workspace = true
 tauri.workspace = true
 tauri-plugin-log.workspace = true
 tauri-plugin-opener.workspace = true
 tauri-specta.workspace = true
+tokio.workspace = true
 
 [dev-dependencies]
 specta-typescript.workspace = true

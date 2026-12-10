@@ -12,10 +12,17 @@ export const commands = {
 	logout: (options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("logout", undefined, options)),
 	switchAccount: (id: AccountId, options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("switch_account", { id }, options)),
 	removeAccount: (id: AccountId, options?: InvokeOptions) => typedError<SessionInfo, MoosleError>(__TAURI_INVOKE("remove_account", { id }, options)),
-	loadDashboard: (options?: InvokeOptions) => typedError<Dashboard, MoosleError>(__TAURI_INVOKE("load_dashboard", undefined, options)),
+	cachedDashboard: (options?: InvokeOptions) => typedError<Dashboard | null, MoosleError>(__TAURI_INVOKE("cached_dashboard", undefined, options)),
+	syncNow: (options?: InvokeOptions) => __TAURI_INVOKE<void>("sync_now", undefined, options),
 	openExternal: (url: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("open_external", { url }, options)),
 	settings: (options?: InvokeOptions) => __TAURI_INVOKE<Settings>("settings", undefined, options),
 	saveSettings: (_new: Settings, options?: InvokeOptions) => typedError<Settings, MoosleError>(__TAURI_INVOKE("save_settings", { new: _new }, options)),
+};
+
+/** Events */
+export const events = {
+	dashboardChanged: makeEvent<DashboardChanged, DashboardChanged>("dashboard-changed"),
+	syncStatusChanged: makeEvent<SyncStatusChanged, SyncStatusChanged>("sync-status-changed"),
 };
 
 /** Built-in Tauri events */
@@ -125,6 +132,12 @@ export type Dashboard = {
 	fetchedAt: number,
 };
 
+/**  An account's freshly synced dashboard, sent to the window. */
+export type DashboardChanged = {
+	account: AccountId,
+	dashboard: Dashboard,
+};
+
 /**  How much room the interface gives each item. */
 export type Density = "comfortable" | "compact";
 
@@ -184,6 +197,21 @@ export type Submission = {
 
 /**  The state of a submission, as Moodle reports it. */
 export type SubmissionStatus = "new" | "draft" | "submitted" | "reopened" | "unknown";
+
+/**
+ *  Where syncing stands for one account, as the UI shows it.
+ * 
+ *  `error` is the reason the last sync failed, and is cleared by the next
+ *  sync that succeeds. The data from before a failure stays in the cache.
+ */
+export type SyncStatus = {
+	account: AccountId,
+	syncing: boolean,
+	error?: MoosleError | null,
+};
+
+/**  A change in where syncing stands, sent to the window. */
+export type SyncStatusChanged = SyncStatus;
 
 /**  Whether the interface is light, dark, or follows the operating system. */
 export type Theme = "system" | "light" | "dark";

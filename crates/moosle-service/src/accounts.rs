@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex};
 
 use moosle_core::{
-    Account, AccountId, AccountStore, Accounts, Credentials, Error, Lms, Result, SessionInfo,
-    SiteUrl,
+    Account, AccountId, AccountStore, Accounts, Cache, Credentials, Error, Lms, Result,
+    SessionInfo, SiteUrl,
 };
 
 use crate::lock::lock;
@@ -20,19 +20,27 @@ struct SignedIn {
 /// active, and it is signed in while its credentials are held here. Startup
 /// trusts a stored token without calling the LMS, so it works offline; when
 /// the LMS later rejects it, [`AccountService::expire`] drops the credentials
-/// and forgets the token, and the user is asked to sign in again.
+/// and forgets the token, and the user is asked to sign in again. Signing out
+/// or removing an account also deletes its cached data.
 pub struct AccountService<L> {
     lms: Arc<L>,
     store: Box<dyn AccountStore>,
+    cache: Arc<dyn Cache>,
     default_site: SiteUrl,
     signed_in: Mutex<Option<SignedIn>>,
 }
 
 impl<L: Lms> AccountService<L> {
-    pub fn new(lms: Arc<L>, store: Box<dyn AccountStore>, default_site: SiteUrl) -> Self {
+    pub fn new(
+        lms: Arc<L>,
+        store: Box<dyn AccountStore>,
+        cache: Arc<dyn Cache>,
+        default_site: SiteUrl,
+    ) -> Self {
         Self {
             lms,
             store,
+            cache,
             default_site,
             signed_in: Mutex::new(None),
         }
@@ -82,6 +90,7 @@ impl<L: Lms> AccountService<L> {
         let mut accounts = self.store.load()?;
         if let Some(id) = accounts.active().map(|a| a.id.clone()) {
             self.forget(&mut accounts, &id)?;
+            self.cache.forget(&id)?;
         }
         *lock(&self.signed_in) = None;
         Ok(self.info(&accounts))
@@ -92,14 +101,18 @@ impl<L: Lms> AccountService<L> {
         self.store.set_token(id, None)?;
         accounts.remove(id);
         self.store.save(&accounts)?;
+        self.cache.forget(id)?;
         self.enter_active(accounts)
     }
 
-    pub fn credentials(&self) -> Result<(AccountId, Credentials)> {
+    pub fn signed_in(&self) -> Option<(AccountId, Credentials)> {
         lock(&self.signed_in)
             .clone()
             .map(|s| (s.account, s.credentials))
-            .ok_or_else(Error::session_expired)
+    }
+
+    pub fn credentials(&self) -> Result<(AccountId, Credentials)> {
+        self.signed_in().ok_or_else(Error::session_expired)
     }
 
     pub fn expire(&self, id: &AccountId) -> Result<()> {

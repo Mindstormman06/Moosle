@@ -1,18 +1,24 @@
 mod commands;
+mod events;
+mod scheduler;
 
 use std::sync::Arc;
 
-use moosle_core::{Error, SiteUrl};
+use moosle_cache::SqliteCache;
+use moosle_core::{Cache, Error, SiteUrl};
 use moosle_moodle::MoodleApi;
-use moosle_service::{AccountService, DashboardService, SettingsService};
+use moosle_service::{AccountService, SettingsService, SyncService};
 use moosle_storage::{LocalAccountStore, LocalSettingsStore};
 use tauri::Manager;
-use tauri_specta::{collect_commands, ErrorHandlingMode};
+use tauri_specta::{collect_commands, collect_events, ErrorHandlingMode};
+
+use crate::events::{DashboardChanged, SyncStatusChanged};
+use crate::scheduler::Scheduler;
 
 const DEFAULT_SITE: &str = "https://portal.itas.ca";
 
 type Accounts = Arc<AccountService<MoodleApi>>;
-type Dashboards = DashboardService<MoodleApi>;
+type Syncs = SyncService<MoodleApi>;
 
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
@@ -24,22 +30,32 @@ pub fn run() -> Result<(), tauri::Error> {
         )
         .plugin(tauri_plugin_opener::init())
         .invoke_handler(bindings.invoke_handler())
-        .setup(|app| {
-            let config_dir = app.path().app_config_dir()?;
-            let lms = Arc::new(MoodleApi::new()?);
-            let accounts: Accounts = Arc::new(AccountService::new(
-                lms.clone(),
-                Box::new(LocalAccountStore::new(&config_dir)),
-                default_site()?,
-            ));
-            app.manage(DashboardService::new(lms, accounts.clone()));
-            app.manage(accounts);
-            app.manage(SettingsService::load(Box::new(LocalSettingsStore::new(
-                &config_dir,
-            )))?);
+        .setup(move |app| {
+            bindings.mount_events(app)?;
+            manage_services(app)?;
+            Scheduler::start(app.handle().clone());
             Ok(())
         })
         .run(tauri::generate_context!())
+}
+
+fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let config_dir = app.path().app_config_dir()?;
+    let cache_path = app.path().app_local_data_dir()?.join("cache.sqlite3");
+    let cache: Arc<dyn Cache> = Arc::new(SqliteCache::open(&cache_path)?);
+    let lms = Arc::new(MoodleApi::new()?);
+    let accounts: Accounts = Arc::new(AccountService::new(
+        lms.clone(),
+        Box::new(LocalAccountStore::new(&config_dir)),
+        cache.clone(),
+        default_site()?,
+    ));
+    app.manage(SyncService::new(lms, accounts.clone(), cache));
+    app.manage(accounts);
+    let settings = LocalSettingsStore::new(&config_dir);
+    app.manage(SettingsService::load(Box::new(settings))?);
+    app.manage(Scheduler::default());
+    Ok(())
 }
 
 fn bindings() -> tauri_specta::Builder<tauri::Wry> {
@@ -50,11 +66,13 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             commands::logout,
             commands::switch_account,
             commands::remove_account,
-            commands::load_dashboard,
+            commands::cached_dashboard,
+            commands::sync_now,
             commands::open_external,
             commands::settings,
             commands::save_settings,
         ])
+        .events(collect_events![DashboardChanged, SyncStatusChanged])
         .error_handling(ErrorHandlingMode::Result)
         // Every command type only travels from Rust to the frontend, so one shape per type is enough.
         .disable_serde_phases()

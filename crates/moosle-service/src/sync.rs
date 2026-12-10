@@ -1,0 +1,94 @@
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+
+use moosle_core::{AccountId, Cache, Credentials, Dashboard, Lms, Result, SyncEvents, SyncStatus};
+
+use crate::accounts::AccountService;
+use crate::fetch::fetch;
+
+/// Keeps the signed-in account's data fresh: loads it from the LMS, saves it
+/// to the [`Cache`], and reports through [`SyncEvents`].
+///
+/// One sync runs at a time; asking while one runs returns at once, since the
+/// running sync reports its own result. Every outcome, failures included, is
+/// reported as a [`SyncStatus`], and a rejected sign-in also expires the
+/// account through [`AccountService::expire`].
+pub struct SyncService<L> {
+    lms: Arc<L>,
+    accounts: Arc<AccountService<L>>,
+    cache: Arc<dyn Cache>,
+    running: AtomicBool,
+}
+
+/// Marks a sync as running until it is dropped, even when the sync's future
+/// is cancelled part-way.
+struct Running<'a>(&'a AtomicBool);
+
+impl Drop for Running<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::Release);
+    }
+}
+
+impl<L: Lms> SyncService<L> {
+    pub fn new(lms: Arc<L>, accounts: Arc<AccountService<L>>, cache: Arc<dyn Cache>) -> Self {
+        Self {
+            lms,
+            accounts,
+            cache,
+            running: AtomicBool::new(false),
+        }
+    }
+
+    pub fn cached(&self) -> Result<Option<Dashboard>> {
+        let (account, _) = self.accounts.credentials()?;
+        self.cache.dashboard(&account)
+    }
+
+    pub async fn sync(&self, events: &dyn SyncEvents) {
+        let Some((account, credentials)) = self.accounts.signed_in() else {
+            return;
+        };
+        if self.running.swap(true, Ordering::AcqRel) {
+            return;
+        }
+        let _running = Running(&self.running);
+        events.status(&SyncStatus {
+            account: account.clone(),
+            syncing: true,
+            error: None,
+        });
+        let error = match self.load(&account, &credentials, events).await {
+            Ok(()) => None,
+            Err(e) => {
+                log::warn!("sync failed for {}: {e}", account.as_str());
+                Some(e)
+            }
+        };
+        events.status(&SyncStatus {
+            account,
+            syncing: false,
+            error,
+        });
+    }
+
+    async fn load(
+        &self,
+        account: &AccountId,
+        credentials: &Credentials,
+        events: &dyn SyncEvents,
+    ) -> Result<()> {
+        let dashboard = match fetch(&*self.lms, credentials).await {
+            Err(e) if e.is_session_expired() => {
+                self.accounts.expire(account)?;
+                return Err(e);
+            }
+            result => result?,
+        };
+        events.dashboard(account, &dashboard);
+        self.cache.save_dashboard(account, &dashboard)
+    }
+}
+
+#[cfg(test)]
+mod tests;

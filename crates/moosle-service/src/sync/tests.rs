@@ -1,0 +1,77 @@
+use std::sync::Mutex;
+
+use futures::executor::block_on;
+use moosle_core::{AccountId, Cache, Dashboard, SubmissionStatus, SyncEvents, SyncStatus};
+
+use crate::testing::services;
+
+/// Records every report the sync engine makes, in order.
+#[derive(Default)]
+struct Recorder(Mutex<Vec<String>>);
+
+impl SyncEvents for Recorder {
+    fn status(&self, status: &SyncStatus) {
+        let state = match (&status.error, status.syncing) {
+            (_, true) => "syncing".to_string(),
+            (None, false) => "idle".to_string(),
+            (Some(e), false) => format!("failed: {e}"),
+        };
+        self.0.lock().unwrap().push(state);
+    }
+
+    fn dashboard(&self, _account: &AccountId, dashboard: &Dashboard) {
+        let line = format!("dashboard with {}", dashboard.assignments.len());
+        self.0.lock().unwrap().push(line);
+    }
+}
+
+#[test]
+fn reports_and_caches_the_dashboard() {
+    let (accounts, sync, cache, _, _) = services();
+    let info = block_on(accounts.login("x.test", "s", "pw", true)).unwrap();
+    let events = Recorder::default();
+    block_on(sync.sync(&events));
+    assert_eq!(
+        *events.0.lock().unwrap(),
+        ["syncing", "dashboard with 2", "idle"]
+    );
+
+    let cached = sync.cached().unwrap().unwrap();
+    let statuses: Vec<_> = cached
+        .assignments
+        .iter()
+        .map(|a| (a.id, a.overdue, a.submission.status))
+        .collect();
+    // Assignment 2's status lookup fails, so it stays listed as unknown.
+    assert_eq!(
+        statuses,
+        [
+            (2, true, SubmissionStatus::Unknown),
+            (1, false, SubmissionStatus::Draft)
+        ]
+    );
+    accounts.logout().unwrap();
+    assert!(cache.dashboard(&info.accounts[0].id).unwrap().is_none());
+}
+
+#[test]
+fn an_expired_sign_in_is_reported_and_forgotten() {
+    let (accounts, sync, _, lms, store) = services();
+    block_on(accounts.login("x.test", "s", "pw", true)).unwrap();
+    *lms.expired.lock().unwrap() = true;
+    let events = Recorder::default();
+    block_on(sync.sync(&events));
+    let reports = events.0.lock().unwrap();
+    assert_eq!(reports.len(), 2);
+    assert!(reports[1].starts_with("failed: Your session has expired"));
+    assert!(!store.has_token("s"));
+    assert!(!accounts.start().unwrap().signed_in);
+}
+
+#[test]
+fn does_nothing_while_signed_out() {
+    let (_, sync, _, _, _) = services();
+    let events = Recorder::default();
+    block_on(sync.sync(&events));
+    assert!(events.0.lock().unwrap().is_empty());
+}

@@ -1,41 +1,12 @@
-use std::sync::Arc;
-
 use futures::stream::{self, StreamExt};
 use moosle_core::{Agenda, Assignment, Credentials, Dashboard, Lms, Result};
 
-use crate::accounts::AccountService;
 use crate::clock::unix_now;
 
 const OVERDUE_WINDOW_DAYS: i64 = 14;
 const SUBMISSION_LOOKUPS_AT_ONCE: usize = 6;
 
-/// Loads the signed-in account's dashboard from the LMS.
-///
-/// When the LMS rejects the account's credentials, the account is expired
-/// through [`AccountService::expire`] before the error is returned.
-pub struct DashboardService<L> {
-    lms: Arc<L>,
-    accounts: Arc<AccountService<L>>,
-}
-
-impl<L: Lms> DashboardService<L> {
-    pub fn new(lms: Arc<L>, accounts: Arc<AccountService<L>>) -> Self {
-        Self { lms, accounts }
-    }
-
-    pub async fn load(&self) -> Result<Dashboard> {
-        let (account, credentials) = self.accounts.credentials()?;
-        let result = fetch(&*self.lms, &credentials).await;
-        if let Err(e) = &result {
-            if e.is_session_expired() {
-                self.accounts.expire(&account)?;
-            }
-        }
-        result
-    }
-}
-
-async fn fetch(lms: &impl Lms, credentials: &Credentials) -> Result<Dashboard> {
+pub(crate) async fn fetch(lms: &impl Lms, credentials: &Credentials) -> Result<Dashboard> {
     let agenda = Agenda::new(unix_now(), OVERDUE_WINDOW_DAYS);
     let courses = lms.courses(credentials).await?;
     let candidates: Vec<Assignment> = lms
@@ -75,6 +46,3 @@ async fn with_submissions(
         .await;
     results.into_iter().collect()
 }
-
-#[cfg(test)]
-mod tests;
