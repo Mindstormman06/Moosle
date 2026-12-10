@@ -31,12 +31,12 @@ The groundwork every later milestone builds on.
 
 ### Milestone 2: Sign in to any site
 
-- [ ] Check the site with `tool_mobile_get_public_config`, and explain clearly when the site doesn't allow app access
-- [ ] Username and password login
-- [ ] Single sign-on through the browser, returning to Moosle through a `moosle://` deep link
-- [ ] Detect which features the site supports from `core_webservice_get_site_info`
-- [ ] Show the site's logo
-- [ ] Detect maintenance mode, keep showing cached data, and back off from syncing
+- [x] Check the site with `tool_mobile_get_public_config`, and explain clearly when the site doesn't allow app access
+- [x] Username and password login
+- [x] Single sign-on through the browser, returning to Moosle through a `moosle://` deep link
+- [x] Detect which features the site supports from `core_webservice_get_site_info`
+- [x] Show the site's logo
+- [x] Detect maintenance mode, keep showing cached data, and back off from syncing
 
 ### Milestone 3: Deadlines and notifications
 
