@@ -43,6 +43,9 @@ export const commands = {
 	cachedNews: (options?: InvokeOptions) => typedError<News | null, MoosleError>(__TAURI_INVOKE("cached_news", undefined, options)),
 	refreshNews: (options?: InvokeOptions) => typedError<News, MoosleError>(__TAURI_INVOKE("refresh_news", undefined, options)),
 	playVideo: (id: string, title: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("play_video", { id, title }, options)),
+	updateStatus: (options?: InvokeOptions) => __TAURI_INVOKE<UpdateStatus>("update_status", undefined, options),
+	checkForUpdate: (options?: InvokeOptions) => typedError<UpdateFound | null, MoosleError>(__TAURI_INVOKE("check_for_update", undefined, options)),
+	installUpdate: (options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("install_update", undefined, options)),
 };
 
 /** Events */
@@ -50,6 +53,7 @@ export const events = {
 	browserLoginFinished: makeEvent<BrowserLoginFinished, BrowserLoginFinished>("browser-login-finished"),
 	dashboardChanged: makeEvent<DashboardChanged, DashboardChanged>("dashboard-changed"),
 	syncStatusChanged: makeEvent<SyncStatusChanged, SyncStatusChanged>("sync-status-changed"),
+	updateFound: makeEvent<UpdateFound, UpdateFound>("update-found"),
 };
 
 /** Built-in Tauri events */
@@ -641,6 +645,25 @@ export type SyncStatusChanged = SyncStatus;
 
 /**  Whether the interface is light, dark, or follows the operating system. */
 export type Theme = "system" | "light" | "dark";
+
+/**  A newer release on GitHub, with its release notes. */
+export type UpdateFound = {
+	version: string,
+	notes: string,
+};
+
+/**
+ *  What this copy of Moosle can do about updates: its version, whether it
+ *  was built to look for them, and whether it can install one itself, which
+ *  on Linux only an AppImage can. Otherwise new versions are downloaded from
+ *  `releases`.
+ */
+export type UpdateStatus = {
+	version: string,
+	updates: boolean,
+	installable: boolean,
+	releases: string,
+};
 
 /**
  *  How Moosle shows a course file in its own window.

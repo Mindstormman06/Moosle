@@ -35,6 +35,9 @@ const COMMANDS: &[&str] = &[
     "refresh_news",
     "close_window",
     "quit",
+    "update_status",
+    "check_for_update",
+    "install_update",
 ];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

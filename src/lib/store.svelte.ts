@@ -1,6 +1,6 @@
 import type {
   Account, AssignmentDetail, Course, CourseContents, CourseFile, Dashboard, FileHit, FileView, News, SessionInfo,
-  Settings, SubmissionReceipt,
+  Settings, SubmissionReceipt, UpdateFound, UpdateStatus,
 } from "../bindings";
 import { courseKey, defaultCourseColor } from "./format";
 
@@ -80,6 +80,13 @@ export class Store {
   addingTask = $state(false);
   // The list of keyboard shortcuts is open.
   showingShortcuts = $state(false);
+  // What this copy can do about updates, a newer version found, and the latest word on looking or installing.
+  updateStatus = $state<UpdateStatus | null>(null);
+  update = $state<UpdateFound | null>(null);
+  updateDismissed = $state(false);
+  updateMessage = $state<string | null>(null);
+  checkingUpdate = $state(false);
+  installingUpdate = $state(false);
   settings = $state<Settings | null>(null);
   settingsError = $state<string | null>(null);
   // The course page shows `courseId`; `contents` is its latest copy, cached or fresh.

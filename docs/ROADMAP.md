@@ -70,11 +70,11 @@ The groundwork every later milestone builds on.
 
 - [x] Dashboard of widgets you can rearrange: due soon, today, recent grades, announcements, workload, courses, personal tasks
 - [x] Standard keyboard shortcuts
-- [ ] GitHub Actions builds:
+- [x] GitHub Actions builds:
   - Windows installer
   - macOS `.dmg`
   - Linux AppImage, `.deb` and `.rpm`
-- [ ] Auto-update from GitHub releases
+- [x] Auto-update from GitHub releases
 - [ ] User guide: installing, signing in, and how the token works
 
 ## After 1.0

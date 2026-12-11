@@ -11,6 +11,8 @@ mod sign_in;
 mod startup;
 mod submit_commands;
 mod tray;
+mod update;
+mod update_commands;
 mod video;
 mod window;
 
@@ -35,6 +37,7 @@ use tauri_specta::{collect_commands, collect_events, ErrorHandlingMode};
 use crate::events::{DashboardChanged, SyncStatusChanged};
 use crate::scheduler::Scheduler;
 use crate::sign_in::BrowserLoginFinished;
+use crate::update::UpdateFound;
 
 const DEFAULT_SITE: &str = "https://portal.itas.ca";
 
@@ -68,6 +71,7 @@ pub fn run() -> Result<(), tauri::Error> {
         .plugin(logger())
         .plugin(tauri_plugin_opener::init())
         .plugin(startup::plugin())
+        .plugin(update::plugin())
         .invoke_handler(bindings.invoke_handler())
         .on_window_event(window::on_event)
         .setup(move |app| {
@@ -78,6 +82,7 @@ pub fn run() -> Result<(), tauri::Error> {
             tray::refresh(handle);
             sign_in::listen(handle);
             Scheduler::start(handle.clone());
+            update::start(handle.clone());
             let settings = app.state::<SettingsService>().get();
             // The setting is applied again whenever it is saved, so a failure here only waits for that.
             if let Err(e) = startup::launch_at_login(handle, settings.launch_at_login) {
@@ -163,6 +168,7 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let settings = LocalSettingsStore::new(&config_dir);
     app.manage(SettingsService::load(Box::new(settings))?);
     app.manage(Scheduler::default());
+    app.manage(update::PendingUpdate::default());
     Ok(())
 }
 
@@ -242,11 +248,15 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             news_commands::cached_news,
             news_commands::refresh_news,
             video::play_video,
+            update_commands::update_status,
+            update_commands::check_for_update,
+            update_commands::install_update,
         ])
         .events(collect_events![
             DashboardChanged,
             SyncStatusChanged,
-            BrowserLoginFinished
+            BrowserLoginFinished,
+            UpdateFound
         ])
         .error_handling(ErrorHandlingMode::Result)
         // Every command type only travels from Rust to the frontend, so one shape per type is enough.

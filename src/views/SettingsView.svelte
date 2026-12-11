@@ -1,4 +1,4 @@
-<!-- @component The settings page: appearance, syncing, alerts, files, startup and the tray, and the accounts Moosle remembers. Every change is saved as it is made. -->
+<!-- @component The settings page: appearance, syncing, alerts, files, startup and the tray, updates, and the accounts Moosle remembers. Every change is saved as it is made. -->
 <script lang="ts">
   import type { Density, Theme } from "../bindings";
   import Choice from "../components/Choice.svelte";
@@ -42,6 +42,10 @@
 
   function setCloseToTray(closeToTray: boolean) {
     void actions.updateSettings({ closeToTray });
+  }
+
+  function setCheckUpdates(checkUpdates: boolean) {
+    void actions.updateSettings({ checkUpdates });
   }
 
   function changeAccent(event: Event & { currentTarget: HTMLInputElement }) {
@@ -128,6 +132,49 @@
           onchange={setCloseToTray} />
       </div>
     </section>
+
+    <section>
+      <h2>Updates</h2>
+      {#if store.updateStatus?.updates}
+        <div class="row">
+          <Toggle id="setting-updates" label="Look for new versions" checked={settings.checkUpdates}
+            hint="A few times a day Moosle asks GitHub, where its releases are published, whether there's a newer one. Nothing about you is sent."
+            onchange={setCheckUpdates} />
+        </div>
+      {/if}
+      <div class="row">
+        <div>
+          <div class="label">Moosle {store.updateStatus?.version ?? ""}</div>
+          <div class="hint" role="status">
+            {#if store.update}
+              Version {store.update.version} is out.
+            {:else if store.updateMessage}
+              {store.updateMessage}
+            {:else if store.updateStatus && !store.updateStatus.updates}
+              This copy wasn't built to update itself. New versions are on GitHub.
+            {/if}
+          </div>
+        </div>
+        <div class="controls">
+          {#if store.update && store.updateStatus?.installable}
+            <button class="primary" disabled={store.installingUpdate} onclick={() => actions.updates.install()}>
+              {store.installingUpdate ? "Installing…" : "Restart to update"}
+            </button>
+          {:else if store.updateStatus?.updates}
+            <button id="btn-check-update" class="ghost" disabled={store.checkingUpdate} onclick={() => actions.updates.check()}>
+              {store.checkingUpdate ? "Looking…" : "Look for updates"}
+            </button>
+          {/if}
+          {#if store.updateStatus && (!store.updateStatus.installable || !store.updateStatus.updates)}
+            {@const releases = store.updateStatus.releases}
+            <button class="ghost" onclick={() => actions.open(releases)}>Releases on GitHub</button>
+          {/if}
+        </div>
+      </div>
+      {#if store.update?.notes}
+        <pre class="notes">{store.update.notes}</pre>
+      {/if}
+    </section>
   {/if}
 
   <section>
@@ -165,5 +212,6 @@
   .settings-page { overflow-y: auto; padding: var(--page-pad); max-width: 820px; display: flex; flex-direction: column; gap: 18px; }
   h1 { font-size: 20px; margin: 0; }
   input[type="color"] { width: 44px; height: 32px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: var(--bg); cursor: pointer; }
+  .notes { white-space: pre-wrap; font: inherit; font-size: 13px; color: var(--muted); margin: 8px 0 0; max-height: 200px; overflow-y: auto; }
   select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; }
 </style>

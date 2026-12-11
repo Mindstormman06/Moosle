@@ -18,6 +18,7 @@ import { NavigationActions, type Place } from "./navigation";
 import { NoteActions } from "./notes";
 import { SearchActions } from "./search";
 import { SubmitActions } from "./submit";
+import { UpdateActions } from "./updates";
 import { courseKey } from "../format";
 import { handled, type Outcome } from "./outcome";
 import type { Page, Store } from "../store.svelte";
@@ -40,12 +41,14 @@ export class Actions {
   readonly search: SearchActions;
   readonly notes: NoteActions;
   readonly submit: SubmitActions;
+  readonly updates: UpdateActions;
 
   constructor(private readonly store: Store) {
     this.notes = new NoteActions(store);
     this.courses = new CourseActions(store, this.notes);
     this.search = new SearchActions(store);
     this.submit = new SubmitActions(store);
+    this.updates = new UpdateActions(store);
     this.dashboard = new DashboardActions(store, (change) => this.updateSettings(change));
     this.navigation = new NavigationActions((place) => this.show(place));
   }
@@ -55,6 +58,7 @@ export class Actions {
     await events.syncStatusChanged.listen((e) => { this.onSyncStatus(e.payload); });
     await events.browserLoginFinished.listen((e) => { this.onBrowserLogin(e.payload); });
     await this.submit.listenForDrops();
+    await this.updates.listen();
     this.store.settings = await commands.settings();
     await this.changeAccount(commands.start());
   }

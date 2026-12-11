@@ -3,6 +3,7 @@
   import FileViewer from "../components/FileViewer.svelte";
   import Notice from "../components/Notice.svelte";
   import ShortcutHelp from "../components/ShortcutHelp.svelte";
+  import UpdateBanner from "../components/UpdateBanner.svelte";
   import Sidebar from "../components/Sidebar.svelte";
   import { useApp } from "../lib/context";
   import { shortcut } from "../lib/shortcuts";
@@ -33,6 +34,7 @@
 <div class="shell">
   <Sidebar />
   <main>
+    <UpdateBanner />
     {#if store.page === "settings"}
       <SettingsView />
     {:else if store.page === "course"}

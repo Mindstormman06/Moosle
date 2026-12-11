@@ -41,6 +41,8 @@ Moosle is supported on Windows, macOS and Linux desktop, which matches `bundle.t
 
 Release builds start at login, hidden in the tray, unless that's turned off in Settings. Development builds never register themselves to start at login.
 
+Releases are built by GitHub Actions for each system and published on the [releases page](https://github.com/Mindstormman06/Moosle/releases); [docs/RELEASING.md](docs/RELEASING.md) explains how to make one. Release builds update themselves: besides your Moodle site, the only place Moosle contacts is GitHub, to fetch `latest.json` from the latest release, which "Look for new versions" in Settings turns off. Updates are signed, and checked against the key the release workflow compiles in; a build without it, such as one made locally, never looks for updates. The [user guide](docs/GUIDE.md) covers installing, signing in, and how the token works.
+
 ## Run
 
 You need Node.js, Rust (stable), and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS. On Windows that means the MSVC build tools and WebView2, which ships with Windows 11.
@@ -105,13 +107,13 @@ From the bottom layer up:
 
 | Crate | What it is | Depends on |
 | --- | --- | --- |
-| `crates/moosle-core` | The domain model: types, errors, agenda rules, settings, and the traits the adapters implement (`Lms`, `CourseSource`, `AssignmentSubmitter`, `AccountStore`, `SettingsStore`, `Cache`, `FileStore`, `NoteStore`, `DocumentConverter`, `SyncEvents`). No I/O. | nothing |
+| `crates/moosle-core` | The domain model: types, errors, agenda rules, settings, and the traits the adapters implement (`Lms`, `CourseSource`, `AssignmentSubmitter`, `NewsSource`, `AccountStore`, `SettingsStore`, `Cache`, `FileStore`, `NoteStore`, `DocumentConverter`, `SyncEvents`). No I/O. | nothing |
 | `crates/moosle-cache` | Adapter that implements `Cache` with SQLite. | core |
-| `crates/moosle-moodle` | Adapter that implements `Lms`, `CourseSource` and `AssignmentSubmitter` over Moodle's REST API. | core |
+| `crates/moosle-moodle` | Adapter that implements `Lms`, `CourseSource`, `AssignmentSubmitter` and `NewsSource` over Moodle's REST API. | core |
 | `crates/moosle-office` | Adapter that implements `DocumentConverter` with LibreOffice, run headless. | core |
 | `crates/moosle-storage` | Adapter that implements `AccountStore`, `SettingsStore`, `DoneStore`, `NoteStore` and `FileStore` with JSON files, the OS credential store and a folder of kept files. | core |
-| `crates/moosle-service` | Application layer: `AccountService` (sign-in and switching), `SyncService` (sync and cache), `ContentService` (course contents, files and the viewer), `SearchService` (finding files), `NoteService` (course notes), `SubmitService` (handing in work), `SettingsService`, and the services for alerts, links, marks and tasks. | core |
-| `src-tauri` (`moosle-app`) | The Tauri app: thin commands, sync events, the background scheduler, the tray, plugins, and window permissions. | all of the above |
+| `crates/moosle-service` | Application layer: `AccountService` (sign-in and switching), `SyncService` (sync and cache), `ContentService` (course contents, files and the viewer), `SearchService` (finding files), `NoteService` (course notes), `SubmitService` (handing in work), `NewsService` (grades and announcements for the dashboard), `SettingsService`, and the services for alerts, links, marks and tasks. | core |
+| `src-tauri` (`moosle-app`) | The Tauri app: thin commands, sync events, the background scheduler, the tray, updates, plugins, and window permissions. | all of the above |
 
 `xtask` is the check runner, outside the layers.
 
