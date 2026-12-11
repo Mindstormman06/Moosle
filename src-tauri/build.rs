@@ -29,6 +29,8 @@ const COMMANDS: &[&str] = &[
     "export_course_notes",
     "open_file_with_system",
     "show_in_folder",
+    "assignment",
+    "send_submission",
 ];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

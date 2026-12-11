@@ -42,6 +42,21 @@ const assignments = [
   { id: 107, cmid: 507, course: 13, name: 'Old lab (already submitted)', duedate: now - 4 * day, status: 'submitted' },
 ];
 
+// What each assignment takes, as its settings would say. Lab 6 takes files and text and keeps drafts;
+// the proposal is online text only and already has a draft; the rest take files and submit on save.
+const takes = {
+  101: { files: 3, bytes: 5 * 1024 * 1024, types: '.pdf,.docx,.zip,.txt', text: true, words: 200, drafts: 1, statement: '<p>This assignment is entirely my own work.</p>',
+    intro: '<p>Build the <strong>grid layout</strong> from the lab handout.</p><ul><li>Submit your HTML and CSS as a .zip</li><li>Add a link to your live page</li></ul>' },
+  102: { files: 0, text: true, words: 0, drafts: 1, intro: '<p>One page on what your project will do.</p>' },
+};
+const rulesOf = (a) => takes[a.id] ?? { files: 5, bytes: 0, types: '', text: false, drafts: 0, intro: '' };
+// What each assignment holds: files go up into draft areas and are handed in from there.
+const handedIn = {
+  102: { files: [], text: '<p>We will build a <em>study planner</em>.</p><p>See <a href="https://example.com/plan">the plan</a>.</p>', format: 1, modified: now - day },
+};
+const draftAreas = {};
+const holding = (a) => (handedIn[a.id] ??= { files: [], text: '', format: 1, modified: 0 });
+
 // Other activities on the timeline. Moodle lists unsubmitted assignments there too.
 const activities = [
   { id: 901, module: 'quiz', kind: 'Quiz', cmid: 601, course: 13, name: 'Quiz 3: Subnetting', due: now + 2 * day, action: 'Attempt quiz now' },
@@ -149,10 +164,22 @@ const functions = {
     nextoffset: 0,
   }),
   core_course_get_contents: (p, mode, root) => courseContents(root, Number(p.get('courseid'))),
-  mod_assign_get_assignments: () => ({
-    courses: courses.map((c) => ({
+  mod_assign_get_assignments: (p) => ({
+    courses: courses.filter((c) => !p.get('courseids[0]') || String(c.id) === p.get('courseids[0]')).map((c) => ({
       id: c.id, fullname: c.fullname, shortname: c.shortname,
-      assignments: assignments.filter((a) => a.course === c.id).map((a) => ({ id: a.id, cmid: a.cmid, name: a.name, duedate: a.duedate, cutoffdate: 0 })),
+      assignments: assignments.filter((a) => a.course === c.id).map((a) => {
+        const r = rulesOf(a);
+        const config = (plugin, name, value) => ({ plugin, subtype: 'assignsubmission', name, value: String(value) });
+        return {
+          id: a.id, cmid: a.cmid, name: a.name, duedate: a.duedate, cutoffdate: 0, intro: r.intro, introformat: 1,
+          submissiondrafts: r.drafts, requiresubmissionstatement: r.statement ? 1 : 0, submissionstatement: r.statement ?? '',
+          configs: [
+            config('file', 'enabled', r.files ? 1 : 0), config('file', 'maxfilesubmissions', r.files), config('file', 'maxsubmissionsizebytes', r.bytes ?? 0),
+            config('file', 'filetypeslist', r.types ?? ''), config('onlinetext', 'enabled', r.text ? 1 : 0),
+            config('onlinetext', 'wordlimit', r.words ?? 0), config('onlinetext', 'wordlimitenabled', r.words ? 1 : 0),
+          ],
+        };
+      }),
     })),
     warnings: [],
   }),
@@ -200,9 +227,51 @@ const functions = {
     c.state = p.get('completed') === '1' ? 1 : 0;
     return { status: true, warnings: [] };
   },
-  mod_assign_get_submission_status: (p) => {
+  mod_assign_get_submission_status: (p, mode, root) => {
     const a = assignments.find((x) => String(x.id) === p.get('assignid'));
-    return { lastattempt: { submission: { status: a?.status || 'new' }, gradingstatus: 'notgraded' } };
+    if (!a) return { exception: 'dml_missing_record_exception', errorcode: 'invalidrecord', message: 'Can not find data record in database.' };
+    const r = rulesOf(a);
+    const held = holding(a);
+    const plugins = [];
+    if (r.files) {
+      plugins.push({ type: 'file', name: 'File submissions', fileareas: [{ area: 'submission_files', files: held.files.map((f) => ({
+        filename: f.name, filepath: '/', filesize: f.data.length, mimetype: 'application/octet-stream', timemodified: held.modified,
+        fileurl: `${root}/webservice/pluginfile.php/77/assignsubmission_file/submission_files/${a.id}/${encodeURIComponent(f.name)}`,
+      })) }] });
+    }
+    if (r.text) plugins.push({ type: 'onlinetext', name: 'Online text', editorfields: [{ name: 'onlinetext', description: 'Online text', text: held.text, format: held.format }] });
+    const submitted = a.status === 'submitted';
+    return {
+      lastattempt: {
+        submission: { id: a.id, status: a.status || 'new', timemodified: held.modified, plugins },
+        submissionsenabled: true, locked: false, graded: false,
+        canedit: !(submitted && r.drafts), cansubmit: r.drafts === 1 && a.status === 'draft', gradingstatus: 'notgraded',
+      },
+      warnings: [],
+    };
+  },
+  mod_assign_save_submission: (p) => {
+    const a = assignments.find((x) => String(x.id) === p.get('assignmentid'));
+    const r = rulesOf(a);
+    if (a.status === 'submitted' && r.drafts) return [{ item: a.name, itemid: a.id, warningcode: 'couldnotsavesubmission', message: 'This submission has already been submitted for grading.' }];
+    const held = holding(a);
+    const area = p.get('plugindata[files_filemanager]');
+    if (area !== null) held.files = draftAreas[area] ?? [];
+    if (p.get('plugindata[onlinetext_editor][text]') !== null) {
+      held.text = p.get('plugindata[onlinetext_editor][text]');
+      held.format = Number(p.get('plugindata[onlinetext_editor][format]'));
+    }
+    held.modified = Math.floor(Date.now() / 1000);
+    a.status = r.drafts ? 'draft' : 'submitted';
+    return [];
+  },
+  mod_assign_submit_for_grading: (p) => {
+    const a = assignments.find((x) => String(x.id) === p.get('assignmentid'));
+    if (rulesOf(a).statement && p.get('acceptsubmissionstatement') !== '1') {
+      return [{ item: a.name, itemid: a.id, warningcode: 'couldnotsubmitforgrading', message: 'You are required to agree to the submission statement.' }];
+    }
+    a.status = 'submitted';
+    return [];
   },
 };
 
@@ -221,10 +290,31 @@ function publicConfig(root, mode) {
   };
 }
 
+// The parts of a multipart/form-data body: each with its field name, file name if it is a file, and bytes.
+function multipart(raw, contentType) {
+  const boundary = contentType.match(/boundary=(?:"([^"]+)"|([^;]+))/);
+  if (!boundary) return [];
+  const marker = Buffer.from(`--${boundary[1] || boundary[2]}`);
+  const parts = [];
+  let at = raw.indexOf(marker);
+  while (at >= 0) {
+    const next = raw.indexOf(marker, at + marker.length);
+    if (next < 0) break;
+    const part = raw.subarray(at + marker.length + 2, next - 2);
+    const split = part.indexOf('\r\n\r\n');
+    const head = part.subarray(0, split).toString();
+    parts.push({ name: head.match(/name="([^"]*)"/)?.[1], filename: head.match(/filename="([^"]*)"/)?.[1], data: part.subarray(split + 4) });
+    at = next;
+  }
+  return parts;
+}
+
 http.createServer((req, res) => {
-  let body = '';
-  req.on('data', (c) => (body += c));
+  const chunks = [];
+  req.on('data', (c) => chunks.push(c));
   req.on('end', () => {
+    const raw = Buffer.concat(chunks);
+    const body = raw.toString();
     const p = new URLSearchParams(body);
     const send = (obj) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify(obj)); };
     const [first, ...rest] = req.url.split('?')[0].split('/').filter(Boolean);
@@ -290,6 +380,16 @@ http.createServer((req, res) => {
         ? send({ token: TOKEN_PREFIX + p.get('username'), privatetoken: PRIVATE_PREFIX + p.get('username') })
         : send({ error: 'Invalid login, please try again', errorcode: 'invalidlogin' });
     }
+    // Files going up into a draft area, as the Moodle app sends them.
+    if (url === '/webservice/upload.php') {
+      const parts = multipart(raw, req.headers['content-type'] || '');
+      const field = (name) => parts.find((x) => x.name === name && x.filename === undefined)?.data.toString();
+      if (!field('token')?.startsWith(TOKEN_PREFIX)) return send({ error: 'Invalid token - token not found', errorcode: 'invalidtoken' });
+      const itemid = Number(field('itemid')) || Math.floor(Math.random() * 999999999) + 1;
+      const files = parts.filter((x) => x.filename !== undefined);
+      (draftAreas[itemid] ??= []).push(...files.map((f) => ({ name: f.filename, data: f.data })));
+      return send(files.map((f) => ({ component: 'user', contextid: 5, userid: 2, filearea: 'draft', filename: f.filename, filepath: '/', itemid, license: 'unknown', author: 'Test Student', source: '' })));
+    }
     // Course files, as Moodle serves them to apps: only with a valid token.
     if (url.startsWith('/webservice/pluginfile.php/')) {
       const token = new URLSearchParams(req.url.split('?')[1] || '').get('token');
@@ -297,7 +397,9 @@ http.createServer((req, res) => {
         res.setHeader('Content-Type', 'application/json');
         return res.end(JSON.stringify({ error: 'Invalid token - token not found', errorcode: 'invalidtoken' }));
       }
-      const data = mockFiles[decodeURIComponent(url.split('/').pop())];
+      const name = decodeURIComponent(url.split('/').pop());
+      const submission = url.match(/assignsubmission_file\/submission_files\/(\d+)\//);
+      const data = submission ? handedIn[submission[1]]?.files.find((f) => f.name === name)?.data : mockFiles[name];
       if (!data) { res.statusCode = 404; return res.end('Not found'); }
       return res.end(data);
     }

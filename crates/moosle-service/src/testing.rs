@@ -11,10 +11,13 @@ use moosle_core::{
 use crate::clock::unix_now;
 use crate::{AccountData, AccountService, SyncService};
 
+mod contents;
 mod files;
 mod notes;
+mod submit;
 
 pub(crate) use crate::testing::files::FakeFiles;
+pub(crate) use crate::testing::submit::FakeAssignment;
 
 /// An in-memory cache.
 #[derive(Default)]
@@ -83,6 +86,7 @@ impl Cache for FakeCache {
 /// numbered from 1. Due dates count from when the fake was made, so they stay
 /// put between syncs. `shift` moves assignment 1's due date by that many
 /// seconds. `feed` and `inbox` are the notifications and unread messages.
+/// `assignment` is the one assignment that takes submissions.
 pub(crate) struct FakeLms {
     pub expired: Mutex<bool>,
     pub while_fetching: Mutex<Option<Box<dyn FnOnce() + Send>>>,
@@ -94,6 +98,7 @@ pub(crate) struct FakeLms {
     pub shift: Mutex<i64>,
     pub feed: Mutex<Vec<FeedItem>>,
     pub inbox: Mutex<Vec<FeedItem>>,
+    pub assignment: Mutex<FakeAssignment>,
     pub now: i64,
 }
 
@@ -110,6 +115,7 @@ impl Default for FakeLms {
             shift: Mutex::new(0),
             feed: Mutex::new(Vec::new()),
             inbox: Mutex::new(Vec::new()),
+            assignment: Mutex::new(FakeAssignment::default()),
             now: unix_now(),
         }
     }

@@ -8,6 +8,7 @@ mod notify;
 mod scheduler;
 mod sign_in;
 mod startup;
+mod submit_commands;
 mod tray;
 mod video;
 mod window;
@@ -20,7 +21,7 @@ use moosle_moodle::MoodleApi;
 use moosle_office::LibreOffice;
 use moosle_service::{
     AccountData, AccountService, AlertService, ContentService, LinkService, MarkService,
-    NoteService, SearchService, SettingsService, SyncService, TaskService,
+    NoteService, SearchService, SettingsService, SubmitService, SyncService, TaskService,
 };
 use moosle_storage::{
     LocalAccountStore, LocalDoneStore, LocalFileStore, LocalNoteStore, LocalSettingsStore,
@@ -44,6 +45,7 @@ type Alerts = AlertService<MoodleApi>;
 type Contents = ContentService<MoodleApi, LibreOffice>;
 type Search = SearchService<MoodleApi>;
 type Notes = NoteService<MoodleApi>;
+type Submits = SubmitService<MoodleApi>;
 
 pub fn run() -> Result<(), tauri::Error> {
     let bindings = bindings();
@@ -185,6 +187,12 @@ fn manage_content(
         cache.clone(),
         data.notes.clone(),
     ));
+    app.manage(SubmitService::new(
+        lms.clone(),
+        accounts.clone(),
+        cache.clone(),
+        data.files.clone(),
+    ));
 }
 
 fn bindings() -> tauri_specta::Builder<tauri::Wry> {
@@ -219,6 +227,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             note_commands::course_note,
             note_commands::save_course_note,
             note_commands::export_course_notes,
+            submit_commands::assignment,
+            submit_commands::send_submission,
             video::play_video,
         ])
         .events(collect_events![

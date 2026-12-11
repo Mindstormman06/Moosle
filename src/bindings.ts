@@ -36,6 +36,8 @@ export const commands = {
 	courseNote: (courseId: number, options?: InvokeOptions) => typedError<string, MoosleError>(__TAURI_INVOKE("course_note", { courseId }, options)),
 	saveCourseNote: (courseId: number, text: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("save_course_note", { courseId, text }, options)),
 	exportCourseNotes: (courseId: number, path: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("export_course_notes", { courseId, path }, options)),
+	assignment: (courseId: number, cmid: number, options?: InvokeOptions) => typedError<AssignmentDetail, MoosleError>(__TAURI_INVOKE("assignment", { courseId, cmid }, options)),
+	sendSubmission: (courseId: number, cmid: number, edit: SubmissionEdit, options?: InvokeOptions) => typedError<SubmissionReceipt, MoosleError>(__TAURI_INVOKE("send_submission", { courseId, cmid, edit }, options)),
 	playVideo: (id: string, title: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("play_video", { id, title }, options)),
 };
 
@@ -131,6 +133,26 @@ export type AlertSettings = {
 	quiet: boolean,
 	quietFrom: number,
 	quietTo: number,
+};
+
+/**
+ *  An assignment as its submission page shows it: what it asks for, the rules
+ *  a submission must keep, and what the user has handed in so far.
+ * 
+ *  `intro` is safe HTML. `due` and `cutoff` are Unix seconds, 0 when the
+ *  assignment has none; after the cutoff the site takes no more work.
+ */
+export type AssignmentDetail = {
+	id: number,
+	cmid: number,
+	courseId: number,
+	name: string,
+	intro: string,
+	due: number,
+	cutoff: number,
+	url: string,
+	rules: SubmissionRules,
+	handedIn: HandedIn,
 };
 
 /**
@@ -294,6 +316,13 @@ export type FileHit = {
 	file: CourseFile,
 };
 
+/**  One file sent with a submission, and whether the site has it now. */
+export type FileReceipt = {
+	name: string,
+	size: number,
+	arrived: boolean,
+};
+
 /**
  *  A course file ready to show: where its copy is, its name, and how to show it.
  * 
@@ -303,6 +332,35 @@ export type FileView = {
 	path: string,
 	name: string,
 	viewer: Viewer,
+};
+
+/**
+ *  The user's submission as the site holds it.
+ * 
+ *  `text` is the online text, as Markdown. `modified` is when it last changed,
+ *  in Unix seconds, 0 if never. `can_edit` says whether the user may change it
+ *  now, and `can_submit` whether a draft can go for grading.
+ */
+export type HandedIn = {
+	status: SubmissionStatus,
+	graded: boolean,
+	files: HandedInFile[],
+	text: string,
+	modified: number,
+	canEdit: boolean,
+	canSubmit: boolean,
+};
+
+/**
+ *  A file in the user's submission. `url` is the site's address for it,
+ *  which only the user's token unlocks.
+ */
+export type HandedInFile = {
+	name: string,
+	size: number,
+	modified: number,
+	url: string,
+	mime: string,
 };
 
 /**
@@ -453,6 +511,56 @@ export type SiteCheck = {
 export type Submission = {
 	status: SubmissionStatus,
 	graded: boolean,
+};
+
+/**
+ *  A change the user makes to a submission.
+ * 
+ *  `keep` names, by their `url`, the files already handed in that stay, and
+ *  `add` the files on this computer to add, by path. `text` is the online text
+ *  as Markdown, or nothing to leave it out. With `submit` the work goes for
+ *  grading, and `accept_statement` says the user accepted the assignment's
+ *  submission statement.
+ */
+export type SubmissionEdit = {
+	keep: string[],
+	add: string[],
+	text?: string | null,
+	submit: boolean,
+	acceptStatement: boolean,
+};
+
+/**
+ *  What the site holds after a submission was sent, checked against what
+ *  was sent: each file sent and whether it arrived, and whether the text did.
+ *  `sent_at` is when it was sent, in Unix seconds.
+ */
+export type SubmissionReceipt = {
+	detail: AssignmentDetail,
+	files: FileReceipt[],
+	textArrived?: boolean | null,
+	sentAt: number,
+};
+
+/**
+ *  What an assignment accepts.
+ * 
+ *  `files` and `online_text` say which kinds of work it takes. `max_files` is
+ *  how many files, `max_bytes` how large each may be, 0 for the site's own
+ *  limit, and `file_types` the endings it accepts, such as ".pdf", empty for
+ *  any. `word_limit` caps online text, 0 for none. With `drafts`, saving keeps
+ *  a draft that the user then submits for grading; without, saving submits.
+ *  `statement`, when set, is text the user must accept to submit.
+ */
+export type SubmissionRules = {
+	files: boolean,
+	maxFiles: number,
+	maxBytes: number,
+	fileTypes: string[],
+	onlineText: boolean,
+	wordLimit: number,
+	drafts: boolean,
+	statement?: string | null,
 };
 
 /**  The state of a submission, as Moodle reports it. */

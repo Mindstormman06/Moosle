@@ -23,7 +23,16 @@ pub fn plain_text(html: &str) -> String {
             (None, c) => text.push(c),
         }
     }
-    let decoded = [
+    decode_entities(&text)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+// Decodes the entities Moodle uses in text, and turns non-breaking spaces
+// into plain ones.
+pub fn decode_entities(text: &str) -> String {
+    [
         ("&nbsp;", " "),
         ("&lt;", "<"),
         ("&gt;", ">"),
@@ -33,12 +42,10 @@ pub fn plain_text(html: &str) -> String {
         ("&amp;", "&"),
     ]
     .iter()
-    .fold(text, |text, (entity, plain)| text.replace(entity, plain));
-    decoded
-        .replace('\u{a0}', " ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    .fold(text.to_owned(), |text, (entity, plain)| {
+        text.replace(entity, plain)
+    })
+    .replace('\u{a0}', " ")
 }
 
 // Whether a tag's text, such as "/strong" or "a href=…", names an inline tag.

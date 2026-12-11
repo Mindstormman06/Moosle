@@ -4,6 +4,7 @@
   import Notice from "../components/Notice.svelte";
   import Sidebar from "../components/Sidebar.svelte";
   import { useApp } from "../lib/context";
+  import AssignmentView from "./AssignmentView.svelte";
   import CourseView from "./CourseView.svelte";
   import DashboardView from "./DashboardView.svelte";
   import SearchView from "./SearchView.svelte";
@@ -43,6 +44,8 @@
       <CourseView />
     {:else if store.page === "search"}
       <SearchView />
+    {:else if store.page === "assignment"}
+      <AssignmentView />
     {:else}
       <DashboardView />
     {/if}

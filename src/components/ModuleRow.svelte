@@ -26,6 +26,7 @@
     if (module.video) void actions.courses.playVideo(module.video, module.name);
     else if (single) void actions.courses.view({ courseId, moduleId: module.id, file: single });
     else if (module.module === "folder") expanded = !expanded;
+    else if (module.module === "assign" && store.dashboard?.features.submitting) void actions.submit.open(courseId, module.id);
     else if (module.link) void actions.open(module.link);
     else if (module.url) void actions.openOnSite(module.url);
   }

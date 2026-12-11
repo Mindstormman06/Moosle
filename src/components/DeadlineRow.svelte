@@ -1,4 +1,4 @@
-<!-- @component One deadline: a box to mark it done, its course colour, name, kind, due date, and a badge for where it stands. Opens in the browser on click. -->
+<!-- @component One deadline: a box to mark it done, its course colour, name, kind, due date, and a badge for where it stands. An assignment opens its page in Moosle where the site takes submissions from apps; anything else opens in the browser. -->
 <script lang="ts">
   import type { Deadline, SubmissionStatus } from "../bindings";
   import { useApp } from "../lib/context";
@@ -31,6 +31,13 @@
           ? "Mark done on the site"
           : "Mark done",
   );
+  const inApp = $derived(deadline.module === "assign" && deadline.cmid != null && deadline.courseId != null
+    && store.dashboard?.features.submitting === true);
+
+  function open(): void {
+    if (inApp && deadline.courseId != null && deadline.cmid != null) void actions.submit.open(deadline.courseId, deadline.cmid);
+    else void actions.openOnSite(deadline.url);
+  }
   const about = $derived([deadline.kind, decode(deadline.courseName)].filter(Boolean).join(" · "));
 </script>
 
@@ -40,7 +47,7 @@
     disabled={submitted} onclick={() => actions.markDone(deadline.key, !deadline.done)}>
     {#if deadline.done}✓{/if}
   </button>
-  <button class="open" title={deadline.action ?? "Open in browser"} onclick={() => actions.openOnSite(deadline.url)}>
+  <button class="open" title={inApp ? "Open the assignment" : (deadline.action ?? "Open in browser")} onclick={open}>
     <span class="main">
       <span class="name">{decode(deadline.name)}</span>
       <span class="course-name">{about}</span>

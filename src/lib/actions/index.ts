@@ -15,6 +15,7 @@ import {
 import { CourseActions } from "./courses";
 import { NoteActions } from "./notes";
 import { SearchActions } from "./search";
+import { SubmitActions } from "./submit";
 import { courseKey } from "../format";
 import { handled, type Outcome } from "./outcome";
 import type { Page, Store } from "../store.svelte";
@@ -34,17 +35,20 @@ export class Actions {
   readonly courses: CourseActions;
   readonly search: SearchActions;
   readonly notes: NoteActions;
+  readonly submit: SubmitActions;
 
   constructor(private readonly store: Store) {
     this.notes = new NoteActions(store);
     this.courses = new CourseActions(store, this.notes);
     this.search = new SearchActions(store);
+    this.submit = new SubmitActions(store);
   }
 
   async boot(): Promise<void> {
     await events.dashboardChanged.listen((e) => { this.onDashboard(e.payload); });
     await events.syncStatusChanged.listen((e) => { this.onSyncStatus(e.payload); });
     await events.browserLoginFinished.listen((e) => { this.onBrowserLogin(e.payload); });
+    await this.submit.listenForDrops();
     this.store.settings = await commands.settings();
     await this.changeAccount(commands.start());
   }
@@ -263,6 +267,7 @@ export class Actions {
       this.store.page = "dashboard";
       this.courses.close();
       this.search.clear();
+      this.submit.close();
     }
     if (!session.signedIn) {
       this.store.view = "login";

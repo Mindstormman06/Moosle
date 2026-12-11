@@ -63,8 +63,8 @@ The groundwork every later milestone builds on.
 
 ### Milestone 5: Submitting
 
-- [ ] Drag and drop files onto an assignment, enter online text or add links, then submit for grading
-- [ ] Submission check: confirm the upload arrived, and show which files were sent and when
+- [x] Drag and drop files onto an assignment, enter online text or add links, then submit for grading
+- [x] Submission check: confirm the upload arrived, and show which files were sent and when
 
 ### Milestone 6: Dashboard and release
 

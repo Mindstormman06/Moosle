@@ -155,7 +155,7 @@ impl MoodleApi {
         self.send(url, self.http.post(url).form(form)).await
     }
 
-    async fn send(&self, url: &str, request: reqwest::RequestBuilder) -> Result<Value> {
+    pub(crate) async fn send(&self, url: &str, request: reqwest::RequestBuilder) -> Result<Value> {
         let response = request.send().await.map_err(|e| network_error(url, &e))?;
         let status = response.status();
         let body = response.text().await.map_err(|e| network_error(url, &e))?;

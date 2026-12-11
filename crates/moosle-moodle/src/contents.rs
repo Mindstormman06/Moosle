@@ -1,6 +1,8 @@
 use moosle_core::{plain_text, safe_html, youtube_id, CourseFile, Module, Section, SiteUrl};
 use serde::{Deserialize, Deserializer};
 
+use crate::nullable::or_default;
+
 /// A section of `core_course_get_contents`.
 #[derive(Deserialize)]
 pub(crate) struct SectionReply {
@@ -57,15 +59,7 @@ fn visible() -> bool {
     true
 }
 
-// Moodle sends null as well as leaving fields out, e.g. a link's file path.
-fn or_default<'de, D, T>(d: D) -> Result<T, D::Error>
-where
-    D: Deserializer<'de>,
-    T: Deserialize<'de> + Default,
-{
-    Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
-}
-
+// A `uservisible` sent as null counts as visible, like one left out.
 fn or_visible<'de, D: Deserializer<'de>>(d: D) -> Result<bool, D::Error> {
     Ok(Option::<bool>::deserialize(d)?.unwrap_or(true))
 }

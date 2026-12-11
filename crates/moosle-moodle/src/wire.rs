@@ -170,17 +170,21 @@ impl From<SubmissionReply> for Submission {
             };
         };
         let entry = attempt.submission.or(attempt.teamsubmission);
-        let status = match entry.and_then(|s| s.status).as_deref() {
-            Some("submitted") => SubmissionStatus::Submitted,
-            Some("draft") => SubmissionStatus::Draft,
-            Some("reopened") => SubmissionStatus::Reopened,
-            Some("new") | None => SubmissionStatus::New,
-            Some(_) => SubmissionStatus::Unknown,
-        };
         Submission {
-            status,
+            status: submission_status(entry.and_then(|s| s.status).as_deref()),
             graded: attempt.gradingstatus.as_deref() == Some("graded"),
         }
+    }
+}
+
+// A submission's state from the name Moodle gives it.
+pub(crate) fn submission_status(name: Option<&str>) -> SubmissionStatus {
+    match name {
+        Some("submitted") => SubmissionStatus::Submitted,
+        Some("draft") => SubmissionStatus::Draft,
+        Some("reopened") => SubmissionStatus::Reopened,
+        Some("new") | None => SubmissionStatus::New,
+        Some(_) => SubmissionStatus::Unknown,
     }
 }
 

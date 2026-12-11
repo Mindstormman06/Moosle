@@ -32,6 +32,8 @@
     "allow-course-note",
     "allow-save-course-note",
     "allow-export-course-notes",
+    "allow-assignment",
+    "allow-send-submission",
     "allow-open-file-with-system",
     "allow-show-in-folder",
     "core:event:allow-listen",

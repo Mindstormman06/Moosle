@@ -11,6 +11,7 @@ mod marks;
 mod notes;
 mod search;
 mod settings;
+mod submit;
 mod sync;
 mod tasks;
 #[cfg(test)]
@@ -26,5 +27,6 @@ pub use crate::marks::MarkService;
 pub use crate::notes::NoteService;
 pub use crate::search::SearchService;
 pub use crate::settings::SettingsService;
+pub use crate::submit::SubmitService;
 pub use crate::sync::SyncService;
 pub use crate::tasks::TaskService;

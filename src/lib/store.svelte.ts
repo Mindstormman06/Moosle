@@ -1,8 +1,11 @@
-import type { Account, Course, CourseContents, CourseFile, Dashboard, FileHit, FileView, SessionInfo, Settings } from "../bindings";
+import type {
+  Account, AssignmentDetail, Course, CourseContents, CourseFile, Dashboard, FileHit, FileView, SessionInfo, Settings,
+  SubmissionReceipt,
+} from "../bindings";
 import { courseKey, defaultCourseColor } from "./format";
 
 export type View = "boot" | "login" | "main";
-export type Page = "dashboard" | "course" | "search" | "settings";
+export type Page = "dashboard" | "course" | "search" | "settings" | "assignment";
 
 // The notes for the course shown: `saved` is false while an edit waits to be
 // saved, and `error` says why the last save failed.
@@ -25,6 +28,22 @@ export interface FileRef {
 export interface Viewing extends FileRef {
   view: FileView | null;
   error: string | null;
+}
+
+// An assignment, by its course and course module.
+export interface AssignmentRef {
+  courseId: number;
+  cmid: number;
+}
+
+// The user's changes to a submission, not sent yet: the handed-in files that
+// stay, by address; files on this computer to add, by path; the online text;
+// and whether they accepted the submission statement.
+export interface SubmissionDraft {
+  keep: string[];
+  add: string[];
+  text: string;
+  accept: boolean;
 }
 
 // A short message about something the user did, with the file it is about, if any.
@@ -70,6 +89,18 @@ export class Store {
   searchError = $state<string | null>(null);
   // Courses never opened or not fetched for a while are being fetched for the search.
   searchUpdating = $state(false);
+  // The assignment page shows `assignmentRef`; `assignment` is the site's latest word on it.
+  assignmentRef = $state<AssignmentRef | null>(null);
+  assignment = $state<AssignmentDetail | null>(null);
+  assignmentError = $state<string | null>(null);
+  loadingAssignment = $state(false);
+  submissionDraft = $state<SubmissionDraft | null>(null);
+  // A submission on its way: saved as a draft, or submitted for grading.
+  sending = $state<"save" | "submit" | null>(null);
+  // What the site holds after the last submission sent from this page.
+  receipt = $state<SubmissionReceipt | null>(null);
+  // Files are being dragged over the window.
+  dropping = $state(false);
 
   get accounts(): Account[] {
     return this.session?.accounts ?? [];
@@ -86,6 +117,14 @@ export class Store {
 
   get course(): Course | null {
     return this.dashboard?.courses.find((c) => c.id === this.courseId) ?? null;
+  }
+
+  // Whether the draft differs from what the site holds.
+  get draftChanged(): boolean {
+    const draft = this.submissionDraft;
+    const held = this.assignment?.handedIn;
+    if (!draft || !held) return false;
+    return draft.add.length > 0 || draft.keep.length !== held.files.length || draft.text.trim() !== held.text.trim();
   }
 
   courseColor(courseId: number): string {

@@ -21,6 +21,7 @@ mod settings;
 mod site;
 mod site_check;
 mod store;
+mod submit;
 mod sync;
 mod text;
 mod token;
@@ -53,8 +54,13 @@ pub use crate::settings::{Density, Settings, Theme};
 pub use crate::site::SiteUrl;
 pub use crate::site_check::{BrowserLogin, IdentityProvider, LoginMethod, Logo, SiteCheck};
 pub use crate::store::{AccountStore, Cache, DoneStore, FileStore, NoteStore, SettingsStore};
+pub use crate::submit::{
+    check_submission, count_words, file_receipts, AssignmentDetail, AssignmentSubmitter,
+    FileReceipt, HandedIn, HandedInFile, Outgoing, SubmissionEdit, SubmissionReceipt,
+    SubmissionRules,
+};
 pub use crate::sync::{SyncEvents, SyncStatus};
-pub use crate::text::plain_text;
+pub use crate::text::{decode_entities, plain_text};
 pub use crate::token::{Credentials, Token};
 pub use crate::user::User;
 pub use crate::video::{video_window_allows, youtube_id, youtube_watch_url};
