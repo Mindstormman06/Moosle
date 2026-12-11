@@ -75,7 +75,7 @@ The groundwork every later milestone builds on.
   - macOS `.dmg`
   - Linux AppImage, `.deb` and `.rpm`
 - [x] Auto-update from GitHub releases
-- [ ] User guide: installing, signing in, and how the token works
+- [x] User guide: installing, signing in, and how the token works
 
 ## After 1.0
 
