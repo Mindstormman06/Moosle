@@ -4,8 +4,8 @@ use std::sync::{Arc, Mutex};
 use moosle_core::{
     AccountId, AccountStore, Accounts, ActivityCompletion, AlertState, Assignment, BrowserLogin,
     Cache, Course, CourseContents, Credentials, Dashboard, Deadline, DoneStore, Error, Features,
-    FeedItem, Lms, LoginMethod, Marking, Result, SiteCheck, SiteUrl, Submission, SubmissionStatus,
-    SyncEvents, SyncStatus, Token, User,
+    FeedItem, Lms, LoginMethod, Marking, News, Result, SiteCheck, SiteUrl, Submission,
+    SubmissionStatus, SyncEvents, SyncStatus, Token, User,
 };
 
 use crate::clock::unix_now;
@@ -13,10 +13,12 @@ use crate::{AccountData, AccountService, SyncService};
 
 mod contents;
 mod files;
+mod news;
 mod notes;
 mod submit;
 
 pub(crate) use crate::testing::files::FakeFiles;
+pub(crate) use crate::testing::news::FakeNews;
 pub(crate) use crate::testing::submit::FakeAssignment;
 
 /// An in-memory cache.
@@ -25,6 +27,7 @@ pub(crate) struct FakeCache(
     Mutex<HashMap<AccountId, Dashboard>>,
     Mutex<HashMap<AccountId, AlertState>>,
     Mutex<HashMap<(AccountId, i64), CourseContents>>,
+    Mutex<HashMap<AccountId, News>>,
 );
 
 impl Cache for FakeCache {
@@ -67,10 +70,20 @@ impl Cache for FakeCache {
         Ok(())
     }
 
+    fn news(&self, account: &AccountId) -> Result<Option<News>> {
+        Ok(self.3.lock().unwrap().get(account).cloned())
+    }
+
+    fn save_news(&self, account: &AccountId, news: &News) -> Result<()> {
+        self.3.lock().unwrap().insert(account.clone(), news.clone());
+        Ok(())
+    }
+
     fn forget(&self, account: &AccountId) -> Result<()> {
         self.0.lock().unwrap().remove(account);
         self.1.lock().unwrap().remove(account);
         self.2.lock().unwrap().retain(|(a, _), _| a != account);
+        self.3.lock().unwrap().remove(account);
         Ok(())
     }
 }
@@ -86,7 +99,8 @@ impl Cache for FakeCache {
 /// numbered from 1. Due dates count from when the fake was made, so they stay
 /// put between syncs. `shift` moves assignment 1's due date by that many
 /// seconds. `feed` and `inbox` are the notifications and unread messages.
-/// `assignment` is the one assignment that takes submissions.
+/// `assignment` is the one assignment that takes submissions, and `news`
+/// the grades and announcements in the course.
 pub(crate) struct FakeLms {
     pub expired: Mutex<bool>,
     pub while_fetching: Mutex<Option<Box<dyn FnOnce() + Send>>>,
@@ -99,6 +113,7 @@ pub(crate) struct FakeLms {
     pub feed: Mutex<Vec<FeedItem>>,
     pub inbox: Mutex<Vec<FeedItem>>,
     pub assignment: Mutex<FakeAssignment>,
+    pub news: Mutex<FakeNews>,
     pub now: i64,
 }
 
@@ -116,6 +131,7 @@ impl Default for FakeLms {
             feed: Mutex::new(Vec::new()),
             inbox: Mutex::new(Vec::new()),
             assignment: Mutex::new(FakeAssignment::default()),
+            news: Mutex::new(FakeNews::default()),
             now: unix_now(),
         }
     }

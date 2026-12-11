@@ -18,6 +18,8 @@ pub struct Features {
     pub notifications: bool,
     pub messages: bool,
     pub grades: bool,
+    pub recent_grades: bool,
+    pub announcements: bool,
     pub course_contents: bool,
     pub autologin: bool,
 }
@@ -35,6 +37,8 @@ impl Features {
             notifications: true,
             messages: true,
             grades: true,
+            recent_grades: true,
+            announcements: true,
             course_contents: true,
             autologin: true,
         }

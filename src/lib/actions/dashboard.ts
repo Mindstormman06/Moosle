@@ -1,0 +1,124 @@
+import { commands, type Settings, type Widget, type WidgetSlot } from "../../bindings";
+import { handled } from "./outcome";
+import type { Store } from "../store.svelte";
+
+// News older than this is fetched again when the dashboard asks for it.
+const STALE_MS = 10 * 60_000;
+
+// The dashboard a new user sees, the same as `WidgetSlot::defaults` in moosle-core.
+export const DEFAULT_LAYOUT: WidgetSlot[] = [
+  { widget: "dueSoon", wide: true },
+  { widget: "today", wide: false },
+  { widget: "workload", wide: false },
+  { widget: "grades", wide: false },
+  { widget: "announcements", wide: false },
+  { widget: "courses", wide: true },
+];
+
+export const WIDGET_NAMES: Record<Widget, string> = {
+  dueSoon: "Due soon",
+  today: "Today",
+  workload: "Workload",
+  grades: "Recent grades",
+  announcements: "Announcements",
+  courses: "Courses",
+  tasks: "Personal tasks",
+};
+
+/**
+ * What the dashboard can ask for: the news its widgets show, cached first,
+ * and changes to which widgets it shows and in what order, which are saved
+ * in the settings.
+ */
+export class DashboardActions {
+  // Counts news requests, so an answer for an account no longer shown is dropped.
+  private newsRequest = 0;
+
+  constructor(
+    private readonly store: Store,
+    private readonly save: (change: Partial<Settings>) => Promise<void>,
+  ) {}
+
+  get layout(): WidgetSlot[] {
+    return this.store.settings?.dashboard ?? [];
+  }
+
+  async showCachedNews(): Promise<void> {
+    const request = this.newsRequest;
+    const cached = await handled(commands.cachedNews());
+    if (request === this.newsRequest && cached.status === "ok" && !this.store.news) this.store.news = cached.data;
+  }
+
+  // Asks the site again when the news shown is missing or old, or always when `force` is set.
+  async refreshNews(force = false): Promise<void> {
+    const news = this.store.news;
+    if (this.store.loadingNews) return;
+    if (!force && news && Date.now() - news.fetchedAt * 1000 < STALE_MS) return;
+    const request = ++this.newsRequest;
+    this.store.loadingNews = true;
+    const result = await handled(commands.refreshNews());
+    if (request !== this.newsRequest) return;
+    this.store.loadingNews = false;
+    if (result.status === "ok") {
+      this.store.news = result.data;
+      this.store.newsError = null;
+    } else {
+      this.store.newsError = result.error.message;
+    }
+  }
+
+  forget(): void {
+    this.newsRequest++;
+    this.store.news = null;
+    this.store.newsError = null;
+    this.store.loadingNews = false;
+    this.store.editingDashboard = false;
+    this.store.addingTask = false;
+  }
+
+  setEditing(editing: boolean): void {
+    this.store.editingDashboard = editing;
+  }
+
+  async arrange(layout: WidgetSlot[]): Promise<void> {
+    await this.save({ dashboard: layout });
+  }
+
+  // Moves a widget `by` places, earlier when negative.
+  async move(widget: Widget, by: number): Promise<void> {
+    const layout = [...this.layout];
+    const from = layout.findIndex((s) => s.widget === widget);
+    const to = from + by;
+    if (from < 0 || to < 0 || to >= layout.length) return;
+    layout.splice(to, 0, ...layout.splice(from, 1));
+    await this.arrange(layout);
+  }
+
+  async toggleWide(widget: Widget): Promise<void> {
+    await this.arrange(this.layout.map((s) => (s.widget === widget ? { ...s, wide: !s.wide } : s)));
+  }
+
+  async hide(widget: Widget): Promise<void> {
+    await this.arrange(this.layout.filter((s) => s.widget !== widget));
+  }
+
+  async show(widget: Widget): Promise<void> {
+    if (this.layout.some((s) => s.widget === widget)) return;
+    await this.arrange([...this.layout, { widget, wide: false }]);
+  }
+
+  async reset(): Promise<void> {
+    await this.arrange(DEFAULT_LAYOUT);
+  }
+
+  // Opens the form for a new personal task, on the dashboard.
+  addTask(): void {
+    if (!this.store.dashboard?.features.calendarEvents) return;
+    this.store.page = "dashboard";
+    this.store.addingTask = true;
+  }
+
+  closeTaskForm(): void {
+    this.store.addingTask = false;
+  }
+}

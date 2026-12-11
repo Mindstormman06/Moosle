@@ -13,6 +13,7 @@ import {
   type SyncStatus,
 } from "../../bindings";
 import { CourseActions } from "./courses";
+import { DashboardActions } from "./dashboard";
 import { NoteActions } from "./notes";
 import { SearchActions } from "./search";
 import { SubmitActions } from "./submit";
@@ -33,6 +34,7 @@ export interface LoginForm {
  */
 export class Actions {
   readonly courses: CourseActions;
+  readonly dashboard: DashboardActions;
   readonly search: SearchActions;
   readonly notes: NoteActions;
   readonly submit: SubmitActions;
@@ -42,6 +44,7 @@ export class Actions {
     this.courses = new CourseActions(store, this.notes);
     this.search = new SearchActions(store);
     this.submit = new SubmitActions(store);
+    this.dashboard = new DashboardActions(store, (change) => this.updateSettings(change));
   }
 
   async boot(): Promise<void> {
@@ -57,6 +60,7 @@ export class Actions {
     this.courses.closeViewer();
     this.store.page = page;
     if (page === "search") void this.search.refreshStale();
+    if (page === "dashboard") void this.dashboard.refreshNews();
   }
 
   // Shows the change at once, and puts the old settings back if saving fails.
@@ -160,9 +164,11 @@ export class Actions {
     this.store.view = this.store.session?.signedIn ? "main" : "login";
   }
 
-  // The result arrives as sync events, which also come from background syncs.
+  // The result arrives as sync events, which also come from background syncs. The dashboard's news is asked for again too.
   async refresh(): Promise<void> {
-    await commands.syncNow();
+    const synced = commands.syncNow();
+    if (this.store.page === "dashboard") void this.dashboard.refreshNews(true);
+    await synced;
   }
 
   async open(url: string): Promise<void> {
@@ -247,6 +253,8 @@ export class Actions {
     this.store.dashboardError = status.error ? describeSyncError(status.error) : null;
     if (status.error) void logError(`sync ${status.error.kind}: ${status.error.message}`);
     if (status.error?.kind === "sessionExpired") void this.changeAccount(commands.start(), status.error.message);
+    // The first sync makes news possible, and later ones keep it fresh while the dashboard is up.
+    if (!status.error && this.store.page === "dashboard" && this.store.view === "main") void this.dashboard.refreshNews();
   }
 
   private async showCached(): Promise<void> {
@@ -268,6 +276,7 @@ export class Actions {
       this.courses.close();
       this.search.clear();
       this.submit.close();
+      this.dashboard.forget();
     }
     if (!session.signedIn) {
       this.store.view = "login";
@@ -276,6 +285,7 @@ export class Actions {
     this.store.loginError = null;
     this.store.loginNotice = null;
     this.store.view = "main";
+    void this.dashboard.showCachedNews();
     void this.showCached().then(() => this.refresh());
   }
 }

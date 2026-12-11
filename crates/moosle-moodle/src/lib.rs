@@ -7,6 +7,7 @@ mod feed;
 mod files;
 mod lms;
 mod markdown;
+mod news;
 mod nullable;
 mod public_config;
 mod submission;

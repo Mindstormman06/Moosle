@@ -32,6 +32,36 @@ const courses = [
   { id: 14, fullname: 'ITAS 255 - Cloud Infrastructure', shortname: 'ITAS255' },
 ];
 
+// Grades in each course's gradebook; course 13 hides its gradebook from students.
+const gradebook = {
+  11: [
+    { itemname: 'Lab 5: Flexbox', itemtype: 'mod', itemmodule: 'assign', cmid: 509, graderaw: 18, gradedategraded: now - 2 * 3600, gradeformatted: '18.00', grademin: 0, grademax: 20 },
+    { itemname: 'Quiz 3', itemtype: 'mod', itemmodule: 'quiz', cmid: 520, graderaw: 7.5, gradedategraded: now - 3 * day, gradeformatted: '7.50', grademin: 0, grademax: 10 },
+    { itemname: 'Lab 6: CSS Grid layouts', itemtype: 'mod', itemmodule: 'assign', cmid: 501, graderaw: null, gradedategraded: null, gradeformatted: '-' },
+    { itemname: null, itemtype: 'course', graderaw: 81.2, gradedategraded: now - 2 * 3600, grademin: 0, grademax: 100 },
+  ],
+  12: [
+    { itemname: 'ER diagram', itemtype: 'mod', itemmodule: 'assign', cmid: 530, scaleid: 3, graderaw: 2, gradedategraded: now - 26 * 3600, gradeformatted: 'Pass', grademin: 1, grademax: 2 },
+    { itemname: 'Participation', itemtype: 'manual', graderaw: 4, gradedategraded: now - 9 * day, gradeformatted: '4.00', grademin: 0, grademax: 5 },
+  ],
+  14: [],
+};
+
+// Each course's announcement forum, and its posts.
+const announcements = {
+  11: [
+    { discussion: 41, subject: 'Lab 6 due date', message: '<p>Lab 6 is due <strong>tonight</strong>. Office hours run until 4 pm in room 210 if you are stuck on grid areas.</p>', userfullname: 'Pat Instructor', created: now - 5 * 3600, pinned: false },
+    { discussion: 40, subject: 'Welcome to ITAS 186', message: '<p>Read the course outline before the first lab.</p>', userfullname: 'Pat Instructor', created: now - 30 * day, pinned: true },
+  ],
+  12: [
+    { discussion: 52, subject: 'Midterm review moved to Friday', message: '<p>The review session moves to Friday at 10:00. Bring your questions about joins and normalization; we will work through the practice exam together.</p>', userfullname: 'Sam Teacher', created: now - 28 * 3600, pinned: false },
+  ],
+  13: [],
+  14: [
+    { discussion: 61, subject: 'AWS Academy accounts', message: '<p>Your AWS Academy invitations went out this morning.</p>', userfullname: 'Lee Cloud', created: now - 4 * day, pinned: false },
+  ],
+};
+
 const assignments = [
   { id: 101, cmid: 501, course: 11, name: 'Lab 6: CSS Grid layouts', duedate: now + 5 * 3600, status: 'new' },
   { id: 102, cmid: 502, course: 11, name: 'Project 2 proposal', duedate: now + 3 * day, status: 'draft' },
@@ -164,6 +194,23 @@ const functions = {
     nextoffset: 0,
   }),
   core_course_get_contents: (p, mode, root) => courseContents(root, Number(p.get('courseid'))),
+  gradereport_user_get_grade_items: (p) => {
+    const course = Number(p.get('courseid'));
+    if (!(course in gradebook)) return { exception: 'required_capability_exception', errorcode: 'nopermissions', message: 'Sorry, but you do not currently have permissions to do that (View grades).' };
+    return { usergrades: [{ courseid: course, userid: 2, gradeitems: gradebook[course] }], warnings: [] };
+  },
+  mod_forum_get_forums_by_courses: (p) => [...p.entries()]
+    .filter(([k]) => k.startsWith('courseids['))
+    .map(([, v]) => Number(v))
+    .flatMap((course) => [
+      { id: 900 + course, course, type: 'news', name: 'Announcements', cmid: 800 + course },
+      { id: 950 + course, course, type: 'general', name: 'Course Q&A', cmid: 850 + course },
+    ]),
+  mod_forum_get_forum_discussions: (p) => {
+    const course = Number(p.get('forumid')) - 900;
+    const posts = announcements[course] ?? [];
+    return { discussions: posts.slice(0, Number(p.get('perpage')) || posts.length), warnings: [] };
+  },
   mod_assign_get_assignments: (p) => ({
     courses: courses.filter((c) => !p.get('courseids[0]') || String(c.id) === p.get('courseids[0]')).map((c) => ({
       id: c.id, fullname: c.fullname, shortname: c.shortname,

@@ -38,6 +38,8 @@ export const commands = {
 	exportCourseNotes: (courseId: number, path: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("export_course_notes", { courseId, path }, options)),
 	assignment: (courseId: number, cmid: number, options?: InvokeOptions) => typedError<AssignmentDetail, MoosleError>(__TAURI_INVOKE("assignment", { courseId, cmid }, options)),
 	sendSubmission: (courseId: number, cmid: number, edit: SubmissionEdit, options?: InvokeOptions) => typedError<SubmissionReceipt, MoosleError>(__TAURI_INVOKE("send_submission", { courseId, cmid, edit }, options)),
+	cachedNews: (options?: InvokeOptions) => typedError<News | null, MoosleError>(__TAURI_INVOKE("cached_news", undefined, options)),
+	refreshNews: (options?: InvokeOptions) => typedError<News, MoosleError>(__TAURI_INVOKE("refresh_news", undefined, options)),
 	playVideo: (id: string, title: string, options?: InvokeOptions) => typedError<null, MoosleError>(__TAURI_INVOKE("play_video", { id, title }, options)),
 };
 
@@ -133,6 +135,24 @@ export type AlertSettings = {
 	quiet: boolean,
 	quietFrom: number,
 	quietTo: number,
+};
+
+/**
+ *  A post in one of the user's courses' announcement forums.
+ * 
+ *  `id` is the discussion's id on the site and `url` its page there.
+ *  `excerpt` is the start of the post as plain text, and `posted` is in Unix
+ *  seconds.
+ */
+export type Announcement = {
+	id: number,
+	courseId: number,
+	subject: string,
+	author: string,
+	excerpt: string,
+	posted: number,
+	pinned: boolean,
+	url: string,
 };
 
 /**
@@ -297,6 +317,8 @@ export type Features = {
 	notifications: boolean,
 	messages: boolean,
 	grades: boolean,
+	recentGrades: boolean,
+	announcements: boolean,
 	courseContents: boolean,
 	autologin: boolean,
 };
@@ -432,6 +454,36 @@ export type Module = {
 export type MoosleError = { kind: "invalidSite"; message: string } | { kind: "invalidLogin"; message: string } | { kind: "sessionExpired"; message: string } | { kind: "network"; message: string } | { kind: "badResponse"; message: string } | { kind: "remote"; message: string } | { kind: "storage"; message: string } | { kind: "platform"; message: string } | { kind: "invalidInput"; message: string } | { kind: "unavailable"; message: string };
 
 /**
+ *  What is new in the user's courses, for the dashboard: grades given and
+ *  posts in the courses' announcement forums, newest first.
+ * 
+ *  `fetched_at` is when the site was asked, in Unix seconds.
+ */
+export type News = {
+	grades: RecentGrade[],
+	announcements: Announcement[],
+	fetchedAt: number,
+};
+
+/**
+ *  A grade the user was given for one item in a course's gradebook.
+ * 
+ *  `grade` is as the site shows it, such as "18 / 20" or a scale's word like
+ *  "Pass", and `percent` the grade's place in its range when it is a number.
+ *  `module` is the kind of activity it grades, if it grades one, and `url`
+ *  that activity's page on the site. `graded` is in Unix seconds.
+ */
+export type RecentGrade = {
+	courseId: number,
+	name: string,
+	module?: string | null,
+	grade: string,
+	percent?: number | null,
+	graded: number,
+	url?: string | null,
+};
+
+/**
  *  One section of a course, such as a topic or a week.
  * 
  *  `summary` is plain text, empty when the section has none, and
@@ -471,6 +523,8 @@ export type SessionInfo = {
  *  `<site url>#<course id>`, so a course keeps its colour across accounts on
  *  the same site. Course files are downloaded to `download_folder`, an
  *  absolute path, or to the system's downloads folder while it is `None`.
+ *  `dashboard` is the widgets shown, in order, and `check_updates` whether a
+ *  release build looks for a new version on GitHub.
  */
 export type Settings = {
 	theme: Theme,
@@ -482,6 +536,8 @@ export type Settings = {
 	closeToTray: boolean,
 	alerts: AlertSettings,
 	downloadFolder?: string | null,
+	dashboard: WidgetSlot[],
+	checkUpdates: boolean,
 };
 
 /**
@@ -593,6 +649,18 @@ export type Theme = "system" | "light" | "dark";
  *  installed; `External` is anything else, which opens in the system's app.
  */
 export type Viewer = "pdf" | "document" | "image" | "text" | "office" | "external";
+
+/**  One of the dashboard's widgets. */
+export type Widget = "dueSoon" | "today" | "workload" | "grades" | "announcements" | "courses" | "tasks";
+
+/**
+ *  A widget on the dashboard, and whether it takes two columns where the
+ *  window has room for them.
+ */
+export type WidgetSlot = {
+	widget: Widget,
+	wide: boolean,
+};
 
 /* Tauri Specta runtime */
 async function typedError<T, E>(result: Promise<T>): Promise<{ status: "ok"; data: T } | { status: "error"; error: E }> {

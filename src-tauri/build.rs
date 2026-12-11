@@ -31,6 +31,8 @@ const COMMANDS: &[&str] = &[
     "show_in_folder",
     "assignment",
     "send_submission",
+    "cached_news",
+    "refresh_news",
 ];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

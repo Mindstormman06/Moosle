@@ -6,6 +6,7 @@ use crate::alerts::AlertState;
 use crate::content::{CourseContents, CourseFile};
 use crate::dashboard::Dashboard;
 use crate::error::Result;
+use crate::news::News;
 use crate::settings::Settings;
 use crate::token::Token;
 
@@ -55,6 +56,10 @@ pub trait Cache: Send + Sync {
     ) -> Result<Option<CourseContents>>;
 
     fn save_course_contents(&self, account: &AccountId, contents: &CourseContents) -> Result<()>;
+
+    fn news(&self, account: &AccountId) -> Result<Option<News>>;
+
+    fn save_news(&self, account: &AccountId, news: &News) -> Result<()>;
 
     fn forget(&self, account: &AccountId) -> Result<()>;
 }

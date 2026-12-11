@@ -1,6 +1,6 @@
 import type {
-  Account, AssignmentDetail, Course, CourseContents, CourseFile, Dashboard, FileHit, FileView, SessionInfo, Settings,
-  SubmissionReceipt,
+  Account, AssignmentDetail, Course, CourseContents, CourseFile, Dashboard, FileHit, FileView, News, SessionInfo,
+  Settings, SubmissionReceipt,
 } from "../bindings";
 import { courseKey, defaultCourseColor } from "./format";
 
@@ -70,6 +70,14 @@ export class Store {
   dashboard = $state<Dashboard | null>(null);
   dashboardError = $state<string | null>(null);
   syncing = $state(false);
+  // The grades and announcements the dashboard's widgets show, cached or fresh.
+  news = $state<News | null>(null);
+  newsError = $state<string | null>(null);
+  loadingNews = $state(false);
+  // The dashboard's widgets show controls to move, resize and hide them.
+  editingDashboard = $state(false);
+  // The form for a new personal task is open on the dashboard.
+  addingTask = $state(false);
   settings = $state<Settings | null>(null);
   settingsError = $state<string | null>(null);
   // The course page shows `courseId`; `contents` is its latest copy, cached or fresh.

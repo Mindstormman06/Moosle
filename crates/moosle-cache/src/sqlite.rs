@@ -1,7 +1,7 @@
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
-use moosle_core::{AccountId, AlertState, Cache, CourseContents, Dashboard, Error, Result};
+use moosle_core::{AccountId, AlertState, Cache, CourseContents, Dashboard, Error, News, Result};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::de::DeserializeOwned;
 use serde::Serialize;
@@ -10,6 +10,7 @@ use crate::schema;
 
 const DASHBOARD: &str = "dashboard";
 const ALERTS: &str = "alert state";
+const NEWS: &str = "news";
 
 /// The cache, kept in one SQLite database for all accounts.
 ///
@@ -121,6 +122,14 @@ impl Cache for SqliteCache {
     fn save_course_contents(&self, account: &AccountId, contents: &CourseContents) -> Result<()> {
         let kind = contents_kind(contents.course_id);
         self.save_snapshot(account, &kind, contents, contents.fetched_at)
+    }
+
+    fn news(&self, account: &AccountId) -> Result<Option<News>> {
+        self.snapshot(account, NEWS)
+    }
+
+    fn save_news(&self, account: &AccountId, news: &News) -> Result<()> {
+        self.save_snapshot(account, NEWS, news, news.fetched_at)
     }
 
     fn forget(&self, account: &AccountId) -> Result<()> {

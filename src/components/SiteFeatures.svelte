@@ -17,6 +17,8 @@
     notifications: "Notifications",
     messages: "Messages",
     grades: "Grades",
+    recentGrades: "Recent grades",
+    announcements: "Announcements",
     courseContents: "Course contents",
     autologin: "Opening Moodle signed in",
   };

@@ -32,6 +32,11 @@ pub(crate) fn features(functions: &[Named], settings: &[Setting]) -> Features {
         notifications: has(&["message_popup_get_popup_notifications"]),
         messages: has(&["core_message_get_messages"]),
         grades: has(&["gradereport_overview_get_course_grades"]),
+        recent_grades: has(&["gradereport_user_get_grade_items"]),
+        announcements: has(&[
+            "mod_forum_get_forums_by_courses",
+            "mod_forum_get_forum_discussions",
+        ]),
         course_contents: has(&["core_course_get_contents"]),
         autologin: has(&["tool_mobile_get_autologin_key"]),
     }

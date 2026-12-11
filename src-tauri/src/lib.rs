@@ -3,6 +3,7 @@ mod content_commands;
 mod dev;
 mod events;
 mod files;
+mod news_commands;
 mod note_commands;
 mod notify;
 mod scheduler;
@@ -21,7 +22,8 @@ use moosle_moodle::MoodleApi;
 use moosle_office::LibreOffice;
 use moosle_service::{
     AccountData, AccountService, AlertService, ContentService, LinkService, MarkService,
-    NoteService, SearchService, SettingsService, SubmitService, SyncService, TaskService,
+    NewsService, NoteService, SearchService, SettingsService, SubmitService, SyncService,
+    TaskService,
 };
 use moosle_storage::{
     LocalAccountStore, LocalDoneStore, LocalFileStore, LocalNoteStore, LocalSettingsStore,
@@ -44,6 +46,7 @@ type Tasks = TaskService<MoodleApi>;
 type Alerts = AlertService<MoodleApi>;
 type Contents = ContentService<MoodleApi, LibreOffice>;
 type Search = SearchService<MoodleApi>;
+type Newsroom = NewsService<MoodleApi>;
 type Notes = NoteService<MoodleApi>;
 type Submits = SubmitService<MoodleApi>;
 
@@ -163,7 +166,7 @@ fn manage_services(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-// The services for what is in each course: its contents, files, search and notes.
+// The services for what is in each course: its contents, files, search, notes, submissions and news.
 fn manage_content(
     app: &tauri::App,
     (lms, accounts, cache): (&Arc<MoodleApi>, &Accounts, &Arc<dyn Cache>),
@@ -192,6 +195,11 @@ fn manage_content(
         accounts.clone(),
         cache.clone(),
         data.files.clone(),
+    ));
+    app.manage(NewsService::new(
+        lms.clone(),
+        accounts.clone(),
+        cache.clone(),
     ));
 }
 
@@ -229,6 +237,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             note_commands::export_course_notes,
             submit_commands::assignment,
             submit_commands::send_submission,
+            news_commands::cached_news,
+            news_commands::refresh_news,
             video::play_video,
         ])
         .events(collect_events![

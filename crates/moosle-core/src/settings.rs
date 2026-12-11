@@ -15,6 +15,8 @@ const SYNC_MINUTES: std::ops::RangeInclusive<u32> = 5..=240;
 /// `<site url>#<course id>`, so a course keeps its colour across accounts on
 /// the same site. Course files are downloaded to `download_folder`, an
 /// absolute path, or to the system's downloads folder while it is `None`.
+/// `dashboard` is the widgets shown, in order, and `check_updates` whether a
+/// release build looks for a new version on GitHub.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -27,6 +29,45 @@ pub struct Settings {
     pub close_to_tray: bool,
     pub alerts: AlertSettings,
     pub download_folder: Option<String>,
+    pub dashboard: Vec<WidgetSlot>,
+    pub check_updates: bool,
+}
+
+/// One of the dashboard's widgets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub enum Widget {
+    DueSoon,
+    Today,
+    Workload,
+    Grades,
+    Announcements,
+    Courses,
+    Tasks,
+}
+
+/// A widget on the dashboard, and whether it takes two columns where the
+/// window has room for them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "camelCase")]
+pub struct WidgetSlot {
+    pub widget: Widget,
+    pub wide: bool,
+}
+
+impl WidgetSlot {
+    // The dashboard a new user sees.
+    pub fn defaults() -> Vec<Self> {
+        let slot = |widget, wide| Self { widget, wide };
+        vec![
+            slot(Widget::DueSoon, true),
+            slot(Widget::Today, false),
+            slot(Widget::Workload, false),
+            slot(Widget::Grades, false),
+            slot(Widget::Announcements, false),
+            slot(Widget::Courses, true),
+        ]
+    }
 }
 
 /// Whether the interface is light, dark, or follows the operating system.
@@ -60,6 +101,8 @@ impl Default for Settings {
             close_to_tray: true,
             alerts: AlertSettings::default(),
             download_folder: None,
+            dashboard: WidgetSlot::defaults(),
+            check_updates: true,
         }
     }
 }
@@ -84,6 +127,12 @@ impl Settings {
                     "\"{folder}\" is not a whole folder path."
                 )));
             }
+        }
+        let mut seen = std::collections::HashSet::new();
+        if !self.dashboard.iter().all(|slot| seen.insert(slot.widget)) {
+            return Err(Error::InvalidInput(
+                "Each widget can be on the dashboard once.".into(),
+            ));
         }
         Ok(self)
     }
@@ -136,5 +185,8 @@ mod tests {
         };
         assert!(folder("Downloads").is_err());
         assert!(folder(&std::env::temp_dir().display().to_string()).is_ok());
+        let mut twice = Settings::default();
+        twice.dashboard.push(twice.dashboard[0]);
+        assert!(twice.validated().is_err());
     }
 }
