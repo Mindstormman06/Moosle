@@ -217,6 +217,8 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
             commands::cached_dashboard,
             commands::sync_now,
             commands::open_external,
+            commands::close_window,
+            commands::quit,
             commands::open_on_site,
             commands::mark_done,
             commands::calendar_feed,

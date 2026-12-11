@@ -78,6 +78,8 @@ export class Store {
   editingDashboard = $state(false);
   // The form for a new personal task is open on the dashboard.
   addingTask = $state(false);
+  // The list of keyboard shortcuts is open.
+  showingShortcuts = $state(false);
   settings = $state<Settings | null>(null);
   settingsError = $state<string | null>(null);
   // The course page shows `courseId`; `contents` is its latest copy, cached or fresh.

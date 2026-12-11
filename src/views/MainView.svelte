@@ -2,8 +2,10 @@
 <script lang="ts">
   import FileViewer from "../components/FileViewer.svelte";
   import Notice from "../components/Notice.svelte";
+  import ShortcutHelp from "../components/ShortcutHelp.svelte";
   import Sidebar from "../components/Sidebar.svelte";
   import { useApp } from "../lib/context";
+  import { shortcut } from "../lib/shortcuts";
   import AssignmentView from "./AssignmentView.svelte";
   import CourseView from "./CourseView.svelte";
   import DashboardView from "./DashboardView.svelte";
@@ -12,28 +14,21 @@
 
   const { store, actions } = useApp();
 
-  function shortcut(event: KeyboardEvent) {
-    const mod = event.ctrlKey || event.metaKey;
-    if (event.key === "F5" || (mod && event.key.toLowerCase() === "r")) {
+  // Each page shown goes into the back-and-forward history.
+  $effect(() => {
+    actions.navigation.visited({ page: store.page, courseId: store.courseId, assignment: store.assignmentRef });
+  });
+
+  // The mouse's back and forward buttons.
+  function mouseButton(event: MouseEvent): void {
+    if (event.button === 3 || event.button === 4) {
       event.preventDefault();
-      void actions.refresh();
-    } else if (mod && event.key === ",") {
-      event.preventDefault();
-      actions.showPage("settings");
-    } else if (mod && event.key.toLowerCase() === "k" && store.dashboard?.features.courseContents) {
-      event.preventDefault();
-      actions.showPage("search");
-    } else if (mod && event.shiftKey && event.key.toLowerCase() === "n" && store.page === "course") {
-      event.preventDefault();
-      actions.notes.toggle();
-    } else if (mod && event.key === "1") {
-      event.preventDefault();
-      actions.showPage("dashboard");
+      void actions.go(event.button === 3 ? -1 : 1);
     }
   }
 </script>
 
-<svelte:window onkeydown={shortcut} />
+<svelte:window onkeydown={(e: KeyboardEvent) => shortcut(e, store, actions)} onmouseup={mouseButton} />
 
 <div class="shell">
   <Sidebar />
@@ -55,6 +50,9 @@
   </main>
 </div>
 <Notice />
+{#if store.showingShortcuts}
+  <ShortcutHelp />
+{/if}
 
 <style>
   .shell { height: 100vh; display: grid; grid-template-columns: 200px minmax(0, 1fr); }

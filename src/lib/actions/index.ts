@@ -14,6 +14,7 @@ import {
 } from "../../bindings";
 import { CourseActions } from "./courses";
 import { DashboardActions } from "./dashboard";
+import { NavigationActions, type Place } from "./navigation";
 import { NoteActions } from "./notes";
 import { SearchActions } from "./search";
 import { SubmitActions } from "./submit";
@@ -35,6 +36,7 @@ export interface LoginForm {
 export class Actions {
   readonly courses: CourseActions;
   readonly dashboard: DashboardActions;
+  readonly navigation: NavigationActions;
   readonly search: SearchActions;
   readonly notes: NoteActions;
   readonly submit: SubmitActions;
@@ -45,6 +47,7 @@ export class Actions {
     this.search = new SearchActions(store);
     this.submit = new SubmitActions(store);
     this.dashboard = new DashboardActions(store, (change) => this.updateSettings(change));
+    this.navigation = new NavigationActions((place) => this.show(place));
   }
 
   async boot(): Promise<void> {
@@ -61,6 +64,34 @@ export class Actions {
     this.store.page = page;
     if (page === "search") void this.search.refreshStale();
     if (page === "dashboard") void this.dashboard.refreshNews();
+  }
+
+  // Goes back (-1) or forward (1) through the pages visited.
+  async go(by: number): Promise<void> {
+    await (by < 0 ? this.navigation.back() : this.navigation.forward());
+  }
+
+  toggleShortcuts(): void {
+    this.store.showingShortcuts = !this.store.showingShortcuts;
+  }
+
+  // Closes the topmost thing open over the page; false if nothing was.
+  dismiss(): boolean {
+    if (this.store.showingShortcuts) this.store.showingShortcuts = false;
+    else if (this.store.addingTask) this.store.addingTask = false;
+    else if (this.store.editingDashboard) this.store.editingDashboard = false;
+    else return false;
+    return true;
+  }
+
+  async closeWindow(): Promise<void> {
+    const result = await handled(commands.closeWindow());
+    if (result.status === "error") this.store.dashboardError = result.error.message;
+  }
+
+  async quit(): Promise<void> {
+    await this.notes.flush();
+    await commands.quit();
   }
 
   // Shows the change at once, and puts the old settings back if saving fails.
@@ -231,6 +262,12 @@ export class Actions {
     this.enter(result.data);
   }
 
+  private async show(place: Place): Promise<void> {
+    if (place.page === "course" && place.courseId != null) await this.courses.open(place.courseId);
+    else if (place.page === "assignment" && place.assignment) await this.submit.open(place.assignment.courseId, place.assignment.cmid);
+    else this.showPage(place.page);
+  }
+
   private onDashboard(change: DashboardChanged): void {
     if (change.account === this.store.session?.active) this.store.dashboard = change.dashboard;
   }
@@ -277,6 +314,7 @@ export class Actions {
       this.search.clear();
       this.submit.close();
       this.dashboard.forget();
+      this.navigation.forget();
     }
     if (!session.signedIn) {
       this.store.view = "login";

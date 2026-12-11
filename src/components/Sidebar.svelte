@@ -27,10 +27,10 @@
   {/each}
   {#if courses.length > 0}
     <div class="heading">Courses</div>
-    {#each courses as course (course.id)}
+    {#each courses as course, i (course.id)}
       {@const current = store.page === "course" && store.courseId === course.id}
       <button class="item course" class:current aria-current={current ? "page" : undefined}
-        title={decode(course.fullname)} onclick={() => actions.courses.open(course.id)}>
+        title={i < 8 ? `${decode(course.fullname)} (Ctrl+${String(i + 2)})` : decode(course.fullname)} onclick={() => actions.courses.open(course.id)}>
         <span class="dot" style:background={store.courseColor(course.id)}></span>{decode(course.shortname)}
       </button>
     {/each}

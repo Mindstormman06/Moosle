@@ -69,7 +69,7 @@ The groundwork every later milestone builds on.
 ### Milestone 6: Dashboard and release
 
 - [x] Dashboard of widgets you can rearrange: due soon, today, recent grades, announcements, workload, courses, personal tasks
-- [ ] Standard keyboard shortcuts
+- [x] Standard keyboard shortcuts
 - [ ] GitHub Actions builds:
   - Windows installer
   - macOS `.dmg`

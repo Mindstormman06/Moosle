@@ -102,6 +102,19 @@ pub(crate) async fn sync_now(handle: AppHandle) {
     scheduler::sync(&handle).await;
 }
 
+// Closes the window as its close button does: to the tray, or quitting, as the settings say.
+#[tauri::command]
+pub(crate) fn close_window(window: tauri::Window) -> Result<(), Error> {
+    window
+        .close()
+        .map_err(|e| Error::Platform(format!("Could not close the window: {e}")))
+}
+
+#[tauri::command]
+pub(crate) fn quit(handle: AppHandle) {
+    handle.exit(0);
+}
+
 #[tauri::command]
 pub(crate) fn open_external(handle: AppHandle, url: String) -> Result<(), Error> {
     let link = ExternalLink::parse(&url)?;

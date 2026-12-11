@@ -33,6 +33,8 @@ const COMMANDS: &[&str] = &[
     "send_submission",
     "cached_news",
     "refresh_news",
+    "close_window",
+    "quit",
 ];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {

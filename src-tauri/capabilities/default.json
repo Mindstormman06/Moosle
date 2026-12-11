@@ -36,6 +36,8 @@
     "allow-send-submission",
     "allow-cached-news",
     "allow-refresh-news",
+    "allow-close-window",
+    "allow-quit",
     "allow-open-file-with-system",
     "allow-show-in-folder",
     "core:event:allow-listen",
