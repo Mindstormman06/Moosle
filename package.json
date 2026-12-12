@@ -1,6 +1,6 @@
 {
   "name": "moosle",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Desktop frontend for Moodle LMS",
   "private": true,
   "type": "module",
