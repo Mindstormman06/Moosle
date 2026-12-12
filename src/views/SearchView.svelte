@@ -34,7 +34,7 @@
 
 <div class="results">
   {#if store.searchQuery.trim() === ""}
-    <p class="muted hint">Search the files in all your courses by name. Every word you type must be in the name.</p>
+    <p class="muted hint">Search files in your courses by name.</p>
   {:else if store.searchHits.length === 0}
     <p class="muted hint">
       No files match “{store.searchQuery.trim()}”{store.searchUpdating ? " yet" : ""}.

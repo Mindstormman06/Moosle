@@ -58,7 +58,7 @@
   <h2>Alerts</h2>
   <div class="row">
     <Toggle id="alert-grades" label="Grades" checked={alerts.grades}
-      hint="When the site posts a grade or feedback." onchange={set("grades")} />
+      hint="When a grade is posted." onchange={set("grades")} />
   </div>
   <div class="row">
     <Toggle id="alert-posts" label="Forum posts" checked={alerts.posts}
@@ -66,15 +66,15 @@
   </div>
   <div class="row">
     <Toggle id="alert-messages" label="Messages" checked={alerts.messages}
-      hint="Messages sent to you on the site." onchange={set("messages")} />
+      hint="Message received." onchange={set("messages")} />
   </div>
   <div class="row">
     <Toggle id="alert-site" label="Other site notifications" checked={alerts.site}
-      hint="Badges, calendar events and anything else the site sends." onchange={set("site")} />
+      hint="Badges, calendar events and anything else." onchange={set("site")} />
   </div>
   <div class="row">
     <Toggle id="alert-reminders" label="Deadline reminders" checked={alerts.reminders}
-      hint="Before each deadline you haven't marked done." onchange={set("reminders")} />
+      hint="Before each uncompleted deadline." onchange={set("reminders")} />
   </div>
   {#if alerts.reminders}
     <div class="row">
@@ -91,11 +91,11 @@
   {/if}
   <div class="row">
     <Toggle id="alert-moved" label="Moved due dates" checked={alerts.moved}
-      hint="When the site changes when something is due." onchange={set("moved")} />
+      hint="When a due date is moved." onchange={set("moved")} />
   </div>
   <div class="row">
     <Toggle id="alert-digest" label="Daily digest" checked={alerts.digest}
-      hint="What's due today and tomorrow, once a day." onchange={set("digest")} />
+      hint="What's due today and tomorrow." onchange={set("digest")} />
   </div>
   {#if alerts.digest}
     <div class="row">

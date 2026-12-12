@@ -109,7 +109,7 @@
       <div class="row">
         <div>
           <div class="label">Download folder</div>
-          <div class="hint" id="download-folder">{settings.downloadFolder ?? "Your Downloads folder"}. Each course's files go in a folder of their own.</div>
+          <div class="hint" id="download-folder">{settings.downloadFolder ?? "Where files get downloaded"}.</div>
         </div>
         <div class="controls">
           <button class="ghost" onclick={() => actions.chooseDownloadFolder()}>Change…</button>
@@ -123,12 +123,12 @@
       <h2>Startup and tray</h2>
       <div class="row">
         <Toggle id="setting-launch" label="Start Moosle when you sign in" checked={settings.launchAtLogin}
-          hint="It starts in the tray, so reminders and syncing keep working."
+          hint="So reminders and syncing keep working."
           onchange={setLaunchAtLogin} />
       </div>
       <div class="row">
         <Toggle id="setting-tray" label="Keep running in the tray when the window is closed" checked={settings.closeToTray}
-          hint="Quit from the tray icon's menu. When off, closing the window quits Moosle."
+          hint="Quit from the tray icon's menu."
           onchange={setCloseToTray} />
       </div>
     </section>
