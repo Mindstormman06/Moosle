@@ -78,12 +78,13 @@ impl WidgetSlot {
             column,
         };
         vec![
-            slot(Widget::Overdue, true, 0),
-            slot(Widget::DueSoon, true, 0),
-            slot(Widget::Courses, true, 0),
-            slot(Widget::Grades, false, 1),
-            slot(Widget::Announcements, false, 1),
-            slot(Widget::Workload, false, 1),
+            slot(Widget::Announcements, false, 0),
+            slot(Widget::Workload, false, 0),
+            slot(Widget::Tasks, false, 0),
+            slot(Widget::Courses, true, 1),
+            slot(Widget::DueSoon, true, 2),
+            slot(Widget::Overdue, true, 2),
+            slot(Widget::Grades, false, 3),
         ]
     }
 }
@@ -154,8 +155,9 @@ impl Default for Settings {
 impl Settings {
     // Brings a dashboard saved by an earlier version up to date. Widgets saved
     // before they had columns go in the first column if wide and the second if
-    // not, and each widget the user hasn't known before goes where a new
-    // dashboard has it, if a new dashboard has it, and is then counted as known.
+    // not. Each widget the user hasn't known before goes to the top of the
+    // column a new dashboard has it in (or the last column there is), if a new
+    // dashboard has it, and is then counted as known.
     #[must_use]
     pub fn upgraded(mut self) -> Self {
         for slot in &mut self.dashboard {
@@ -170,12 +172,18 @@ impl Settings {
             }
             self.widgets_known.push(widget);
             let on_dashboard = self.dashboard.iter().any(|s| s.widget == widget);
-            if let (false, Some(at)) = (
-                on_dashboard,
-                defaults.iter().position(|s| s.widget == widget),
-            ) {
-                self.dashboard
-                    .insert(at.min(self.dashboard.len()), defaults[at]);
+            let Some(&slot) = defaults.iter().find(|s| s.widget == widget) else {
+                continue;
+            };
+            if !on_dashboard {
+                let last = self.dashboard.iter().map(|s| s.column).max().unwrap_or(0);
+                let column = slot.column.min(last);
+                let at = self
+                    .dashboard
+                    .iter()
+                    .position(|s| s.column == column)
+                    .unwrap_or(self.dashboard.len());
+                self.dashboard.insert(at, WidgetSlot { column, ..slot });
             }
         }
         self.close_empty_columns();
@@ -305,15 +313,14 @@ mod tests {
             arranged.dashboard,
             [
                 slot(Widget::Overdue, true, 0),
-                slot(Widget::Courses, false, 1),
-                slot(Widget::DueSoon, true, 1)
+                slot(Widget::Courses, false, 0),
+                slot(Widget::DueSoon, true, 0)
             ]
         );
         assert_eq!(arranged.widgets_known.len(), Widget::ALL.len());
 
         let mut hidden = arranged;
         hidden.dashboard.remove(0);
-        hidden.dashboard.iter_mut().for_each(|s| s.column -= 1);
         assert_eq!(hidden.clone().upgraded(), hidden);
     }
 
