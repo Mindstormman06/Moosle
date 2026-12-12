@@ -32,18 +32,20 @@ If the secrets aren't set, the workflow still builds a release and shows a warni
    - `src-tauri/tauri.conf.json` (`version`)
    - `Cargo.toml` (`[workspace.package] version`)
    - `package.json` (`version`)
-2. Commit the change and push it.
-3. Tag the commit with the version and push the tag:
+2. Write the release notes in `docs/release-notes/1.0.0.md`, named after the version. They're Markdown, and become the release's description on GitHub. The release won't build without them.
+3. Commit both and push.
+4. Tag the commit with the version and push the tag:
 
    ```powershell
    git tag v1.0.0
    git push origin v1.0.0
    ```
 
-4. The workflow checks that the tag matches `tauri.conf.json` and builds each system. It then puts the installers, and the `latest.json` the updater reads, in a **draft** release.
-5. Check the draft on GitHub, edit its notes, and publish it. Installed copies find the update within a few hours, or straight away with **Look for updates** in Settings. Drafts are never offered as updates.
+5. The workflow checks that the tag matches `tauri.conf.json`, reads the notes, and builds each system into a draft release. Once all three have built, it publishes the release. Installed copies find the update within a few hours, or straight away with **Look for updates** in Settings.
 
-The workflow can also be started by hand from the **Actions** tab. That builds the version in `tauri.conf.json` into a draft release, and tags the commit with it.
+If any system fails to build, the release stays a draft, which nobody is offered. Fix the problem, delete the draft and the tag on GitHub, and tag again.
+
+The workflow can also be started by hand from the **Actions** tab. That builds and publishes the version in `tauri.conf.json`, and tags the commit with it.
 
 ## How updating works
 

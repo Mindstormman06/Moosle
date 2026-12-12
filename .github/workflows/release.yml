@@ -1,6 +1,6 @@
 # Builds Moosle for Windows, macOS and Linux when a version tag such as v1.0.0
-# is pushed, and puts the installers in a draft GitHub release to check and
-# publish. See docs/RELEASING.md.
+# is pushed, with docs/release-notes/<version>.md as the release notes, and
+# publishes the release once every system has built. See docs/RELEASING.md.
 name: Release
 
 on:
@@ -40,6 +40,25 @@ jobs:
             echo "::error::The tag is $GITHUB_REF_NAME but src-tauri/tauri.conf.json says $version."
             exit 1
           fi
+
+      - name: Read the release notes
+        id: notes
+        shell: bash
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          notes="docs/release-notes/$version.md"
+          if [ ! -f "$notes" ]; then
+            echo "::error::There are no release notes for $version. Write them in $notes."
+            exit 1
+          fi
+          {
+            echo "body<<MOOSLE_RELEASE_NOTES"
+            cat "$notes"
+            echo
+            echo "---"
+            echo "Download the installer for your system below. The [user guide](https://github.com/${{ github.repository }}/blob/main/docs/GUIDE.md) explains installing, signing in and updating."
+            echo "MOOSLE_RELEASE_NOTES"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Install Linux libraries
         if: runner.os == 'Linux'
@@ -87,9 +106,23 @@ jobs:
         with:
           tagName: v__VERSION__
           releaseName: Moosle __VERSION__
-          releaseBody: |
-            Download the installer for your system below. The user guide explains installing, signing in and updating:
-            https://github.com/${{ github.repository }}/blob/main/docs/GUIDE.md
+          releaseBody: ${{ steps.notes.outputs.body }}
+          # Each system adds its installers to a draft; the publish job below makes it public.
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }} ${{ steps.updates.outputs.args }}
+
+  # Publishes the release only once every system has built, so nobody is
+  # offered an update before its installers are all there.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          gh release edit "v$version" --draft=false --latest
