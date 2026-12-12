@@ -9,10 +9,9 @@ const STALE_MS = 10 * 60_000;
 export const DEFAULT_LAYOUT: WidgetSlot[] = [
   { widget: "overdue", wide: true },
   { widget: "dueSoon", wide: true },
-  { widget: "today", wide: false },
-  { widget: "workload", wide: false },
   { widget: "grades", wide: false },
   { widget: "announcements", wide: false },
+  { widget: "workload", wide: true },
   { widget: "courses", wide: true },
 ];
 

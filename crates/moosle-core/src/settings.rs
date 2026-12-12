@@ -67,10 +67,9 @@ impl WidgetSlot {
         vec![
             slot(Widget::Overdue, true),
             slot(Widget::DueSoon, true),
-            slot(Widget::Today, false),
-            slot(Widget::Workload, false),
             slot(Widget::Grades, false),
             slot(Widget::Announcements, false),
+            slot(Widget::Workload, true),
             slot(Widget::Courses, true),
         ]
     }
