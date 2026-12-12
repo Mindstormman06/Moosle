@@ -1,4 +1,4 @@
-<!-- @component One dashboard widget: its name, what it shows, and while the dashboard is being arranged, a handle to drag it by and buttons to move it up, down and across columns, widen its column and hide it. `moves` says which ways it can go. -->
+<!-- @component One dashboard widget: its name, what it shows, and while the dashboard is being arranged, a handle to drag it by and buttons to widen and hide it. -->
 <script lang="ts">
   import type { Snippet } from "svelte";
 
@@ -6,9 +6,8 @@
   import { WIDGET_NAMES } from "../../lib/actions/dashboard";
   import { useApp } from "../../lib/context";
 
-  let { place, moves, dragging, ongrab, count, tools, children }: {
+  let { place, dragging, ongrab, count, tools, children }: {
     place: WidgetSlot;
-    moves: { up: boolean; down: boolean; left: boolean; right: boolean };
     dragging: boolean;
     ongrab: (event: PointerEvent) => void;
     count?: number;
@@ -33,14 +32,6 @@
     {#if count !== undefined}<span class="count">{count}</span>{/if}
     <span class="tools">
       {#if store.editingDashboard}
-        <button class="ghost tool" disabled={!moves.left} title="Move to the column on the left" aria-label="Move {name} left"
-          onclick={() => actions.dashboard.moveAcross(place.widget, -1)}>←</button>
-        <button class="ghost tool" disabled={!moves.up} title="Move up" aria-label="Move {name} up"
-          onclick={() => actions.dashboard.move(place.widget, -1)}>↑</button>
-        <button class="ghost tool" disabled={!moves.down} title="Move down" aria-label="Move {name} down"
-          onclick={() => actions.dashboard.move(place.widget, 1)}>↓</button>
-        <button class="ghost tool" disabled={!moves.right} title="Move to the column on the right" aria-label="Move {name} right"
-          onclick={() => actions.dashboard.moveAcross(place.widget, 1)}>→</button>
         <button class="ghost tool" aria-pressed={place.wide} title="Take twice the width"
           onclick={() => actions.dashboard.toggleWide(place.widget)}>
           {place.wide ? "Narrow" : "Wide"}

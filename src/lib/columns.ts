@@ -39,19 +39,3 @@ export function moveTo(
   rest.splice(at, 0, { ...slot, column });
   return rest;
 }
-
-// Moves a widget `by` places up (negative) or down its column.
-export function step(layout: WidgetSlot[], widget: Widget, by: number): WidgetSlot[] {
-  const slot = layout.find((s) => s.widget === widget);
-  if (!slot) return layout;
-  const column = layout.filter((s) => s.column === slot.column);
-  const next = column.at(column.indexOf(slot) + by);
-  if (!next || column.indexOf(slot) + by < 0) return layout;
-  return moveTo(layout, widget, slot.column, { widget: next.widget, after: by > 0 });
-}
-
-// Moves a widget to the bottom of the column `by` columns to the right (or left when negative).
-export function shift(layout: WidgetSlot[], widget: Widget, by: number): WidgetSlot[] {
-  const slot = layout.find((s) => s.widget === widget);
-  return slot ? moveTo(layout, widget, slot.column + by) : layout;
-}

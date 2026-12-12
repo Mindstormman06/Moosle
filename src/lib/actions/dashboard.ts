@@ -1,5 +1,5 @@
 import { commands, type Settings, type Widget, type WidgetSlot } from "../../bindings";
-import { compact, moveTo, shift, step } from "../columns";
+import { compact, moveTo } from "../columns";
 import { handled } from "./outcome";
 import type { Store } from "../store.svelte";
 
@@ -84,16 +84,6 @@ export class DashboardActions {
 
   async arrange(layout: WidgetSlot[]): Promise<void> {
     await this.save({ dashboard: compact(layout) });
-  }
-
-  // Moves a widget `by` places up its column, or down when positive.
-  async move(widget: Widget, by: number): Promise<void> {
-    await this.arrange(step(this.layout, widget, by));
-  }
-
-  // Moves a widget to the bottom of the column `by` columns to the right, or left when negative.
-  async moveAcross(widget: Widget, by: number): Promise<void> {
-    await this.arrange(shift(this.layout, widget, by));
   }
 
   async toggleWide(widget: Widget): Promise<void> {

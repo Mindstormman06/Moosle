@@ -1,4 +1,4 @@
-<!-- @component The dashboard page: when data was last synced, and the user's widgets in the columns they chose, each column stacked top to bottom. While arranging, widgets are dragged by their handle or moved with buttons, within a column or across to another, and hidden ones can be added back. -->
+<!-- @component The dashboard page: when data was last synced, and the user's widgets in the columns they chose, each column stacked top to bottom. While arranging, widgets are dragged by their handle, within a column or across to another, and hidden ones can be added back. -->
 <script lang="ts">
   import type { Widget, WidgetSlot } from "../bindings";
   import CourseList from "../components/CourseList.svelte";
@@ -113,7 +113,7 @@
 <div class="scroll">
   {#if store.editingDashboard}
     <div class="arrange" role="region" aria-label="Arrange the dashboard">
-      <span class="muted">Drag widgets by their handle, or move them with the arrows.</span>
+      <span class="muted">Drag widgets by their handle, into any column or a new one.</span>
       {#if hidden.length > 0}
         <span class="add">
           Add:
@@ -132,10 +132,8 @@
   <div class="columns" class:moving={dragging !== null}>
     {#each columns as column, c (c)}
       <div class="column" data-column={c}>
-        {#each column as place, i (place.widget)}
+        {#each column as place (place.widget)}
           <WidgetFrame {place} count={count(place.widget)} dragging={dragging?.widget === place.widget}
-            moves={{ up: i > 0, down: i < column.length - 1, left: c > 0,
-                     right: c < columns.length - 1 || (column.length > 1 && columns.length < MAX_COLUMNS) }}
             ongrab={(e: PointerEvent) => { grab(e, place.widget); }}>
             {#snippet tools()}{@render widgetTools(place)}{/snippet}
             {@render content(place)}
