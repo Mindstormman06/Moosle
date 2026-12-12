@@ -1,8 +1,6 @@
 <div align="center">
   <img src="https://github.com/Mindstormman06/Moosle/blob/main/assets/icon.png?raw=true" width="300vh">
   <h1>Moosle</h1>
-  <small>Moodle Made Better</small>
-  <p>
   
   <a href="https://github.com/Mindstormman06/Moosle/releases/latest">
     <img src="https://img.shields.io/github/v/tag/Mindstormman06/Moosle?style=for-the-badge&logoColor=ffffff&color=C71B42&labelColor=2A2C33&logo=github&label=Version" alt="Latest Release"/>
