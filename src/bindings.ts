@@ -529,8 +529,11 @@ export type SessionInfo = {
  *  `<site url>#<course id>`, so a course keeps its colour across accounts on
  *  the same site. Course files are downloaded to `download_folder`, an
  *  absolute path, or to the system's downloads folder while it is `None`.
- *  `dashboard` is the widgets shown, in order, and `check_updates` whether a
- *  release build looks for a new version on GitHub.
+ *  `dashboard` is the widgets shown, in order, and `widgets_known` the
+ *  widgets the user has had the chance to see, so a widget added in a later
+ *  version joins the dashboard once (see [`Settings::with_new_widgets`]) and
+ *  stays hidden if they hide it. `check_updates` is whether a release build
+ *  looks for a new version on GitHub.
  */
 export type Settings = {
 	theme: Theme,
@@ -543,6 +546,7 @@ export type Settings = {
 	alerts: AlertSettings,
 	downloadFolder?: string | null,
 	dashboard: WidgetSlot[],
+	widgetsKnown: Widget[],
 	checkUpdates: boolean,
 };
 
@@ -676,7 +680,7 @@ export type UpdateStatus = {
 export type Viewer = "pdf" | "document" | "image" | "text" | "office" | "external";
 
 /**  One of the dashboard's widgets. */
-export type Widget = "dueSoon" | "today" | "workload" | "grades" | "announcements" | "courses" | "tasks";
+export type Widget = "overdue" | "dueSoon" | "today" | "workload" | "grades" | "announcements" | "courses" | "tasks";
 
 /**
  *  A widget on the dashboard, and whether it takes two columns where the

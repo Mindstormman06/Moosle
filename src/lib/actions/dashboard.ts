@@ -7,6 +7,7 @@ const STALE_MS = 10 * 60_000;
 
 // The dashboard a new user sees, the same as `WidgetSlot::defaults` in moosle-core.
 export const DEFAULT_LAYOUT: WidgetSlot[] = [
+  { widget: "overdue", wide: true },
   { widget: "dueSoon", wide: true },
   { widget: "today", wide: false },
   { widget: "workload", wide: false },
@@ -16,6 +17,7 @@ export const DEFAULT_LAYOUT: WidgetSlot[] = [
 ];
 
 export const WIDGET_NAMES: Record<Widget, string> = {
+  overdue: "Overdue",
   dueSoon: "Due soon",
   today: "Today",
   workload: "Workload",

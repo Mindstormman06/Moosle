@@ -22,10 +22,15 @@
     (Object.keys(WIDGET_NAMES) as Widget[]).filter((w) => !layout.some((s) => s.widget === w)),
   );
   const deadlines = $derived(store.dashboard?.deadlines ?? []);
+  const overdue = $derived(deadlines.filter((d) => d.overdue));
+  // Overdue work moves to its own widget while that widget is shown, and stays with the rest otherwise.
+  const upcoming = $derived(
+    layout.some((s) => s.widget === "overdue") ? deadlines.filter((d) => !d.overdue) : deadlines,
+  );
   const today = $derived.by(() => {
     const now = new Date();
     const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
-    return deadlines.filter((d) => !d.done && d.due * 1000 < end);
+    return upcoming.filter((d) => !d.done && d.due * 1000 < end);
   });
   const tasks = $derived(deadlines.filter((d) => d.key.startsWith("task:")));
   const features = $derived(store.dashboard?.features);
@@ -70,7 +75,8 @@
   }
 
   function count(widget: Widget): number | undefined {
-    if (widget === "dueSoon") return deadlines.length;
+    if (widget === "overdue") return overdue.length;
+    if (widget === "dueSoon") return upcoming.length;
     if (widget === "today") return today.length;
     if (widget === "courses") return store.dashboard?.courses.length;
     if (widget === "tasks") return tasks.length;
@@ -132,8 +138,10 @@
         {/snippet}
         {#if !store.dashboard}
           <p class="muted">Loading…</p>
+        {:else if place.widget === "overdue"}
+          <DeadlineList deadlines={overdue} grouped={false} empty="Nothing overdue." />
         {:else if place.widget === "dueSoon"}
-          <DeadlineList deadlines={deadlines} />
+          <DeadlineList deadlines={upcoming} />
         {:else if place.widget === "today"}
           {#if today.length > 0}<DeadlineList deadlines={today} />{:else}<p class="muted">Nothing left for today.</p>{/if}
         {:else if place.widget === "workload"}

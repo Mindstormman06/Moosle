@@ -15,8 +15,11 @@ const SYNC_MINUTES: std::ops::RangeInclusive<u32> = 5..=240;
 /// `<site url>#<course id>`, so a course keeps its colour across accounts on
 /// the same site. Course files are downloaded to `download_folder`, an
 /// absolute path, or to the system's downloads folder while it is `None`.
-/// `dashboard` is the widgets shown, in order, and `check_updates` whether a
-/// release build looks for a new version on GitHub.
+/// `dashboard` is the widgets shown, in order, and `widgets_known` the
+/// widgets the user has had the chance to see, so a widget added in a later
+/// version joins the dashboard once (see [`Settings::with_new_widgets`]) and
+/// stays hidden if they hide it. `check_updates` is whether a release build
+/// looks for a new version on GitHub.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -30,6 +33,7 @@ pub struct Settings {
     pub alerts: AlertSettings,
     pub download_folder: Option<String>,
     pub dashboard: Vec<WidgetSlot>,
+    pub widgets_known: Vec<Widget>,
     pub check_updates: bool,
 }
 
@@ -37,6 +41,7 @@ pub struct Settings {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub enum Widget {
+    Overdue,
     DueSoon,
     Today,
     Workload,
@@ -60,6 +65,7 @@ impl WidgetSlot {
     pub fn defaults() -> Vec<Self> {
         let slot = |widget, wide| Self { widget, wide };
         vec![
+            slot(Widget::Overdue, true),
             slot(Widget::DueSoon, true),
             slot(Widget::Today, false),
             slot(Widget::Workload, false),
@@ -68,6 +74,31 @@ impl WidgetSlot {
             slot(Widget::Courses, true),
         ]
     }
+}
+
+impl Widget {
+    pub const ALL: [Self; 8] = [
+        Self::Overdue,
+        Self::DueSoon,
+        Self::Today,
+        Self::Workload,
+        Self::Grades,
+        Self::Announcements,
+        Self::Courses,
+        Self::Tasks,
+    ];
+
+    // The widgets of the first dashboard. A settings file written then knew
+    // these, and only these.
+    const FIRST: [Self; 7] = [
+        Self::DueSoon,
+        Self::Today,
+        Self::Workload,
+        Self::Grades,
+        Self::Announcements,
+        Self::Courses,
+        Self::Tasks,
+    ];
 }
 
 /// Whether the interface is light, dark, or follows the operating system.
@@ -102,12 +133,35 @@ impl Default for Settings {
             alerts: AlertSettings::default(),
             download_folder: None,
             dashboard: WidgetSlot::defaults(),
+            widgets_known: Widget::FIRST.to_vec(),
             check_updates: true,
         }
     }
 }
 
 impl Settings {
+    // Puts each widget the user hasn't known before where a new dashboard has
+    // it, if a new dashboard has it, and then counts it as known.
+    #[must_use]
+    pub fn with_new_widgets(mut self) -> Self {
+        let defaults = WidgetSlot::defaults();
+        for widget in Widget::ALL {
+            if self.widgets_known.contains(&widget) {
+                continue;
+            }
+            self.widgets_known.push(widget);
+            let on_dashboard = self.dashboard.iter().any(|s| s.widget == widget);
+            if let (false, Some(at)) = (
+                on_dashboard,
+                defaults.iter().position(|s| s.widget == widget),
+            ) {
+                self.dashboard
+                    .insert(at.min(self.dashboard.len()), defaults[at]);
+            }
+        }
+        self
+    }
+
     pub fn validated(mut self) -> Result<Self> {
         self.alerts = self.alerts.validated()?;
         if !SYNC_MINUTES.contains(&self.sync_interval_minutes) {
@@ -188,5 +242,34 @@ mod tests {
         let mut twice = Settings::default();
         twice.dashboard.push(twice.dashboard[0]);
         assert!(twice.validated().is_err());
+    }
+
+    #[test]
+    fn a_new_widget_joins_an_arranged_dashboard_once() {
+        let slot = |widget, wide| WidgetSlot { widget, wide };
+        let arranged = Settings {
+            dashboard: vec![slot(Widget::Courses, false), slot(Widget::DueSoon, true)],
+            ..Settings::default()
+        }
+        .with_new_widgets();
+        assert_eq!(
+            arranged.dashboard,
+            [
+                slot(Widget::Overdue, true),
+                slot(Widget::Courses, false),
+                slot(Widget::DueSoon, true)
+            ]
+        );
+        assert_eq!(arranged.widgets_known.len(), Widget::ALL.len());
+
+        let mut hidden = arranged;
+        hidden.dashboard.remove(0);
+        assert_eq!(hidden.clone().with_new_widgets(), hidden);
+    }
+
+    #[test]
+    fn a_new_dashboard_already_has_every_new_widget() {
+        let fresh = Settings::default().with_new_widgets();
+        assert_eq!(fresh.dashboard, WidgetSlot::defaults());
     }
 }

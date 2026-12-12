@@ -28,6 +28,7 @@ impl SettingsStore for LocalSettingsStore {
             merge(&mut settings, saved);
         }
         serde_json::from_value(settings)
+            .map(Settings::with_new_widgets)
             .map_err(|e| Error::Storage(format!("The saved settings are unreadable: {e}")))
     }
 
@@ -88,6 +89,7 @@ mod tests {
                 },
                 ..Settings::default()
             }
+            .with_new_widgets()
         );
         fs::remove_dir_all(&dir).unwrap();
     }

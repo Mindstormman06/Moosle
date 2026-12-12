@@ -1,16 +1,20 @@
-<!-- @component The upcoming deadlines, grouped under headings by when they are due. -->
+<!-- @component Deadlines, grouped under headings by when they are due unless `grouped` is false, with `empty` shown when there are none. -->
 <script lang="ts">
   import type { Deadline } from "../bindings";
   import { dueBucket } from "../lib/format";
   import DeadlineRow from "./DeadlineRow.svelte";
 
-  let { deadlines }: { deadlines: Deadline[] } = $props();
+  let { deadlines, grouped = true, empty = "Nothing due. Nice." }: {
+    deadlines: Deadline[];
+    grouped?: boolean;
+    empty?: string;
+  } = $props();
 
   const now = $derived(new Date());
   const groups = $derived.by(() => {
     const result: { label: string; items: Deadline[] }[] = [];
     for (const deadline of deadlines) {
-      const label = dueBucket(deadline.due, deadline.overdue, now);
+      const label = grouped ? dueBucket(deadline.due, deadline.overdue, now) : "";
       const last = result.at(-1);
       if (last?.label === label) last.items.push(deadline);
       else result.push({ label, items: [deadline] });
@@ -20,12 +24,12 @@
 </script>
 
 {#each groups as group (group.label)}
-  <div class="group-label" class:overdue={group.label === "Overdue"}>{group.label}</div>
+  {#if group.label}<div class="group-label" class:overdue={group.label === "Overdue"}>{group.label}</div>{/if}
   {#each group.items as deadline (deadline.key)}
     <DeadlineRow {deadline} {now} />
   {/each}
 {:else}
-  <div class="empty">Nothing due. Nice.</div>
+  <div class="empty">{empty}</div>
 {/each}
 
 <style>
