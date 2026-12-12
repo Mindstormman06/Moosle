@@ -131,7 +131,7 @@
 
   <div class="columns" class:moving={dragging !== null}>
     {#each columns as column, c (c)}
-      <div class="column" class:wide={column.some((s) => s.wide)} data-column={c}>
+      <div class="column" data-column={c}>
         {#each column as place, i (place.widget)}
           <WidgetFrame {place} count={count(place.widget)} dragging={dragging?.widget === place.widget}
             moves={{ up: i > 0, down: i < column.length - 1, left: c > 0,
@@ -210,14 +210,20 @@
   .add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .chip { padding: 3px 10px; font-size: 12px; }
   .task-form { margin-bottom: 14px; }
-  .columns { display: flex; flex-wrap: wrap; gap: var(--page-pad); }
-  .column { flex: 1 1 0; min-width: 300px; display: flex; flex-direction: column; gap: var(--page-pad); }
-  .column.wide { flex-grow: 2; }
-  .column.new {
-    border: 1px dashed var(--accent); border-radius: var(--radius); align-items: center; justify-content: center;
-    min-height: 120px; max-width: 320px;
+  /* Widgets keep their own width, narrow or twice that, and the columns sit side by side from the left. */
+  .columns {
+    --widget-width: 360px; --wide-width: calc(2 * var(--widget-width) + var(--page-pad));
+    display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--page-pad);
   }
-  @container dashboard (width < 700px) { .columns { flex-direction: column; } .column.new { max-width: none; } }
+  .column { display: flex; flex-direction: column; align-items: flex-start; gap: var(--page-pad); min-width: 0; }
+  .column.new {
+    width: var(--widget-width); border: 1px dashed var(--accent); border-radius: var(--radius);
+    align-items: center; justify-content: center; min-height: 120px;
+  }
+  @container dashboard (width < 760px) {
+    .columns { flex-direction: column; --widget-width: 100%; --wide-width: 100%; }
+    .column { align-items: stretch; }
+  }
   .columns.moving { user-select: none; cursor: grabbing; }
   .tool { padding: 2px 10px; font-size: 12px; }
 </style>

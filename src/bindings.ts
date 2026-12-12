@@ -684,7 +684,7 @@ export type Widget = "overdue" | "dueSoon" | "today" | "workload" | "grades" | "
 
 /**
  *  A widget on the dashboard: the column it is in, counted from the left, and
- *  whether it makes that column twice as wide as a plain one. Widgets in a
+ *  whether it is twice as wide as a plain one. Widgets in a
  *  column stack in the order the layout lists them.
  */
 export type WidgetSlot = {

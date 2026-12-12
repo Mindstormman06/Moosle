@@ -55,7 +55,7 @@ pub enum Widget {
 pub const DASHBOARD_COLUMNS: u8 = 5;
 
 /// A widget on the dashboard: the column it is in, counted from the left, and
-/// whether it makes that column twice as wide as a plain one. Widgets in a
+/// whether it is twice as wide as a plain one. Widgets in a
 /// column stack in the order the layout lists them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]

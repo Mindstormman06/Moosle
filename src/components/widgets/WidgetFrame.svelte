@@ -41,7 +41,7 @@
           onclick={() => actions.dashboard.move(place.widget, 1)}>↓</button>
         <button class="ghost tool" disabled={!moves.right} title="Move to the column on the right" aria-label="Move {name} right"
           onclick={() => actions.dashboard.moveAcross(place.widget, 1)}>→</button>
-        <button class="ghost tool" aria-pressed={place.wide} title="Make its column twice as wide"
+        <button class="ghost tool" aria-pressed={place.wide} title="Take twice the width"
           onclick={() => actions.dashboard.toggleWide(place.widget)}>
           {place.wide ? "Narrow" : "Wide"}
         </button>
@@ -58,7 +58,9 @@
   .widget {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; max-height: 460px;
+    width: var(--widget-width, auto); max-width: 100%;
   }
+  .widget.wide { width: var(--wide-width, auto); }
   .widget.editing { border-style: dashed; }
   .widget.dragging { opacity: 0.55; outline: 2px solid var(--accent); }
   h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; min-height: 26px; }
