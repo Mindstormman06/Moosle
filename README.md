@@ -14,3 +14,51 @@
   </a>
 </div>
 <br />
+
+**Moosle** is a desktop app for Moodle. It puts your deadlines, courses, grades and announcements in one window, reminds you before things are due, and lets you hand in assignments without opening a browser.
+
+It works with any school's Moodle site, as long as the site lets the official Moodle app sign in (most do).
+
+**User guide**: [docs/GUIDE.md](docs/GUIDE.md)
+
+## DISCLAIMER
+Moosle isn't made by Moodle or by your school. Always check that a submission actually went through on the site before a deadline you care about.
+
+## Features
+- Dashboard with overdue work, what's due soon, recent grades, announcements, a workload chart and your courses. Drag the widgets around however you like
+- Reminders before deadlines, plus alerts for new grades, messages and forum posts
+- Browse course content and open files right in the app, even offline
+- Hand in assignments (files and online text) from the app
+- Personal tasks alongside your real deadlines
+- Notes for each course
+- Search across all your course files
+- Multiple accounts, on the same site or different ones
+- Single sign-on (Microsoft, Google, school login pages) through your browser
+- Lives in the system tray and updates itself
+
+## Install
+Download the latest version for your system from [Releases](https://github.com/Mindstormman06/Moosle/releases/latest):
+
+- **Windows**: `Moosle_x.y.z_x64-setup.exe`
+- **macOS**: `Moosle_x.y.z_universal.dmg`
+- **Linux**: `.AppImage`, `.deb` or `.rpm`
+
+Moosle isn't code-signed yet, so Windows and macOS will warn you the first time you open it. The [guide](docs/GUIDE.md#installing) shows how to get past that.
+
+## Privacy
+Moosle only talks to your school's Moodle site, and to GitHub to check for updates. There's no Moosle server, no accounts, and no tracking.
+
+Your password is never saved. Moodle gives Moosle a token when you sign in, and that's kept in your system's password store (Credential Manager, Keychain, or your Linux keyring). Signing out deletes it.
+
+## Building from source
+You need Node.js, Rust, and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS.
+
+```
+npm install
+npm run tauri dev
+```
+
+`npm run mock` starts a fake Moodle site on `http://localhost:8765` (any username, password `test`) if you want to work on it without a real account.
+
+## License
+GPL-3.0. See [LICENSE](LICENSE).
