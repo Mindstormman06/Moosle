@@ -35,7 +35,7 @@ pub struct AccountService<L> {
     lms: Arc<L>,
     store: Box<dyn AccountStore>,
     data: AccountData,
-    default_site: SiteUrl,
+    default_site: Option<SiteUrl>,
     signed_in: Mutex<Option<SignedIn>>,
     pending: Mutex<Option<Pending>>,
 }
@@ -45,7 +45,7 @@ impl<L: Lms> AccountService<L> {
         lms: Arc<L>,
         store: Box<dyn AccountStore>,
         data: AccountData,
-        default_site: SiteUrl,
+        default_site: Option<SiteUrl>,
     ) -> Self {
         Self {
             lms,
@@ -239,7 +239,13 @@ impl<L: Lms> AccountService<L> {
         let active = accounts.active();
         let (site_url, username) = match active {
             Some(a) => (a.site_url.clone(), a.username.clone()),
-            None => (self.default_site.to_string(), String::new()),
+            None => (
+                self.default_site
+                    .as_ref()
+                    .map(ToString::to_string)
+                    .unwrap_or_default(),
+                String::new(),
+            ),
         };
         SessionInfo {
             accounts: accounts.list().to_vec(),

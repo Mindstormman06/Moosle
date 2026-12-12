@@ -495,13 +495,12 @@ pub(crate) fn services_with(files: Arc<FakeFiles>) -> Services {
     let lms = Arc::new(FakeLms::default());
     let store = FakeStore::default();
     let cache = Arc::new(FakeCache::default());
-    let site = SiteUrl::parse("portal.itas.ca").unwrap();
     let data = data(cache.clone(), &store, files);
     let accounts = Arc::new(AccountService::new(
         lms.clone(),
         Box::new(store.clone()),
         data.clone(),
-        site,
+        None,
     ));
     let sync = SyncService::new(lms.clone(), accounts.clone(), cache.clone(), data.done);
     (accounts, sync, cache, lms, store)

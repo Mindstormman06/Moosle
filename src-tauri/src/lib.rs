@@ -39,8 +39,6 @@ use crate::scheduler::Scheduler;
 use crate::sign_in::BrowserLoginFinished;
 use crate::update::UpdateFound;
 
-const DEFAULT_SITE: &str = "https://portal.itas.ca";
-
 type Accounts = Arc<AccountService<MoodleApi>>;
 type Syncs = SyncService<MoodleApi>;
 type Links = LinkService<MoodleApi>;
@@ -265,11 +263,13 @@ fn bindings() -> tauri_specta::Builder<tauri::Wry> {
         .dangerously_cast_bigints_to_number()
 }
 
+// The site the sign-in screen starts with, before any account exists. Only a
+// debug build has one, from MOOSLE_SITE; a release starts with an empty box.
 #[cfg(debug_assertions)]
-fn default_site() -> Result<SiteUrl, Error> {
+fn default_site() -> Result<Option<SiteUrl>, Error> {
     match std::env::var("MOOSLE_SITE") {
-        Ok(site) => SiteUrl::parse(&site),
-        Err(std::env::VarError::NotPresent) => SiteUrl::parse(DEFAULT_SITE),
+        Ok(site) => SiteUrl::parse(&site).map(Some),
+        Err(std::env::VarError::NotPresent) => Ok(None),
         Err(std::env::VarError::NotUnicode(_)) => {
             Err(Error::InvalidSite("MOOSLE_SITE is not valid text.".into()))
         }
@@ -277,8 +277,8 @@ fn default_site() -> Result<SiteUrl, Error> {
 }
 
 #[cfg(not(debug_assertions))]
-fn default_site() -> Result<SiteUrl, Error> {
-    SiteUrl::parse(DEFAULT_SITE)
+fn default_site() -> Result<Option<SiteUrl>, Error> {
+    Ok(None)
 }
 
 #[cfg(test)]

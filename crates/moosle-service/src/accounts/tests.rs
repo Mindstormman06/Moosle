@@ -7,10 +7,10 @@ use crate::testing::{accounts, data, FakeCache, FakeFiles};
 use crate::AccountService;
 
 #[test]
-fn first_launch_offers_the_default_site() {
+fn first_launch_offers_no_site() {
     let (service, _, _) = accounts();
     let info = service.start().unwrap();
-    assert_eq!(info.site_url, "https://portal.itas.ca");
+    assert_eq!(info.site_url, "");
     assert!(info.accounts.is_empty());
     assert!(!info.signed_in);
 }
@@ -38,14 +38,15 @@ fn a_remembered_account_starts_signed_in_without_the_network() {
     block_on(service.login("x.test", "s", "pw", true)).unwrap();
     // Every LMS call now fails, so starting must not make one.
     *lms.expired.lock().unwrap() = true;
-    let site = SiteUrl::parse("portal.itas.ca").unwrap();
+    let site = SiteUrl::parse("moodle.school.test").ok();
     let data = data(
         Arc::new(FakeCache::default()),
         &store,
         Arc::new(FakeFiles::default()),
     );
     let restarted = AccountService::new(lms, Box::new(store), data, site);
-    assert!(restarted.start().unwrap().signed_in);
+    let info = restarted.start().unwrap();
+    assert!(info.signed_in);
 }
 
 #[test]
