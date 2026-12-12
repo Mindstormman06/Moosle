@@ -74,7 +74,7 @@
       <div class="row">
         <div><div class="label">Accent colour</div><div class="hint">Buttons, links and highlights.</div></div>
         <div class="controls">
-          <input id="setting-accent" type="color" value={settings.accent ?? "#2f6fde"} onchange={changeAccent} />
+          <input id="setting-accent" type="color" value={settings.accent ?? "#ffa200"} onchange={changeAccent} />
           <button class="ghost" disabled={!settings.accent} onclick={() => actions.updateSettings({ accent: null })}>Reset</button>
         </div>
       </div>
