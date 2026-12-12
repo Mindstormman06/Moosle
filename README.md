@@ -19,10 +19,8 @@
 
 It works with any school's Moodle site, as long as the site lets the official Moodle app sign in (most do).
 
-**User guide**: [docs/GUIDE.md](docs/GUIDE.md)
-
 ## DISCLAIMER
-Moosle isn't made by Moodle or by your school. Always check that a submission actually went through on the site before a deadline you care about.
+Moosle isn't made by Moodle or by an educational institution. Always check that a submission actually went through on the site before a deadline you care about.
 
 ## Features
 - Dashboard with overdue work, what's due soon, recent grades, announcements, a workload chart and your courses. Drag the widgets around however you like
@@ -43,12 +41,10 @@ Download the latest version for your system from [Releases](https://github.com/M
 - **macOS**: `Moosle_x.y.z_universal.dmg`
 - **Linux**: `.AppImage`, `.deb` or `.rpm`
 
-Moosle isn't code-signed yet, so Windows and macOS will warn you the first time you open it. The [guide](docs/GUIDE.md#installing) shows how to get past that.
-
 ## Privacy
 Moosle only talks to your school's Moodle site, and to GitHub to check for updates. There's no Moosle server, no accounts, and no tracking.
 
-Your password is never saved. Moodle gives Moosle a token when you sign in, and that's kept in your system's password store (Credential Manager, Keychain, or your Linux keyring). Signing out deletes it.
+Your password is never saved.
 
 ## Building from source
 You need Node.js, Rust, and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS.
