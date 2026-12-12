@@ -11,6 +11,7 @@
   import { WIDGET_NAMES } from "../lib/actions/dashboard";
   import { useApp } from "../lib/context";
   import { formatTime } from "../lib/format";
+  import { masonry } from "../lib/masonry";
   import { decode } from "../lib/text";
 
   const { store, actions } = useApp();
@@ -125,7 +126,7 @@
     <div class="task-form"><TaskForm onclose={() => { actions.dashboard.closeTaskForm(); }} /></div>
   {/if}
 
-  <div class="widgets" class:moving={dragging !== null}>
+  <div class="widgets" class:moving={dragging !== null} use:masonry>
     {#each layout as place, i (place.widget)}
       <WidgetFrame {place} first={i === 0} last={i === layout.length - 1} count={count(place.widget)}
         dragging={dragging?.widget === place.widget} ongrab={(e: PointerEvent) => { grab(e, place.widget); }}>
@@ -191,7 +192,11 @@
   .add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .chip { padding: 3px 10px; font-size: 12px; }
   .task-form { margin-bottom: 14px; }
-  .widgets { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: var(--page-pad); align-items: start; }
+  /* 1px rows that masonry() spans, so each widget packs under the one above it. */
+  .widgets {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); grid-auto-rows: 1px;
+    column-gap: var(--page-pad); row-gap: 0; align-items: start;
+  }
   .widgets.moving { user-select: none; cursor: grabbing; }
   .tool { padding: 2px 10px; font-size: 12px; }
 </style>
