@@ -91,8 +91,16 @@ jobs:
           PUBKEY: ${{ vars.MOOSLE_UPDATER_PUBKEY }}
         run: |
           if [ -n "$KEY" ] && [ -n "$PUBKEY" ]; then
-            echo "args=--config src-tauri/tauri.updater.conf.json" >> "$GITHUB_OUTPUT"
-            echo "pubkey=$PUBKEY" >> "$GITHUB_OUTPUT"
+            # The build checks each update it signs against the public key in the config,
+            # so the key goes into the config for this build as well as into the app.
+            node -e '
+              const fs = require("fs");
+              const config = JSON.parse(fs.readFileSync("src-tauri/tauri.updater.conf.json", "utf8"));
+              config.plugins = { updater: { pubkey: process.env.PUBKEY.trim() } };
+              fs.writeFileSync("src-tauri/tauri.release.conf.json", JSON.stringify(config));
+            '
+            echo "args=--config src-tauri/tauri.release.conf.json" >> "$GITHUB_OUTPUT"
+            echo "pubkey=$(echo "$PUBKEY" | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::No update signing key is set up, so this build can't update itself."
           fi
