@@ -1,4 +1,4 @@
-<!-- @component One dashboard widget: its name, what it shows, and while the dashboard is being arranged, a handle to drag it by and buttons to move, widen and hide it. -->
+<!-- @component One dashboard widget: its name, what it shows, and while the dashboard is being arranged, a handle to drag it by and buttons to move it up, down and across columns, widen its column and hide it. `moves` says which ways it can go. -->
 <script lang="ts">
   import type { Snippet } from "svelte";
 
@@ -6,10 +6,9 @@
   import { WIDGET_NAMES } from "../../lib/actions/dashboard";
   import { useApp } from "../../lib/context";
 
-  let { place, first, last, dragging, ongrab, count, tools, children }: {
+  let { place, moves, dragging, ongrab, count, tools, children }: {
     place: WidgetSlot;
-    first: boolean;
-    last: boolean;
+    moves: { up: boolean; down: boolean; left: boolean; right: boolean };
     dragging: boolean;
     ongrab: (event: PointerEvent) => void;
     count?: number;
@@ -34,11 +33,16 @@
     {#if count !== undefined}<span class="count">{count}</span>{/if}
     <span class="tools">
       {#if store.editingDashboard}
-        <button class="ghost tool" disabled={first} title="Move earlier" aria-label="Move {name} earlier"
+        <button class="ghost tool" disabled={!moves.left} title="Move to the column on the left" aria-label="Move {name} left"
+          onclick={() => actions.dashboard.moveAcross(place.widget, -1)}>←</button>
+        <button class="ghost tool" disabled={!moves.up} title="Move up" aria-label="Move {name} up"
           onclick={() => actions.dashboard.move(place.widget, -1)}>↑</button>
-        <button class="ghost tool" disabled={last} title="Move later" aria-label="Move {name} later"
+        <button class="ghost tool" disabled={!moves.down} title="Move down" aria-label="Move {name} down"
           onclick={() => actions.dashboard.move(place.widget, 1)}>↓</button>
-        <button class="ghost tool" aria-pressed={place.wide} onclick={() => actions.dashboard.toggleWide(place.widget)}>
+        <button class="ghost tool" disabled={!moves.right} title="Move to the column on the right" aria-label="Move {name} right"
+          onclick={() => actions.dashboard.moveAcross(place.widget, 1)}>→</button>
+        <button class="ghost tool" aria-pressed={place.wide} title="Make its column twice as wide"
+          onclick={() => actions.dashboard.toggleWide(place.widget)}>
           {place.wide ? "Narrow" : "Wide"}
         </button>
         <button class="ghost tool" onclick={() => actions.dashboard.hide(place.widget)}>Hide</button>
@@ -55,8 +59,6 @@
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
     padding: 14px 16px; min-width: 0; display: flex; flex-direction: column; max-height: 460px;
   }
-  .widget.wide { grid-column: span 2; }
-  @container dashboard (width < 700px) { .widget.wide { grid-column: auto; } }
   .widget.editing { border-style: dashed; }
   .widget.dragging { opacity: 0.55; outline: 2px solid var(--accent); }
   h2 { font-size: 15px; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; min-height: 26px; }

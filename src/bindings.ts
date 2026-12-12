@@ -531,7 +531,7 @@ export type SessionInfo = {
  *  absolute path, or to the system's downloads folder while it is `None`.
  *  `dashboard` is the widgets shown, in order, and `widgets_known` the
  *  widgets the user has had the chance to see, so a widget added in a later
- *  version joins the dashboard once (see [`Settings::with_new_widgets`]) and
+ *  version joins the dashboard once (see [`Settings::upgraded`]) and
  *  stays hidden if they hide it. `check_updates` is whether a release build
  *  looks for a new version on GitHub.
  */
@@ -683,12 +683,14 @@ export type Viewer = "pdf" | "document" | "image" | "text" | "office" | "externa
 export type Widget = "overdue" | "dueSoon" | "today" | "workload" | "grades" | "announcements" | "courses" | "tasks";
 
 /**
- *  A widget on the dashboard, and whether it takes two columns where the
- *  window has room for them.
+ *  A widget on the dashboard: the column it is in, counted from the left, and
+ *  whether it makes that column twice as wide as a plain one. Widgets in a
+ *  column stack in the order the layout lists them.
  */
 export type WidgetSlot = {
 	widget: Widget,
 	wide: boolean,
+	column: number,
 };
 
 /* Tauri Specta runtime */

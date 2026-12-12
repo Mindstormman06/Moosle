@@ -1,4 +1,5 @@
 import { commands, type Settings, type Widget, type WidgetSlot } from "../../bindings";
+import { compact, moveTo, shift, step } from "../columns";
 import { handled } from "./outcome";
 import type { Store } from "../store.svelte";
 
@@ -7,12 +8,12 @@ const STALE_MS = 10 * 60_000;
 
 // The dashboard a new user sees, the same as `WidgetSlot::defaults` in moosle-core.
 export const DEFAULT_LAYOUT: WidgetSlot[] = [
-  { widget: "overdue", wide: true },
-  { widget: "dueSoon", wide: true },
-  { widget: "grades", wide: false },
-  { widget: "announcements", wide: false },
-  { widget: "workload", wide: true },
-  { widget: "courses", wide: true },
+  { widget: "overdue", wide: true, column: 0 },
+  { widget: "dueSoon", wide: true, column: 0 },
+  { widget: "courses", wide: true, column: 0 },
+  { widget: "grades", wide: false, column: 1 },
+  { widget: "announcements", wide: false, column: 1 },
+  { widget: "workload", wide: false, column: 1 },
 ];
 
 export const WIDGET_NAMES: Record<Widget, string> = {
@@ -82,17 +83,17 @@ export class DashboardActions {
   }
 
   async arrange(layout: WidgetSlot[]): Promise<void> {
-    await this.save({ dashboard: layout });
+    await this.save({ dashboard: compact(layout) });
   }
 
-  // Moves a widget `by` places, earlier when negative.
+  // Moves a widget `by` places up its column, or down when positive.
   async move(widget: Widget, by: number): Promise<void> {
-    const layout = [...this.layout];
-    const from = layout.findIndex((s) => s.widget === widget);
-    const to = from + by;
-    if (from < 0 || to < 0 || to >= layout.length) return;
-    layout.splice(to, 0, ...layout.splice(from, 1));
-    await this.arrange(layout);
+    await this.arrange(step(this.layout, widget, by));
+  }
+
+  // Moves a widget to the bottom of the column `by` columns to the right, or left when negative.
+  async moveAcross(widget: Widget, by: number): Promise<void> {
+    await this.arrange(shift(this.layout, widget, by));
   }
 
   async toggleWide(widget: Widget): Promise<void> {
@@ -105,7 +106,10 @@ export class DashboardActions {
 
   async show(widget: Widget): Promise<void> {
     if (this.layout.some((s) => s.widget === widget)) return;
-    await this.arrange([...this.layout, { widget, wide: false }]);
+    // It goes to the bottom of the column a new dashboard has it in, or the last column there is.
+    const columns = Math.max(1, ...this.layout.map((s) => s.column + 1));
+    const column = Math.min(DEFAULT_LAYOUT.find((s) => s.widget === widget)?.column ?? 0, columns - 1);
+    await this.arrange(moveTo([...this.layout, { widget, wide: false, column }], widget, column));
   }
 
   async reset(): Promise<void> {

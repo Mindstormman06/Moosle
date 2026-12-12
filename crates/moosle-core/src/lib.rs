@@ -52,7 +52,7 @@ pub use crate::notes::{notes_markdown, MAX_NOTE_LEN};
 pub use crate::reminders::{digest, moved_alert, reminders};
 pub use crate::search::{search_files, FileHit};
 pub use crate::session::SessionInfo;
-pub use crate::settings::{Density, Settings, Theme, Widget, WidgetSlot};
+pub use crate::settings::{Density, Settings, Theme, Widget, WidgetSlot, DASHBOARD_COLUMNS};
 pub use crate::site::SiteUrl;
 pub use crate::site_check::{BrowserLogin, IdentityProvider, LoginMethod, Logo, SiteCheck};
 pub use crate::store::{AccountStore, Cache, DoneStore, FileStore, NoteStore, SettingsStore};

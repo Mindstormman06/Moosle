@@ -1,4 +1,4 @@
-<!-- @component The dashboard page: when data was last synced, and the user's widgets in the order they chose. While arranging, widgets are dragged by their handle or moved with buttons, and hidden ones can be added back. -->
+<!-- @component The dashboard page: when data was last synced, and the user's widgets in the columns they chose, each column stacked top to bottom. While arranging, widgets are dragged by their handle or moved with buttons, within a column or across to another, and hidden ones can be added back. -->
 <script lang="ts">
   import type { Widget, WidgetSlot } from "../bindings";
   import CourseList from "../components/CourseList.svelte";
@@ -11,7 +11,7 @@
   import { WIDGET_NAMES } from "../lib/actions/dashboard";
   import { useApp } from "../lib/context";
   import { formatTime } from "../lib/format";
-  import { masonry } from "../lib/masonry";
+  import { columnsOf, MAX_COLUMNS, moveTo } from "../lib/columns";
   import { decode } from "../lib/text";
 
   const { store, actions } = useApp();
@@ -19,6 +19,7 @@
   // The order while a widget is being dragged; saved when it is let go.
   let dragging = $state<{ widget: Widget; order: WidgetSlot[] } | null>(null);
   const layout = $derived(dragging?.order ?? actions.dashboard.layout);
+  const columns = $derived(columnsOf(layout));
   const hidden = $derived(
     (Object.keys(WIDGET_NAMES) as Widget[]).filter((w) => !layout.some((s) => s.widget === w)),
   );
@@ -50,15 +51,17 @@
       const edge = scroller?.getBoundingClientRect();
       if (scroller && edge && e.clientY < edge.top + 40) scroller.scrollBy(0, -24);
       if (scroller && edge && e.clientY > edge.bottom - 40) scroller.scrollBy(0, 24);
-      const over = handle.ownerDocument.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-widget]");
-      const target = over?.dataset.widget;
-      if (!target || target === dragging.widget) return;
-      const order = [...dragging.order];
-      const from = order.findIndex((s) => s.widget === dragging?.widget);
-      const to = order.findIndex((s) => s.widget === target);
-      if (from < 0 || to < 0) return;
-      order.splice(to, 0, ...order.splice(from, 1));
-      dragging = { ...dragging, order };
+      const under = handle.ownerDocument.elementFromPoint(e.clientX, e.clientY);
+      const column = under?.closest<HTMLElement>("[data-column]");
+      if (!column) return;
+      // Over a widget, it goes above or below it, by which half the pointer is in; elsewhere in a column, to its bottom.
+      const over = under?.closest<HTMLElement>("[data-widget]");
+      const target = over?.dataset.widget as Widget | undefined;
+      if (target === dragging.widget) return;
+      const box = over?.getBoundingClientRect();
+      const anchor = target && box ? { widget: target, after: e.clientY > box.top + box.height / 2 } : null;
+      const order = moveTo(dragging.order, dragging.widget, Number(column.dataset.column), anchor);
+      if (JSON.stringify(order) !== JSON.stringify(dragging.order)) dragging = { ...dragging, order };
     };
     // The page hears every move, whether or not the handle kept hold of the pointer.
     const page = handle.ownerDocument;
@@ -126,57 +129,72 @@
     <div class="task-form"><TaskForm onclose={() => { actions.dashboard.closeTaskForm(); }} /></div>
   {/if}
 
-  <div class="widgets" class:moving={dragging !== null} use:masonry>
-    {#each layout as place, i (place.widget)}
-      <WidgetFrame {place} first={i === 0} last={i === layout.length - 1} count={count(place.widget)}
-        dragging={dragging?.widget === place.widget} ongrab={(e: PointerEvent) => { grab(e, place.widget); }}>
-        {#snippet tools()}
-          {#if (place.widget === "dueSoon" || place.widget === "tasks") && features?.calendarEvents && !store.addingTask}
-            <button class="ghost tool" title="Ctrl+N" onclick={() => { actions.dashboard.addTask(); }}>+ Task</button>
-          {:else if (place.widget === "grades" || place.widget === "announcements") && store.loadingNews}
-            <span class="muted small">Checking…</span>
-          {/if}
-        {/snippet}
-        {#if !store.dashboard}
-          <p class="muted">Loading…</p>
-        {:else if place.widget === "overdue"}
-          <DeadlineList deadlines={overdue} grouped={false} empty="Nothing overdue." />
-        {:else if place.widget === "dueSoon"}
-          <DeadlineList deadlines={upcoming} />
-        {:else if place.widget === "today"}
-          {#if today.length > 0}<DeadlineList deadlines={today} />{:else}<p class="muted">Nothing left for today.</p>{/if}
-        {:else if place.widget === "workload"}
-          <WorkloadChart {deadlines} />
-        {:else if place.widget === "courses"}
-          <CourseList dashboard={store.dashboard} />
-        {:else if place.widget === "tasks"}
-          {#if !features?.calendarEvents}
-            <p class="muted">This site doesn't let apps keep personal tasks.</p>
-          {:else if tasks.length > 0}
-            <DeadlineList deadlines={tasks} />
-          {:else}
-            <p class="muted">No personal tasks. Add one with + Task.</p>
-          {/if}
-        {:else if place.widget === "grades" && !features?.recentGrades}
-          <p class="muted">This site doesn't share grades with apps.</p>
-        {:else if place.widget === "announcements" && !features?.announcements}
-          <p class="muted">This site doesn't share forums with apps.</p>
-        {:else if !store.news}
-          <p class="muted">{store.newsError ?? "Loading…"}</p>
-        {:else}
-          {#if store.newsError}<p class="error small" role="alert">{store.newsError}</p>{/if}
-          {#if place.widget === "grades"}
-            <GradeList grades={store.news.grades} />
-          {:else}
-            <AnnouncementList announcements={store.news.announcements} />
-          {/if}
-        {/if}
-      </WidgetFrame>
+  <div class="columns" class:moving={dragging !== null}>
+    {#each columns as column, c (c)}
+      <div class="column" class:wide={column.some((s) => s.wide)} data-column={c}>
+        {#each column as place, i (place.widget)}
+          <WidgetFrame {place} count={count(place.widget)} dragging={dragging?.widget === place.widget}
+            moves={{ up: i > 0, down: i < column.length - 1, left: c > 0,
+                     right: c < columns.length - 1 || (column.length > 1 && columns.length < MAX_COLUMNS) }}
+            ongrab={(e: PointerEvent) => { grab(e, place.widget); }}>
+            {#snippet tools()}{@render widgetTools(place)}{/snippet}
+            {@render content(place)}
+          </WidgetFrame>
+        {/each}
+      </div>
     {:else}
       <p class="muted">Every widget is hidden. Choose Arrange to add some back.</p>
     {/each}
+    {#if dragging && columns.length < MAX_COLUMNS}
+      <div class="column new" data-column={columns.length}><p class="muted">Drop here for a new column</p></div>
+    {/if}
   </div>
 </div>
+
+{#snippet widgetTools(place: WidgetSlot)}
+  {#if (place.widget === "dueSoon" || place.widget === "tasks") && features?.calendarEvents && !store.addingTask}
+    <button class="ghost tool" title="Ctrl+N" onclick={() => { actions.dashboard.addTask(); }}>+ Task</button>
+  {:else if (place.widget === "grades" || place.widget === "announcements") && store.loadingNews}
+    <span class="muted small">Checking…</span>
+  {/if}
+{/snippet}
+
+{#snippet content(place: WidgetSlot)}
+  {#if !store.dashboard}
+    <p class="muted">Loading…</p>
+  {:else if place.widget === "overdue"}
+    <DeadlineList deadlines={overdue} grouped={false} empty="Nothing overdue." />
+  {:else if place.widget === "dueSoon"}
+    <DeadlineList deadlines={upcoming} />
+  {:else if place.widget === "today"}
+    {#if today.length > 0}<DeadlineList deadlines={today} />{:else}<p class="muted">Nothing left for today.</p>{/if}
+  {:else if place.widget === "workload"}
+    <WorkloadChart {deadlines} />
+  {:else if place.widget === "courses"}
+    <CourseList dashboard={store.dashboard} />
+  {:else if place.widget === "tasks"}
+    {#if !features?.calendarEvents}
+      <p class="muted">This site doesn't let apps keep personal tasks.</p>
+    {:else if tasks.length > 0}
+      <DeadlineList deadlines={tasks} />
+    {:else}
+      <p class="muted">No personal tasks. Add one with + Task.</p>
+    {/if}
+  {:else if place.widget === "grades" && !features?.recentGrades}
+    <p class="muted">This site doesn't share grades with apps.</p>
+  {:else if place.widget === "announcements" && !features?.announcements}
+    <p class="muted">This site doesn't share forums with apps.</p>
+  {:else if !store.news}
+    <p class="muted">{store.newsError ?? "Loading…"}</p>
+  {:else}
+    {#if store.newsError}<p class="error small" role="alert">{store.newsError}</p>{/if}
+    {#if place.widget === "grades"}
+      <GradeList grades={store.news.grades} />
+    {:else}
+      <AnnouncementList announcements={store.news.announcements} />
+    {/if}
+  {/if}
+{/snippet}
 
 <style>
   .page-header { display: flex; align-items: center; gap: 12px; padding: var(--page-pad) var(--page-pad) 0; }
@@ -192,11 +210,14 @@
   .add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .chip { padding: 3px 10px; font-size: 12px; }
   .task-form { margin-bottom: 14px; }
-  /* 1px rows that masonry() spans, so each widget packs under the one above it. */
-  .widgets {
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); grid-auto-rows: 1px;
-    column-gap: var(--page-pad); row-gap: 0; align-items: start;
+  .columns { display: flex; flex-wrap: wrap; gap: var(--page-pad); }
+  .column { flex: 1 1 0; min-width: 300px; display: flex; flex-direction: column; gap: var(--page-pad); }
+  .column.wide { flex-grow: 2; }
+  .column.new {
+    border: 1px dashed var(--accent); border-radius: var(--radius); align-items: center; justify-content: center;
+    min-height: 120px; max-width: 320px;
   }
-  .widgets.moving { user-select: none; cursor: grabbing; }
+  @container dashboard (width < 700px) { .columns { flex-direction: column; } .column.new { max-width: none; } }
+  .columns.moving { user-select: none; cursor: grabbing; }
   .tool { padding: 2px 10px; font-size: 12px; }
 </style>

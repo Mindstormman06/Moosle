@@ -17,7 +17,7 @@ const SYNC_MINUTES: std::ops::RangeInclusive<u32> = 5..=240;
 /// absolute path, or to the system's downloads folder while it is `None`.
 /// `dashboard` is the widgets shown, in order, and `widgets_known` the
 /// widgets the user has had the chance to see, so a widget added in a later
-/// version joins the dashboard once (see [`Settings::with_new_widgets`]) and
+/// version joins the dashboard once (see [`Settings::upgraded`]) and
 /// stays hidden if they hide it. `check_updates` is whether a release build
 /// looks for a new version on GitHub.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
@@ -51,26 +51,39 @@ pub enum Widget {
     Tasks,
 }
 
-/// A widget on the dashboard, and whether it takes two columns where the
-/// window has room for them.
+// The most columns the dashboard can be split into.
+pub const DASHBOARD_COLUMNS: u8 = 5;
+
+/// A widget on the dashboard: the column it is in, counted from the left, and
+/// whether it makes that column twice as wide as a plain one. Widgets in a
+/// column stack in the order the layout lists them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "camelCase")]
 pub struct WidgetSlot {
     pub widget: Widget,
     pub wide: bool,
+    pub column: u8,
 }
 
 impl WidgetSlot {
+    // The column a widget saved before widgets had columns is read with,
+    // until [`Settings::upgraded`] places it.
+    pub const UNPLACED: u8 = u8::MAX;
+
     // The dashboard a new user sees.
     pub fn defaults() -> Vec<Self> {
-        let slot = |widget, wide| Self { widget, wide };
+        let slot = |widget, wide, column| Self {
+            widget,
+            wide,
+            column,
+        };
         vec![
-            slot(Widget::Overdue, true),
-            slot(Widget::DueSoon, true),
-            slot(Widget::Grades, false),
-            slot(Widget::Announcements, false),
-            slot(Widget::Workload, true),
-            slot(Widget::Courses, true),
+            slot(Widget::Overdue, true, 0),
+            slot(Widget::DueSoon, true, 0),
+            slot(Widget::Courses, true, 0),
+            slot(Widget::Grades, false, 1),
+            slot(Widget::Announcements, false, 1),
+            slot(Widget::Workload, false, 1),
         ]
     }
 }
@@ -139,10 +152,17 @@ impl Default for Settings {
 }
 
 impl Settings {
-    // Puts each widget the user hasn't known before where a new dashboard has
-    // it, if a new dashboard has it, and then counts it as known.
+    // Brings a dashboard saved by an earlier version up to date. Widgets saved
+    // before they had columns go in the first column if wide and the second if
+    // not, and each widget the user hasn't known before goes where a new
+    // dashboard has it, if a new dashboard has it, and is then counted as known.
     #[must_use]
-    pub fn with_new_widgets(mut self) -> Self {
+    pub fn upgraded(mut self) -> Self {
+        for slot in &mut self.dashboard {
+            if slot.column == WidgetSlot::UNPLACED {
+                slot.column = u8::from(!slot.wide);
+            }
+        }
         let defaults = WidgetSlot::defaults();
         for widget in Widget::ALL {
             if self.widgets_known.contains(&widget) {
@@ -158,7 +178,18 @@ impl Settings {
                     .insert(at.min(self.dashboard.len()), defaults[at]);
             }
         }
+        self.close_empty_columns();
         self
+    }
+
+    // Numbers the columns in use from 0, so none is left empty.
+    fn close_empty_columns(&mut self) {
+        let mut used: Vec<u8> = self.dashboard.iter().map(|s| s.column).collect();
+        used.sort_unstable();
+        used.dedup();
+        for slot in &mut self.dashboard {
+            slot.column = u8::try_from(used.partition_point(|&c| c < slot.column)).unwrap_or(0);
+        }
     }
 
     pub fn validated(mut self) -> Result<Self> {
@@ -180,6 +211,15 @@ impl Settings {
                     "\"{folder}\" is not a whole folder path."
                 )));
             }
+        }
+        if self
+            .dashboard
+            .iter()
+            .any(|slot| slot.column >= DASHBOARD_COLUMNS)
+        {
+            return Err(Error::InvalidInput(format!(
+                "The dashboard has at most {DASHBOARD_COLUMNS} columns."
+            )));
         }
         let mut seen = std::collections::HashSet::new();
         if !self.dashboard.iter().all(|slot| seen.insert(slot.widget)) {
@@ -241,34 +281,73 @@ mod tests {
         let mut twice = Settings::default();
         twice.dashboard.push(twice.dashboard[0]);
         assert!(twice.validated().is_err());
+        let mut far = Settings::default();
+        far.dashboard[0].column = DASHBOARD_COLUMNS;
+        assert!(far.validated().is_err());
     }
 
     #[test]
     fn a_new_widget_joins_an_arranged_dashboard_once() {
-        let slot = |widget, wide| WidgetSlot { widget, wide };
+        let slot = |widget, wide, column| WidgetSlot {
+            widget,
+            wide,
+            column,
+        };
         let arranged = Settings {
-            dashboard: vec![slot(Widget::Courses, false), slot(Widget::DueSoon, true)],
+            dashboard: vec![
+                slot(Widget::Courses, false, 1),
+                slot(Widget::DueSoon, true, 1),
+            ],
             ..Settings::default()
         }
-        .with_new_widgets();
+        .upgraded();
         assert_eq!(
             arranged.dashboard,
             [
-                slot(Widget::Overdue, true),
-                slot(Widget::Courses, false),
-                slot(Widget::DueSoon, true)
+                slot(Widget::Overdue, true, 0),
+                slot(Widget::Courses, false, 1),
+                slot(Widget::DueSoon, true, 1)
             ]
         );
         assert_eq!(arranged.widgets_known.len(), Widget::ALL.len());
 
         let mut hidden = arranged;
         hidden.dashboard.remove(0);
-        assert_eq!(hidden.clone().with_new_widgets(), hidden);
+        hidden.dashboard.iter_mut().for_each(|s| s.column -= 1);
+        assert_eq!(hidden.clone().upgraded(), hidden);
+    }
+
+    #[test]
+    fn widgets_saved_without_columns_go_by_width() {
+        let unplaced = |widget, wide| WidgetSlot {
+            widget,
+            wide,
+            column: WidgetSlot::UNPLACED,
+        };
+        let upgraded = Settings {
+            dashboard: vec![
+                unplaced(Widget::Grades, false),
+                unplaced(Widget::DueSoon, true),
+            ],
+            widgets_known: Widget::ALL.to_vec(),
+            ..Settings::default()
+        }
+        .upgraded();
+        let columns: Vec<_> = upgraded.dashboard.iter().map(|s| s.column).collect();
+        assert_eq!(columns, [1, 0]);
+
+        let upgraded = Settings {
+            dashboard: vec![unplaced(Widget::Grades, false)],
+            widgets_known: Widget::ALL.to_vec(),
+            ..Settings::default()
+        }
+        .upgraded();
+        assert_eq!(upgraded.dashboard[0].column, 0);
     }
 
     #[test]
     fn a_new_dashboard_already_has_every_new_widget() {
-        let fresh = Settings::default().with_new_widgets();
+        let fresh = Settings::default().upgraded();
         assert_eq!(fresh.dashboard, WidgetSlot::defaults());
     }
 }
